@@ -30,7 +30,12 @@ import re
 import subprocess
 
 GAME_ENV_KEYS = ("SteamGameId", "SteamAppId", "LUTRIS_GAME_UUID", "HEROIC_APP_NAME")
-GAME_CLASS_RE = re.compile(r"^(steam_app_\d+|steam_proton|gamescope)$")
+# Moonlight (game streaming) is the game as far as focus goes: the streamed
+# window carries no launcher env, so match its class (Flatpak
+# com.moonlight_stream.Moonlight, native "Moonlight"/"moonlight").
+GAME_CLASS_RE = re.compile(
+    r"^(steam_app_\d+|steam_proton|gamescope|com\.moonlight_stream\.Moonlight|moonlight)$",
+    re.IGNORECASE)
 
 
 def hyprctl(*args):

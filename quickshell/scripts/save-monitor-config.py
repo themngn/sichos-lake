@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Persists a live hl.monitor() change (mode, scale, position and/or vrr) into
+Persists a live hl.monitor() change (mode, scale, position, transform
+and/or vrr) into
 ~/.config/hypr/monitors.lua so it survives the next Hyprland restart --
 DisplaySettings.qml's own hl.monitor() calls (resolution/refresh-rate/scale
 pickers, VRR checkbox) only ever apply live.
 
-Usage: save-monitor-config.py <output> [--mode WxH@Hz] [--scale N] [--position XxY] [--vrr 0-3]
+Usage: save-monitor-config.py <output> [--mode WxH@Hz] [--scale N] [--position XxY] [--transform 0-7] [--vrr 0-3]
        save-monitor-config.py --list-vrr
 
 --list-vrr prints {"<output>": <vrr int>, ...} for every block in the file
@@ -60,6 +61,18 @@ def set_vrr(block, value):
     return re.sub(r'(hl\.monitor\(\{)', r'\1\n    vrr = ' + str(value) + ',', block, count=1)
 
 
+# transform (rotation/flip, 0-7) is an unquoted integer too. 0 is Hyprland's
+# default, but it's still written rather than the field dropped, so the
+# block says what the Settings app last set.
+TRANSFORM_RE = re.compile(r'(transform\s*=\s*)(\d+)')
+
+
+def set_transform(block, value):
+    if TRANSFORM_RE.search(block):
+        return TRANSFORM_RE.sub(lambda m: m.group(1) + str(value), block, count=1)
+    return re.sub(r'(hl\.monitor\(\{)', r'\1\n    transform = ' + str(value) + ',', block, count=1)
+
+
 def list_vrr(text):
     result = {}
     for block in re.findall(r'hl\.monitor\(\{.*?\}\)', text, re.DOTALL):
@@ -78,6 +91,7 @@ def main():
     parser.add_argument("--mode")
     parser.add_argument("--scale")
     parser.add_argument("--position")
+    parser.add_argument("--transform", type=int, choices=range(8))
     parser.add_argument("--vrr", type=int, choices=range(4))
     parser.add_argument("--list-vrr", action="store_true")
     args = parser.parse_args()
@@ -149,6 +163,8 @@ def update(args):
         block = set_field(block, "scale", args.scale)
     if args.position:
         block = set_field(block, "position", args.position)
+    if args.transform is not None:
+        block = set_transform(block, args.transform)
     if args.vrr is not None:
         block = set_vrr(block, args.vrr)
 

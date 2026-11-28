@@ -18,7 +18,9 @@ QtObject {
     id: root
 
     readonly property bool active: ShellState.activePopup === "quicksettings" || ShellState.activePopup === "qs-vpn"
-        || ShellState.launcherControlsShown
+        || ShellState.launcherControlsShown || root.settingsShown
+    // Settings > Proton VPN binds this while it's up
+    property bool settingsShown: false
     property string connection: "" // active Proton connection's name, "" = off
     property bool busy: false
     readonly property bool connected: root.connection !== ""

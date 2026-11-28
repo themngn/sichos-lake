@@ -272,6 +272,10 @@ QtObject {
         }
     }
     readonly property bool _ccOpen: ShellState.activePopup === "quicksettings" || ShellState.activePopup === "qs-phone"
+        || root.settingsShown
+    // Settings > Phone binds this while it's up (retry the daemon as often
+    // as while the Control Center shows)
+    property bool settingsShown: false
     on_CcOpenChanged: if (root._ccOpen && !root.running) { root._retry.interval = 100; root._retry.restart() }
     property Timer _retry: Timer {
         interval: 3000

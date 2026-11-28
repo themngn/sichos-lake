@@ -5,6 +5,8 @@ Rectangle {
     id: root
     property bool checked: false
     signal toggled()
+    // SettingsRow looks for this to make its whole row toggle the switch
+    readonly property bool isSwitch: true
 
     implicitWidth: 36
     implicitHeight: 20

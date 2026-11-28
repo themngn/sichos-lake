@@ -7,7 +7,7 @@ import Quickshell.Hyprland
 // Display Settings indicator and popup: a top-down layout diagram of every
 // connected monitor (doubles as a picker -- click a box to select it, current
 // bar's own screen selected by default; drag one to rearrange the monitors,
-// see layoutBox.drop) plus a Settings section for whichever
+// see MonitorArrangement.qml) plus a Settings section for whichever
 // monitor is selected: name/description, a resolution/refresh-rate combo-box
 // pair, a brightness slider (DDC for a desktop monitor, the laptop panel's
 // own backlight otherwise), a Variable refresh rate checkbox, and a "Use this
@@ -145,35 +145,17 @@ Pill {
         readonly property real contentWidth: root.popupContentWidth
 
         property var ddcMonitors: []
-        property var vrrEnabled: ({}) // monitor name -> bool, from monitors.lua (see file header)
-
-        // Ground truth for every monitor field this popup reads (layout
-        // diagram, brand/model, resolution list, refresh rate) -- queried
-        // fresh via `hyprctl monitors all -j` on every open rather than
-        // trusting Quickshell's own Hyprland.monitors.values cache, which
-        // gets stale/duplicated after repeated hl.monitor({mirror=...})
-        // toggling (confirmed live: the layout diagram broke after enough
-        // mirror/extend cycles from the SUPER+P bind in keybindings.lua,
-        // even though `hyprctl monitors` itself reported the real state
-        // correctly the whole time -- restarting quickshell fixed it
-        // temporarily by rebuilding that cache from scratch, but it broke
-        // again after more toggling, confirming the cache itself is what
-        // drifts, not a one-off glitch). "all" (not just the default
-        // listing) so a currently-mirrored monitor still shows up here
-        // instead of vanishing from the diagram entirely.
-        property var freshMonitors: []
-
-        Process {
-            id: monitorsProc
-            command: ["hyprctl", "monitors", "all", "-j"]
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    try {
-                        popup.freshMonitors = JSON.parse(text)
-                    } catch (e) { /* leave the previous (or empty) list in place */ }
-                }
-            }
-        }
+        // Mode/scale/position/VRR and the fresh `hyprctl monitors all`
+        // list are DisplayConfig's (shared with Settings > Displays)
+        readonly property var vrrEnabled: DisplayConfig.vrrEnabled
+        readonly property var freshMonitors: DisplayConfig.monitors
+        function monitorFor(name) { return DisplayConfig.monitorFor(name) }
+        function vrrCapable(m) { return DisplayConfig.vrrCapable(m) }
+        function applyMode(name, modeSpec) { DisplayConfig.applyMode(name, modeSpec) }
+        function applyScale(name, scale) { DisplayConfig.applyScale(name, scale) }
+        function applyPosition(name, x, y) { DisplayConfig.applyPosition(name, x, y) }
+        function isVrrEnabled(name) { return DisplayConfig.isVrrEnabled(name) }
+        function toggleVrr(name) { DisplayConfig.toggleVrr(name) }
 
         // Which monitor the Settings section below the layout diagram is
         // showing -- defaults to (and resets to, on every reopen, same as
@@ -181,11 +163,6 @@ Pill {
         // monitor the user is actually looking at when they open this
         // popup. Clicking a different box in the layout re-targets it.
         property string selectedMonitor: root.screenName
-
-        function monitorFor(name) {
-            for (const m of popup.freshMonitors) if (m.name === name) return m
-            return null
-        }
 
         readonly property var selectedMonitors: {
             const m = popup.monitorFor(popup.selectedMonitor)
@@ -241,27 +218,6 @@ Pill {
             printErrors: false
         }
 
-        // Whether a monitor is worth offering a VRR checkbox for at all.
-        // Neither hyprctl nor wlr-randr expose real VRR *capability* on this
-        // Hyprland/wlroots (checked live) -- both only ever report whether
-        // adaptive sync is currently *engaged*, same limitation the file
-        // header notes for hyprctl's "vrr" field. EDID has no standardized
-        // VRR range block the way CTA-861 has one for HDR (AMD FreeSync's is
-        // vendor-specific and not worth reverse-engineering here), so this
-        // uses a cheaper real-world proxy instead: a monitor that actually
-        // does adaptive sync almost always exposes more than one discrete
-        // refresh rate at its native resolution (confirmed live on this
-        // machine -- the 165Hz Iiyama lists 4 rates at 2560x1440, the plain
-        // 60Hz Lenovo lists only 1). A `false` here greys the checkbox out
-        // and blocks toggling it (PageRow.available) -- unlike
-        // HdrSettings/HdrPopup's own capability check, which only hints via
-        // opacity and still lets an already-selected monitor be unchecked.
-        function vrrCapable(m) {
-            const modes = (m && m.availableModes) || []
-            const prefix = m.width + "x" + m.height + "@"
-            return modes.filter(s => s.startsWith(prefix)).length > 1
-        }
-
         // name -> true|false|null, see hdr-capable.py's own header for what
         // each value means. Re-run fresh on every open, same reasoning as
         // ddcListProc -- and the same script HdrPopup.qml uses, just queried
@@ -281,10 +237,9 @@ Pill {
         }
 
         onShownChanged: if (shown) {
-            vrrListProc.running = true
+            DisplayConfig.refresh()
             ddcListProc.running = true
             hdrCapableProc.running = true
-            monitorsProc.running = true
             TabletSettings.refresh()
             popup.selectedMonitor = root.screenName
         }
@@ -311,145 +266,6 @@ Pill {
         function setBrightness(bus, value) {
             Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/quickshell/scripts/ddc-brightness.py",
                 "set", String(bus), String(value)])
-        }
-
-        // modeSpec is "WxH@RR" (no "Hz" suffix -- that's what monitors.lua's
-        // own mode= values look like, and what hl.monitor() expects).
-        //
-        // hl.monitor() only ever applies live -- resolution/refresh-rate/
-        // scale changes made here would otherwise be lost the next time
-        // Hyprland starts (back to whatever monitors.lua says), the same
-        // fire-and-forget behavior already documented for VRR above. This
-        // also writes the change into the deployed monitors.lua itself via
-        // save-monitor-config.py, so it actually persists.
-        function applyMode(name, modeSpec) {
-            Quickshell.execDetached(["hyprctl", "eval",
-                'hl.monitor({output="' + name + '",mode="' + modeSpec + '"})'])
-            popup.saveMonitorConfig(name, modeSpec, null)
-        }
-
-        // A monitor's logical footprint (layout px) at a given scale --
-        // width/height are unrotated pixels, see the layout diagram.
-        function logicalSize(m, scale) {
-            const rotated = (m.transform === 1 || m.transform === 3
-                || m.transform === 5 || m.transform === 7)
-            const w = rotated ? m.height : m.width, h = rotated ? m.width : m.height
-            return { w: Math.round(w / scale), h: Math.round(h / scale) }
-        }
-
-        // A new scale changes the monitor's logical size, but Hyprland
-        // leaves every other monitor where it was: DP-1 at 1.25x is 2048px
-        // wide, so DP-2 at x=2560 would sit behind a 512px gap the cursor
-        // can't cross (and growing it would overlap). So every live monitor
-        // that starts at or past this one's old right/bottom edge moves by
-        // the size difference, keeping the arrangement touching. One
-        // hyprctl eval for all of it: separate detached calls could reach
-        // Hyprland in any order, and a neighbour moved before the rescale
-        // lands overlaps for a moment and gets shoved by Hyprland itself.
-        function applyScale(name, scale) {
-            const m = popup.monitorFor(name)
-            let lua = 'hl.monitor({output="' + name + '",scale=' + scale + '})'
-            const moved = []
-            if (m) {
-                const before = popup.logicalSize(m, m.scale > 0 ? m.scale : 1)
-                const after = popup.logicalSize(m, scale)
-                const dw = after.w - before.w, dh = after.h - before.h
-                const right = m.x + before.w, bottom = m.y + before.h
-                for (const o of popup.freshMonitors) {
-                    if (o.name === name || o.disabled || (o.mirrorOf && o.mirrorOf !== "none")) continue
-                    // Only ones actually beside/below it: the laptop panel
-                    // under DP-1 mustn't move up when DP-2 shrinks.
-                    const os = popup.logicalSize(o, o.scale > 0 ? o.scale : 1)
-                    const sideBySide = o.y < bottom && o.y + os.h > m.y
-                    const stacked = o.x < right && o.x + os.w > m.x
-                    const x = sideBySide && o.x >= right ? o.x + dw : o.x
-                    const y = stacked && o.y >= bottom ? o.y + dh : o.y
-                    if (x === o.x && y === o.y) continue
-                    moved.push({ name: o.name, x: x, y: y })
-                    lua += ' hl.monitor({output="' + o.name + '",position="' + x + "x" + y + '"})'
-                }
-            }
-            popup.freshMonitors = popup.freshMonitors.map(o => {
-                if (o.name === name) return Object.assign({}, o, { scale: scale })
-                const mv = moved.find(v => v.name === o.name)
-                return mv ? Object.assign({}, o, { x: mv.x, y: mv.y }) : o
-            })
-            Quickshell.execDetached(["hyprctl", "eval", lua])
-            ShellState.rescaled(name)
-            popup.saveMonitorConfig(name, null, String(scale))
-            for (const mv of moved) popup.saveMonitorConfig(mv.name, null, null, mv.x + "x" + mv.y)
-            refreshTimer.restart()
-        }
-
-        function saveMonitorConfig(name, modeSpec, scale, position) {
-            const args = ["python3", Quickshell.env("HOME") + "/.config/quickshell/scripts/save-monitor-config.py", name]
-            if (modeSpec) args.push("--mode", modeSpec)
-            if (scale) args.push("--scale", scale)
-            if (position) args.push("--position", position)
-            Quickshell.execDetached(args)
-        }
-
-        // A dragged monitor's new spot (layout px). Shown right away by
-        // patching freshMonitors, then re-read from Hyprland once it has
-        // applied it. Sichlink's headless SICHLINK-1 only moves live -- the
-        // save script gives any other output without a block of its own one,
-        // but not virtual ones (see its header).
-        function applyPosition(name, x, y) {
-            popup.freshMonitors = popup.freshMonitors.map(m => m.name === name ? Object.assign({}, m, { x: x, y: y }) : m)
-            Quickshell.execDetached(["hyprctl", "eval",
-                'hl.monitor({output="' + name + '",position="' + x + "x" + y + '"})'])
-            popup.saveMonitorConfig(name, null, null, x + "x" + y)
-            refreshTimer.restart()
-        }
-        Timer {
-            id: refreshTimer
-            interval: 400
-            onTriggered: monitorsProc.running = true
-        }
-        // Live while open: a monitor plugged in or out, the lid turning the
-        // built-in panel off or on, a mode/position change, a reload.
-        Connections {
-            target: Hyprland
-            enabled: popup.shown
-            function onRawEvent(event) {
-                if (/^(monitoradded|monitorremoved|configreloaded)/.test(event.name))
-                    refreshTimer.restart()
-            }
-        }
-
-        // Any non-zero vrr counts as on (1 = always, 2 = fullscreen-only,
-        // 3 = fullscreen games/video) -- a hand-edited monitors.lua may use
-        // any of them, and the checkbox only distinguishes on/off.
-        Process {
-            id: vrrListProc
-            command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/scripts/save-monitor-config.py", "--list-vrr"]
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    try {
-                        const configured = JSON.parse(text)
-                        const next = {}
-                        for (const name in configured) next[name] = configured[name] > 0
-                        popup.vrrEnabled = next
-                    } catch (e) { /* leave the previous (or empty) map in place */ }
-                }
-            }
-        }
-
-        function isVrrEnabled(name) {
-            return !!popup.vrrEnabled[name]
-        }
-
-        function toggleVrr(name) {
-            const next = Object.assign({}, popup.vrrEnabled)
-            next[name] = !next[name]
-            popup.vrrEnabled = next
-            // vrr=2 (fullscreen-only), not 1 (always): with always-on VRR an
-            // idle desktop only redraws on damage, so the iiyama GB2770QSU
-            // (DP-3) sat at its 40Hz FreeSync floor and visibly flickered.
-            Quickshell.execDetached(["hyprctl", "eval",
-                'hl.monitor({output="' + name + '",vrr=' + (next[name] ? 2 : 0) + '})'])
-            Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/quickshell/scripts/save-monitor-config.py",
-                name, "--vrr", next[name] ? "2" : "0"])
         }
 
         Item {
@@ -491,354 +307,16 @@ Pill {
                     }
                 }
 
-                // Miniature top-down map of the real monitor arrangement --
-                // positions/sizes come straight from Hyprland's layout space
-                // (modelData.x/y/width/height, same fields hyprctl monitors -j
-                // reports), scaled down to fit the popup rather than hardcoded,
-                // so it stays correct across whatever monitors.lua currently
-                // has configured (count, order, resolution) without this file
-                // needing to know about any of that. Doubles as the picker for
-                // the Settings section below -- clicking a box selects it.
-                Item {
+                // The map (MonitorArrangement.qml, shared with Settings >
+                // Displays) doubles as the picker for the Settings section
+                // below -- clicking a box selects it.
+                MonitorArrangement {
                     id: layoutBox
                     width: popup.contentWidth
-                    // Scaled to fill the full width (fit is a width-only
-                    // ratio in layout below, not min(width,height) the way
-                    // it used to be) -- height then just follows whatever
-                    // that produces for this layout's real aspect ratio,
-                    // rather than being fixed and letterboxed top/bottom.
-                    height: layoutBox.layout.height
-
-                    readonly property var rects: layoutBox.layout.rects
-
-                    readonly property var layout: {
-                        const mons = popup.freshMonitors
-                        if (mons.length === 0) return { rects: [], height: 90 }
-
-                        // width/height come back in transform-0 (unrotated)
-                        // pixels regardless of the monitor's actual transform,
-                        // so a 90/270 rotation needs them swapped to get the
-                        // real logical footprint -- scale then converts pixels
-                        // to the layout-space units x/y are already in.
-                        const items = mons.map(m => {
-                            const scale = m.scale > 0 ? m.scale : 1
-                            const rotated = (m.transform === 1 || m.transform === 3
-                                || m.transform === 5 || m.transform === 7)
-                            // A disabled output may report no size; its
-                            // preferred mode stands in.
-                            const mode = /^(\d+)x(\d+)/.exec((m.availableModes || [])[0] || "")
-                            const pw = m.width > 0 ? m.width : mode ? +mode[1] : 1920
-                            const ph = m.height > 0 ? m.height : mode ? +mode[2] : 1080
-                            return {
-                                name: m.name,
-                                isCurrent: m.name === root.screenName,
-                                disabled: !!m.disabled,
-                                // The lid turns the built-in panel off
-                                // (hypr/keybindings.lua); anything else
-                                // disabled was done by hand.
-                                offText: popup.isLaptopPanel(m.name) ? "Off · lid closed" : "Off",
-                                brand: popup.isLaptopPanel(m.name) ? "Built-in Display" : popup.friendlyMake(m.make),
-                                model: popup.isLaptopPanel(m.name) ? "" : m.model,
-                                vrrCapable: popup.vrrCapable(m),
-                                hdrCapable: popup.hdrCapability[m.name] === true,
-                                // A disabled or mirrored output has no place
-                                // of its own in the layout to move.
-                                movable: !m.disabled && (!m.mirrorOf || m.mirrorOf === "none"),
-                                x: m.x,
-                                y: m.y,
-                                w: (rotated ? ph : pw) / scale,
-                                h: (rotated ? pw : ph) / scale
-                            }
-                        })
-                        // A disabled output keeps its last spot unless that
-                        // now overlaps a live one (or there's none); then it
-                        // sits beside them, top-aligned.
-                        const live = items.filter(i => !i.disabled)
-                        for (const i of items) {
-                            if (!i.disabled || live.length === 0) continue
-                            if (live.some(o => i.x < o.x + o.w && i.x + i.w > o.x && i.y < o.y + o.h && i.y + i.h > o.y)) {
-                                i.x = Math.max(...live.map(o => o.x + o.w))
-                                i.y = Math.min(...live.map(o => o.y))
-                            }
-                        }
-
-                        const minX = Math.min(...items.map(i => i.x))
-                        const minY = Math.min(...items.map(i => i.y))
-                        const maxX = Math.max(...items.map(i => i.x + i.w))
-                        const maxY = Math.max(...items.map(i => i.y + i.h))
-                        const spanX = Math.max(1, maxX - minX)
-                        const spanY = Math.max(1, maxY - minY)
-                        // Width-only fit -- always fills layoutBox's full
-                        // width edge-to-edge, height (bound above) then
-                        // just follows to keep the real layout's aspect
-                        // ratio, rather than height-constraining and
-                        // leaving empty space on the sides.
-                        const fit = layoutBox.width / spanX
-
-                        const rects = items.map(i => ({
-                            name: i.name,
-                            isCurrent: i.isCurrent,
-                            disabled: i.disabled,
-                            offText: i.offText,
-                            brand: i.brand,
-                            model: i.model,
-                            vrrCapable: i.vrrCapable,
-                            hdrCapable: i.hdrCapable,
-                            movable: i.movable,
-                            rx: (i.x - minX) * fit,
-                            ry: (i.y - minY) * fit,
-                            rw: Math.max(2, i.w * fit),
-                            rh: Math.max(2, i.h * fit)
-                        }))
-                        // items/fit/minX/minY: for turning a drag in box px
-                        // back into layout px (snap/drop below).
-                        return { rects: rects, height: spanY * fit, items: items, fit: fit, minX: minX, minY: minY }
-                    }
-
-                    // Where a monitor dragged to (lx, ly) (layout px, its
-                    // top-left) ends up: flush against a side of another
-                    // monitor -- Hyprland would take a gap or an overlap, but
-                    // the cursor can't cross a gap and an overlap shows the
-                    // same pixels twice -- sliding along that side, with its
-                    // edges caught by the other monitor's edges within a few
-                    // box px. The nearest such spot that overlaps no third
-                    // monitor wins, a caught edge counting as that much
-                    // nearer (else a slot along the neighbouring monitor,
-                    // a few px closer, beat lining up with this one); null
-                    // if there's none.
-                    function snap(name, lx, ly) {
-                        const L = layoutBox.layout
-                        const me = L.items.find(i => i.name === name)
-                        const others = L.items.filter(i => i.name !== name && i.movable)
-                        if (!me || others.length === 0) return null
-                        const w = me.w, h = me.h
-                        const catchDist = 8 / L.fit
-                        // Slide along a side from lo to hi, catching on the
-                        // other monitor's start/end edges.
-                        const along = (v, start, len, size) => {
-                            const lo = start - size + 1, hi = start + len - 1
-                            for (const e of [start, start + len - size]) if (Math.abs(v - e) < catchDist) return [e, true]
-                            return [Math.max(lo, Math.min(hi, v)), false]
-                        }
-                        const cands = []
-                        for (const o of others) {
-                            const ay = along(ly, o.y, o.h, h), ax = along(lx, o.x, o.w, w)
-                            cands.push([o.x + o.w, ...ay], [o.x - w, ...ay], [ax[0], o.y + o.h, ax[1]], [ax[0], o.y - h, ax[1]])
-                        }
-                        const overlaps = (x, y) => others.some(o =>
-                            x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y)
-                        let best = null, bestD = Infinity
-                        for (const [x, y, caught] of cands) {
-                            if (overlaps(x, y)) continue
-                            const d = Math.hypot(x - lx, y - ly) - (caught ? catchDist : 0)
-                            if (d < bestD) { bestD = d; best = { x: Math.round(x), y: Math.round(y) } }
-                        }
-                        return best
-                    }
-                    // Box px (the dragged rect's top-left) -> layout px.
-                    function toLayout(rx, ry) {
-                        const L = layoutBox.layout
-                        return { x: rx / L.fit + L.minX, y: ry / L.fit + L.minY }
-                    }
-                    function drop(name, rx, ry) {
-                        const p = layoutBox.toLayout(rx, ry)
-                        const s = layoutBox.snap(name, p.x, p.y)
-                        const me = layoutBox.layout.items.find(i => i.name === name)
-                        if (!s || !me || (s.x === me.x && s.y === me.y)) return
-                        popup.applyPosition(name, s.x, s.y)
-                    }
-
-                    // The snapped spot while dragging (set by the dragged
-                    // box), drawn as an outline.
-                    property var ghost: null
-                    Rectangle {
-                        visible: layoutBox.ghost !== null
-                        x: layoutBox.ghost ? (layoutBox.ghost.x - layoutBox.layout.minX) * layoutBox.layout.fit : 0
-                        y: layoutBox.ghost ? (layoutBox.ghost.y - layoutBox.layout.minY) * layoutBox.layout.fit : 0
-                        width: layoutBox.ghost ? layoutBox.ghost.w * layoutBox.layout.fit : 0
-                        height: layoutBox.ghost ? layoutBox.ghost.h * layoutBox.layout.fit : 0
-                        radius: Theme.controlRadius
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Theme.accent
-                        opacity: 0.8
-                    }
-
-                    Repeater {
-                        model: layoutBox.rects
-
-                        delegate: Rectangle {
-                            id: monRect
-                            required property var modelData
-                            // Offset while being dragged (box px).
-                            property real dragDX: 0
-                            property real dragDY: 0
-                            readonly property bool draggable: monRect.modelData.movable
-                                && layoutBox.rects.filter(r => r.movable).length > 1
-                            x: modelData.rx + dragDX
-                            y: modelData.ry + dragDY
-                            z: dragArea.dragging ? 1 : 0
-                            opacity: dragArea.dragging ? 0.85 : monRect.modelData.disabled ? 0.55 : 1
-                            // Fill only, like the Control Center's tiles --
-                            // so touching monitors keep a hairline gap
-                            // between them instead of merging into one box.
-                            width: Math.max(2, modelData.rw - 3)
-                            height: Math.max(2, modelData.rh - 3)
-                            radius: Theme.controlRadius
-                            readonly property bool selected: popup.selectedMonitor === modelData.name
-                            color: monRect.selected ? Theme.selectedFill
-                                : monRect.modelData.disabled ? "transparent"
-                                : dragArea.containsMouse ? Theme.hoverFill : Theme.controlFill
-                            border.width: monRect.modelData.disabled ? 1 : 0
-                            border.color: Theme.surfaceBorder
-
-                            // Click selects; past a few px it's a drag instead
-                            // (and selects too). Positions are taken in
-                            // layoutBox's coordinates, since this box moves
-                            // under the pointer while dragged.
-                            MouseArea {
-                                id: dragArea
-                                anchors.fill: parent
-                                // Nothing to set on an output that's off.
-                                enabled: !monRect.modelData.disabled
-                                hoverEnabled: true
-                                cursorShape: dragArea.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-                                property bool dragging: false
-                                property point start
-                                onPressed: (mouse) => {
-                                    dragArea.start = mapToItem(layoutBox, mouse.x, mouse.y)
-                                    dragArea.dragging = false
-                                }
-                                onPositionChanged: (mouse) => {
-                                    if (!pressed || !monRect.draggable) return
-                                    const p = mapToItem(layoutBox, mouse.x, mouse.y)
-                                    const dx = p.x - dragArea.start.x, dy = p.y - dragArea.start.y
-                                    if (!dragArea.dragging && Math.hypot(dx, dy) < 4) return
-                                    dragArea.dragging = true
-                                    popup.selectedMonitor = monRect.modelData.name
-                                    monRect.dragDX = dx
-                                    monRect.dragDY = dy
-                                    const l = layoutBox.toLayout(monRect.modelData.rx + dx, monRect.modelData.ry + dy)
-                                    const s = layoutBox.snap(monRect.modelData.name, l.x, l.y)
-                                    const me = layoutBox.layout.items.find(i => i.name === monRect.modelData.name)
-                                    layoutBox.ghost = s && me ? { x: s.x, y: s.y, w: me.w, h: me.h } : null
-                                }
-                                onReleased: {
-                                    if (dragArea.dragging) {
-                                        layoutBox.drop(monRect.modelData.name,
-                                            monRect.modelData.rx + monRect.dragDX, monRect.modelData.ry + monRect.dragDY)
-                                    } else {
-                                        popup.selectedMonitor = monRect.modelData.name
-                                    }
-                                    dragArea.dragging = false
-                                    monRect.dragDX = 0
-                                    monRect.dragDY = 0
-                                    layoutBox.ghost = null
-                                }
-                                onCanceled: {
-                                    dragArea.dragging = false
-                                    monRect.dragDX = 0
-                                    monRect.dragDY = 0
-                                    layoutBox.ghost = null
-                                }
-                            }
-
-                            // Four corners rather than a centered label so a
-                            // single small box can carry brand, model,
-                            // output name, and capability badges all at
-                            // once without any of them competing for the
-                            // same line -- there's no room in a box this
-                            // size (as little as ~100x80px with 3+ monitors)
-                            // for a normal multi-line layout.
-                            Text {
-                                anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.margins: 6
-                                // Full width rather than sharing with the
-                                // model corner when there's no model text
-                                // to share with (the "Built-in Display"
-                                // label set in place of brand for the
-                                // laptop panel, which leaves model blank).
-                                width: (monRect.modelData.model ? parent.width / 2 - 2 : parent.width - 12)
-                                text: monRect.modelData.brand
-                                color: Theme.text
-                                font.family: Theme.uiFontFamily
-                                font.pixelSize: Theme.fontSize - 3
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 6
-                                width: parent.width / 2 - 2
-                                horizontalAlignment: Text.AlignRight
-                                text: monRect.modelData.model
-                                color: Theme.textMuted
-                                font.family: Theme.uiFontFamily
-                                font.pixelSize: Theme.fontSize - 4
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                anchors.margins: 6
-                                width: parent.width / 2 - 2
-                                text: monRect.modelData.name
-                                color: monRect.selected ? Theme.text : Theme.textMuted
-                                font.family: Theme.uiFontFamily
-                                font.pixelSize: Theme.fontSize - 4
-                                elide: Text.ElideRight
-                            }
-                            Row {
-                                anchors.bottom: parent.bottom
-                                anchors.right: parent.right
-                                anchors.margins: 6
-                                spacing: 2
-
-                                Text {
-                                    visible: monRect.modelData.vrrCapable
-                                    text: "VRR"
-                                    color: Theme.accent
-                                    font.family: Theme.uiFontFamily
-                                    font.pixelSize: Theme.fontSize - 4
-                                }
-                                Text {
-                                    visible: monRect.modelData.hdrCapable
-                                    text: "HDR"
-                                    color: Theme.accent
-                                    font.family: Theme.uiFontFamily
-                                    font.pixelSize: Theme.fontSize - 4
-                                }
-                            }
-
-                            // Marks whichever box is this bar's own screen --
-                            // distinct from monRect.selected (click-driven,
-                            // defaults to this same box but can be pointed at
-                            // any monitor) since the two can diverge once
-                            // another box is clicked.
-                            Text {
-                                visible: monRect.modelData.isCurrent || monRect.modelData.disabled
-                                anchors.centerIn: parent
-                                width: parent.width - 8
-                                horizontalAlignment: Text.AlignHCenter
-                                elide: Text.ElideRight
-                                text: monRect.modelData.disabled ? monRect.modelData.offText : "This screen"
-                                color: Theme.textDim
-                                font.family: Theme.uiFontFamily
-                                font.pixelSize: Theme.fontSize - 4
-                            }
-                        }
-                    }
-
-                    Text {
-                        visible: layoutBox.rects.length === 0
-                        anchors.centerIn: parent
-                        text: "No monitors detected"
-                        color: Theme.textDim
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                    }
+                    screenName: root.screenName
+                    selected: popup.selectedMonitor
+                    hdrCapability: popup.hdrCapability
+                    onPicked: name => popup.selectedMonitor = name
                 }
 
                 Column {

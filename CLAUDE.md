@@ -78,7 +78,8 @@ places — the repo file (what `install.sh` ships to every future machine) and t
   `wallpaper/wallpaper.jpg` → `~/Pictures/wallpaper.jpg`, `nvim/init.lua` →
   `~/.config/nvim/init.lua`, `themes/pavucontrol-dark/gtk-4.0/gtk.css` →
   `~/.local/share/themes/pavucontrol-dark/gtk-4.0/gtk.css`, `desktop-overrides/*.desktop` →
-  `~/.local/share/applications/*.desktop`, `autostart-overrides/nm-applet.desktop` →
+  `~/.local/share/applications/*.desktop`, `applications/*.desktop` → `~/.local/share/applications/*.desktop` (SichOS's own
+  entries, always deployed, unlike the per-app overrides), `autostart-overrides/nm-applet.desktop` →
   `~/.config/autostart/nm-applet.desktop`. `zsh/` is the one non-flat exception:
   `zsh/.zshrc` → `~/.zshrc`, `zsh/.zsh_plugins.txt` → `~/.zsh_plugins.txt`, `zsh/prompt.toml` →
   `~/.config/prompt.toml` (bare file, not under a subdirectory) — antidote has no dnf/COPR
@@ -364,6 +365,68 @@ drops off the bus; button bindings are `scripts/pen-buttons.py`, run while one i
   runs `PhoneMirrorState.launchApp`: starts or shows the mirror and `phone-mirror.sh launch <pkg>`
   (resolves the launcher activity over adb; on a locked phone it waits behind the keyguard until the
   mirror's wake loop unlocks it).
+- **Settings app** (`SettingsWindow.qml`, SUPER+I, `quickshell ipc call settings open <page>`,
+  `applications/sichos-settings.desktop`): a `FloatingWindow` -- a real xdg-toplevel (class `org.quickshell`,
+  title "Settings"; it tiles, no window rule; background = kitty's, `Theme.background` at
+  `BarSettings.terminalOpacity`, unblurred, so it matches the bar and terminal -- solid under HDR or the Opaque
+  switch; it needs `surfaceFormat.opaque: false` or the alpha draws over black), so it tiles, focuses and
+  takes keyboard focus like any app (plain `TextInput`s work, no keySink). It runs inside the shell process on
+  purpose: pages drive the same singletons as the Control Center, and a second quickshell instance would
+  duplicate them (ShellState's Night Light schedule, IPC targets). `SettingsState` holds open/page (in
+  `PersistentProperties`, so a reload reopens it on the same page) and the page catalogue (`pages`: KDE System
+  Settings' layout -- category headings (`group`: Network, Devices, Appearance, Apps & Windows, System; a group
+  with nothing built yet is hidden, `visibleGroups`, its pages still found by search), glyph, search keywords,
+  `pending` = listed as "Soon", not built yet; the catalogue already holds the whole planned tree, so it doubles
+  as the roadmap; an entry with `children` is a collapsible sidebar item (an accordion: one open at a time)
+  whose subpages are what opens -- opening the parent opens its first built child, and a child is a `section` of the parent's page component, each page hiding the
+  parts `shows(section)` rules out, so switching siblings doesn't rebuild it); each page is
+  `Settings<Name>Page.qml`, picked in `SettingsWindow.pageComponent()`, built from `SettingsRow` (a `PageRow`
+  with `solid` fill; a row holding a `Switch` toggles it from anywhere on the row), `SettingsCard` (the same
+  badge-at-x=10 / text-at-x=52 geometry with content under the title -- `SettingsSlider` is one, as is any
+  full-width segmented control or chip row: never a bare control or a "label + chips" Row on the page
+  background), `SettingsSegmented` (sizes itself to its labels inside a row, `width: parent.width` in a card),
+  `SettingsOptionRow` (radio rows, for choices that each need a line of text), `SettingsField` (every text
+  field: glyph, placeholder, trailing buttons), `SettingsCaption` (the one note style under a group),
+  SectionLabel (a second one inside the same Column gets `topPadding: 12`, or sections run together), and
+  `SettingsButton`; no control sits beside a SectionLabel -- it goes in a row -- and a row that expands a list
+  underneath shows a chevron_down, not the navigation chevron. Controls
+  sit on `Theme.settingsFill` (near-opaque, `settingsTint()` for hover/selected) over the see-through window.
+  Every badge/sidebar glyph must be in HeaderIcon's `_measured` table. `~/Documents/sichos/settings-gen/render.sh
+  [pages] [config dir]` renders every page offscreen (sandbox HOME, real data, ~5 min for all; pass the repo's
+  `quickshell/` to see undeployed edits) -- look at the pages after a change instead of guessing. The
+  sidebar is keyboard-driven like the launcher's rail (`navKeys`: ↑/↓ move and open, →/Enter open a parent, ←
+  close it, Ctrl+1..9 a group, `/` or typing searches). A feature has one name on every surface (Do Not Disturb,
+  Power Mode, Solid Background, Private DNS, Custom Widgets, About this System) -- keep the CC tile, launcher
+  Controls and Settings labels in step. Every catalogue entry is built (`pending` is for new ones). Pages
+  (`SettingsXPage.qml`, plus shared `SettingsSlider`/`SettingsStepRow`/`SettingsChoiceRow` -- the last an inline dropdown): Network (NetInfo, the Wi-Fi list with the
+  password asked inline, DnsSettings, Hotspot), Proton VPN (VpnStatus), Sound (AudioInfo), Displays (Display
+  Configuration = `SettingsDisplayConfig.qml` over **`DisplayConfig`** -- mode/scale/rotation/position/VRR apply+save,
+  moved out of DisplaySettings' popup, which forwards to it -- laid out like other desktops: the arrangement map
+  (**`MonitorArrangement.qml`**, shared with the popup: click picks, drag moves) over the picked monitor's dropdowns,
+  with a 10 s keep-or-revert; Night Light via ShellState incl.
+  `setSunsetTimes`; HDR), Bluetooth (`BluetoothDevices`, the logic moved out of BluetoothIndicator), Keyboard, Mouse
+  & Touchpad, Pen Tablet (TabletSettings), Phone (Sichlink/PhoneMirrorState in four sections), Wallpaper & Colors
+  (wallpaper.py), Transparency & Effects, Bar (BarSettings, pins, CustomWidgets), Accessibility, Apps (Default Apps
+  = `scripts/default-apps.py`; Startup Apps = AutostartApps + `scripts/xdg-autostart.py`, which turns
+  /etc/xdg/autostart entries off with a Hidden=true user copy; Hidden Apps; Search & Launcher, Clipboard & Emoji,
+  Screenshots), Windows & Workspaces, Shortcuts (a hand-written cheat sheet -- a new bind in keybindings.lua belongs
+  there too), Notifications & Focus (DND, toast length = `ShellState.toastSeconds`, Game Focus), Power (incl. the idle
+  timers = **`IdleSettings`**, moved out of IdlePopup, which now only shows it), Privacy & Security
+  (`scripts/system-status.py`: firewalld/sshd/fail2ban state -- firewalld's queries are polkit-gated and prompt
+  from the session, so its rules are read only on request -- portal permissions, History & Recents with clear
+  actions), Date, Time & Language (TimeRegion; names/samples/picker rows are **`LocaleNames`**, moved out of
+  Launcher.qml, which forwards to it), Updates (incl. fwupd firmware), Storage & Drives (df/lsblk, udisksctl), About.
+  Polling singletons get a `settingsShown`/`active` the page binds (Hotspot, VpnStatus, Sichlink, AudioInfo,
+  NetInfo, PowerInfo), and the Loader only builds a page while the window is open. Hyprland-side settings it adds
+  go in JSON the Lua reads, never edits to deployed `.lua` files, each applied live with `hyprctl eval`, the
+  JSON's missing keys = the old hardcoded values: `pointer.json` (MouseSettings -> input.lua; the swipe is an
+  `hl.gesture()` with no remove call, so toggling it reloads), `keyboard.json` (KeyboardSettings -> input.lua:
+  layouts, Caps/Compose kb_options, repeat, numlock; a change reloads the keymap, back to the first layout),
+  `look.json` (LookSettings -> look_and_feel.lua: layout, gaps, rounding, dim inactive, resize on border,
+  animations, cursor hiding; cursor size -> env.lua at startup, live via `hyprctl setcursor` + gsettings),
+  `programs.json` (default-apps.py -> programs.lua's terminal/browser/fileManager over its own values, which stay
+  the fallback install.sh patches; binds take them at load, so the page reloads Hyprland). Text size in apps is
+  GNOME's text-scaling-factor; zoom is a live-only `cursor:zoom_factor`.
 - **`ClipboardPicker.qml`** (SUPER+SHIFT+V, cliphist history with image thumbnails) and
   **`EmojiPicker.qml`** (SUPER+PERIOD, Android-style grid with category tabs, Recent and per-emoji
   remembered skin tones in `~/.config/quickshell/emoji-recent.json`) are separate windows on a shared
@@ -398,6 +461,7 @@ drops off the bus; button bindings are `scripts/pen-buttons.py`, run while one i
   still open with app icons, and runs `systemctl reboot`/`poweroff` (or `hl.dsp.exit()`) once they're
   gone or after a 3-second countdown, Esc cancelling. hyprshutdown (themed by `hypr/hyprtoolkit.conf`)
   is only the keybinding's fallback and `system-update-run.sh`'s reboot.
+- **Music Search** (`Shazam.qml` singleton, `scripts/shazam.py`, `IdentifyIsland.qml`, `MusicSearchPage.qml` = Control Center page `qs-music`, tile id `shazam`, launcher Controls, SUPER+SHIFT+M / `quickshell ipc call shazam toggle|identify|source system|mic|demo`): one continuous `parecord` (default sink monitor, or the mic), with a SongRec recognition attempt on a rolling 8s window every 1.5s from the 4s mark (max 3 in flight, up to 20s; the first match wins) -- SongRec is the Flatpak `re.fossplant.songrec`, the Shazam client: no key; the sandbox only sees `~/.cache/sichos`, granted per call with `--filesystem`. Cancel = SIGTERM (SIGINT can be ignored for a detached child). Progress lines on stdout feed the island (`Shazam.phase`/`stage`): a card under the bar that springs from a "Listening…" pill into the song card (cover, Open / Copy). The tile taps to listen, its chevron opens the page (listen, source, history = last 30 in `shazam.json`). `ExclusionMode.Ignore` didn't lift a PanelWindow above the bar's exclusive zone here, the card relies on the default placement under it.
 - **Phone mirror** (bar widget `PhoneMirror.qml`, `PhoneMirrorState.qml`, per-screen
   `PhoneMirrorPanel.qml`, `scripts/phone-mirror.sh`; SUPER+X show/hide, SUPER+SHIFT+X disconnect): a
   real scrcpy Hyprland window (pinned, docked to the left or right monitor edge, styled by spawn rules)

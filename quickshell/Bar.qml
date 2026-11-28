@@ -360,11 +360,6 @@ PanelWindow {
             revealed: bar.toggleRowRevealed
             active: ShellState.idleActive
             onToggle: ShellState.idleActive = !ShellState.idleActive
-            onSettingsSaved: {
-                // hypridle only reads its config at startup — restart its
-                // systemd --user service to pick up the new listeners.
-                Quickshell.execDetached(["systemctl", "--user", "restart", "hypridle.service"])
-            }
         }
         MicMuteToggle {
             id: micMuteToggle

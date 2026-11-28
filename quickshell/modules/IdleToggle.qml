@@ -14,7 +14,6 @@ Pill {
     // hidden from a glance at the bar.
     property bool revealed: true
     signal toggle()
-    signal settingsSaved()
 
     // While on, stays visible in the collapsed row only if pinned (the
     // default; BarSettings, via PinButton in the popup).
@@ -117,6 +116,5 @@ Pill {
         anchorItem: root
         shown: root.popupOpen
         active: root.active
-        onSettingsSaved: root.settingsSaved()
     }
 }

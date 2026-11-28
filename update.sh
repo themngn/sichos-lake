@@ -171,6 +171,7 @@ dest_for() {
         fontconfig/*) echo "$HOME/.config/fontconfig/${1#fontconfig/}" ;;
         nvim/init.lua) echo "$HOME/.config/nvim/init.lua" ;;
         themes/*) echo "$HOME/.local/share/themes/${1#themes/}" ;;
+        applications/*.desktop) echo "$HOME/.local/share/applications/${1#applications/}" ;;
         desktop-overrides/*.desktop) echo "$HOME/.local/share/applications/${1#desktop-overrides/}" ;;
         autostart-overrides/*) echo "$HOME/.config/autostart/${1#autostart-overrides/}" ;;
         zsh/.zshrc) echo "$HOME/.zshrc" ;;
@@ -266,7 +267,7 @@ patch_like_deployed() {
             fi ;;
         hypr/hypridle.conf)
             # Everything from the first listener block on is owned by the idle
-            # panel (IdlePopup.qml regenerates it on Save): keep the deployed one
+            # idle timers (IdleSettings.qml regenerates it): keep the deployed one
             if [ -f "$ref" ] && grep -q '^listener *{' "$ref"; then
                 { sed '/^listener *{/,$d' "$file"; sed -n '/^listener *{/,$p' "$ref"; } > "$file.tmp" && mv -f "$file.tmp" "$file"
             fi ;;

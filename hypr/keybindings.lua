@@ -117,6 +117,7 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true }) -- requires playerctl, see multimedia keys below; locked so it also works from the hyprlock screen
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("quickshell ipc call launcher toggleFull")) -- quickshell launcher: Suggested (searches everything)
+hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("quickshell ipc call settings toggle")) -- Settings app (quickshell SettingsWindow.qml)
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("quickshell ipc call launcher toggleApps")) -- quickshell launcher: straight into Apps
 hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd("quickshell ipc call hdr toggle")) -- toggle HDR (only on monitors picked in the bar's HDR popup, see HdrSettings.qml)
 hl.bind(mainMod .. " + X", hl.dsp.exec_cmd("quickshell ipc call phone toggle")) -- phone mirror: open, then hide/show (quickshell PhoneMirrorState.qml)
@@ -562,6 +563,7 @@ hl.bind(mainMod .. " + A",         hl.dsp.workspace.toggle_special("A"))
 hl.bind(mainMod .. " + SHIFT + A", hl.dsp.window.move({ workspace = "special:A" }))
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("S"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:S" }))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("quickshell ipc call shazam toggle")) -- Music Search (quickshell Shazam.qml)
 hl.bind(mainMod .. " + D",         hl.dsp.workspace.toggle_special("D"))
 hl.bind(mainMod .. " + SHIFT + D", hl.dsp.window.move({ workspace = "special:D" }))
 

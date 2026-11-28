@@ -18,11 +18,19 @@ Rectangle {
     property bool selected: false   // accent fill (the current device etc.)
     property bool compact: false
     property bool clickable: true
+    // A Switch the whole row toggles (SettingsRow finds its own); a click
+    // anywhere on a non-clickable row then flips it
+    property var toggles: null
+    readonly property bool _acts: row.clickable || (!!row.toggles && row.toggles.visible)
     property bool chevron: false
     property bool busy: false
     // Greyed and inert -- for a setting this device can't do, kept in
     // place so picking another device never reshuffles the page.
     property bool available: true
+    // Nearly solid fill (Theme.settingsFill) for the Settings app's
+    // see-through window -- SettingsRow sets it; the Control Center keeps
+    // the translucent controlFill on its own card.
+    property bool solid: false
     property real glyphInkWidth: 24 * 0.8
     default property alias trailing: trailingRow.data
     property alias badge: badgeSlot.data
@@ -31,14 +39,20 @@ Rectangle {
 
     readonly property bool hovered: area.containsMouse || moreArea.containsMouse
     readonly property real badgeSize: row.compact ? 28 : 32
+    readonly property bool _badgeUsed: {
+        for (let i = 0; i < badgeSlot.children.length; i++) if (badgeSlot.children[i].visible) return true
+        return false
+    }
 
     width: parent ? parent.width : 0
     height: row.compact ? 44 : 52
     radius: Theme.controlRadius
     opacity: row.available ? 1 : 0.45
-    color: row.selected ? Theme.selectedFill
-        : area.containsMouse && row.clickable && row.available ? Theme.hoverFill : Theme.controlFill
-    scale: area.pressed && row.clickable ? 0.98 : 1
+    readonly property bool _hoverFill: area.containsMouse && row._acts && row.available
+    color: row.solid
+        ? (row.selected ? Theme.settingsTint(Theme.selectedFill) : row._hoverFill ? Theme.settingsTint(Theme.hoverFill) : Theme.settingsFill)
+        : (row.selected ? Theme.selectedFill : row._hoverFill ? Theme.hoverFill : Theme.controlFill)
+    scale: area.pressed && row._acts ? 0.98 : 1
     Behavior on scale { NumberAnimation { duration: 120 } }
 
     MouseArea {
@@ -46,8 +60,11 @@ Rectangle {
         anchors.fill: parent
         enabled: row.available
         hoverEnabled: true
-        cursorShape: row.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (row.clickable) row.clicked()
+        cursorShape: row._acts ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: {
+            if (row.clickable) row.clicked()
+            else if (row._acts) row.toggles.toggled()
+        }
     }
 
     Rectangle {
@@ -59,7 +76,9 @@ Rectangle {
         radius: width / 2
         color: row.active ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
         HeaderIcon {
-            visible: row.glyph !== "" && badgeSlot.children.length === 0
+            // Custom badge content (a flag) replaces the glyph only while
+            // it shows: an empty flag used to leave a blank badge
+            visible: row.glyph !== "" && !row._badgeUsed
             anchors.centerIn: parent
             glyph: row.glyph
             inkHeight: row.compact ? 13 : 15

@@ -3,6 +3,9 @@ import Quickshell
 import "./modules"
 
 ShellRoot {
+    // Instantiate the singleton so its IPC target (`ipc call shazam toggle`) exists from startup.
+    property string _shazam: Shazam.source
+
     Variants {
         model: Quickshell.screens
 
@@ -26,6 +29,12 @@ ShellRoot {
     EmojiPicker {}
     WallpaperPicker {}
     PowerMenu {}
+    SettingsWindow {}
+    Variants {
+        model: Quickshell.screens
+
+        IdentifyIsland {}
+    }
     VolumeOSD {}
     BacklightOSD {}
     KbdBacklightOSD {}

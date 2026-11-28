@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=SichOS settings: devices, network, updates and this machine
+Icon=preferences-system
+Exec=quickshell ipc call settings open ""
+Terminal=false
+Categories=Settings;System;
+Keywords=settings;preferences;control;system;configuration;

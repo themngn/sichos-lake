@@ -110,6 +110,10 @@ QtObject {
     // GNOME/Windows DND. A timed mute that ran out while quickshell wasn't
     // running is cleared by _dndTimer's triggeredOnStart.
     property alias notificationsMuted: _state.notificationsMuted
+    // How long a normal toast stays up (Settings > Notifications & Focus);
+    // a low-urgency one gets 60% of it, a critical one stays until closed
+    readonly property int toastSeconds: _state.toastSeconds
+    function setToastSeconds(n) { _state.toastSeconds = Math.max(2, Math.min(30, n)) }
     // When a timed mute (NotificationMutePopup's "30 min"/"1 h"/...) ends,
     // as epoch ms; 0 = muted indefinitely (or not muted at all).
     property alias notificationsMutedUntil: _state.notificationsMutedUntil
@@ -136,6 +140,7 @@ QtObject {
             property bool notificationsMuted: false
             property real notificationsMutedUntil: 0
             property real notificationsMutedSince: 0
+            property int toastSeconds: 5
             // Radio states from just before Airplane mode went on -- see
             // setAirplane. Default on, i.e. "nothing remembered" restores both.
             property bool airplaneWifiWas: true
@@ -441,6 +446,19 @@ QtObject {
         if (m < 0) return ""
         const h = Math.floor(m / 60), mm = m % 60
         return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm
+    }
+    readonly property int sunsetDayMin: root._sunsetDayMin
+    readonly property int sunsetNightMin: root._sunsetNightMin
+    // Settings > Displays > Night Light's schedule: both times (minutes past
+    // midnight) into the conf's two profiles, in file order, the same edit
+    // SunsetPopup makes
+    function setSunsetTimes(dayMin, nightMin) {
+        const times = [root._fmtMin(dayMin), root._fmtMin(nightMin)]
+        let i = 0
+        root._sunsetConf.setText(root._sunsetConf.text().replace(/time\s*=\s*\d{1,2}:\d{2}/g, () => "time = " + times[i++]))
+        root._sunsetDayMin = dayMin
+        root._sunsetNightMin = nightMin
+        root.sunsetScheduleSaved()
     }
     function _parseSunsetTimes() {
         const re = /time\s*=\s*(\d{1,2}):(\d{2})/g

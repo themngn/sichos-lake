@@ -93,6 +93,12 @@ QtObject {
     function surfaceRaisedFor(screen) {
         return glassOn(screen) ? Qt.rgba(surfaceRaised.r, surfaceRaised.g, surfaceRaised.b, glassAlpha) : surfaceRaised
     }
+    // Rows and controls in the Settings app: nearly solid, so they read
+    // clearly on its see-through, terminal-coloured window background
+    // (BarSettings.terminalOpacity) instead of letting the wallpaper through
+    // like the Control Center's controlFill on its own card does.
+    readonly property color settingsFill: Qt.rgba(surfaceRaised.r, surfaceRaised.g, surfaceRaised.b, 0.94)
+    function settingsTint(c) { return Qt.tint(settingsFill, c) }
     readonly property color surfaceBorder: Qt.rgba(1, 1, 1, 0.10)
     readonly property int surfaceBorderWidth: 1
     readonly property int surfaceRadius: 12

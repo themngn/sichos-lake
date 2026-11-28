@@ -283,8 +283,9 @@ Scope {
     // alerts up until the user dismisses them.
     function defaultTimeout(notification) {
         if (notification.urgency === NotificationUrgency.Critical) return 0
-        if (notification.urgency === NotificationUrgency.Low) return 3000
-        return 5000
+        // Settings > Notifications & Focus sets it (5 s by default)
+        if (notification.urgency === NotificationUrgency.Low) return Math.round(ShellState.toastSeconds * 600)
+        return ShellState.toastSeconds * 1000
     }
 
     Variants {

@@ -22,11 +22,16 @@ Rectangle {
         return -1
     }
     readonly property real segWidth: (seg.width - 4) / Math.max(1, seg.options.length)
+    property int labelSize: Theme.fontSize - 2
+    // Wide enough for the longest label in every segment
+    FontMetrics { id: fm; font.family: Theme.uiFontFamily; font.pixelSize: seg.labelSize; font.bold: true }
+    implicitWidth: 4 + seg.options.length * (Math.max(0, ...seg.options.map(o => fm.advanceWidth(seg.labelOf(o)))) + 28)
 
     width: parent ? parent.width : 180
     height: Theme.controlHeight + 4
     radius: Theme.controlRadius
-    color: Theme.controlFill
+    property color fill: Theme.controlFill
+    color: seg.fill
     opacity: seg.busy ? 0.5 : 1
 
     Rectangle {
@@ -59,7 +64,7 @@ Rectangle {
                     color: opt.isCurrent ? Theme.textOnLight
                         : optArea.containsMouse ? Theme.text : Theme.textMuted
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 2
+                    font.pixelSize: seg.labelSize
                     font.bold: opt.isCurrent
                 }
                 MouseArea {

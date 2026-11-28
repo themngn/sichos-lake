@@ -116,6 +116,8 @@ PickerWindow {
     FileView {
         path: Quickshell.env("HOME") + "/.config/quickshell/emoji-recent.json"
         watchChanges: true
+        // Settings > Privacy > History & Recents clears it from outside
+        onFileChanged: reload()
         printErrors: false
         onAdapterUpdated: writeAdapter()
 

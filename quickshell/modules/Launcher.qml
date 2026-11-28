@@ -115,7 +115,7 @@ PanelWindow {
             { type: "toggle", id: "nightlight", group: d, name: "Night Light", active: ShellState.sunsetWarm,
               sub: ShellState.sunsetWarm ? ShellState.sunsetKelvin + "K" : "", aliases: ["warm light", "sunset", "blue light"] },
             { type: "toggle", id: "hdr", group: d, name: "HDR", active: HdrSettings.active, aliases: ["high dynamic range"] },
-            { type: "toggle", id: "opaque", group: d, name: "Solid Terminal Background", active: ShellState.transparencyOpaque,
+            { type: "toggle", id: "opaque", group: d, name: "Solid Background", active: ShellState.transparencyOpaque,
               aliases: ["opaque", "transparency"] },
             { type: "toggle", id: "barsolo", group: d, name: "Bar on This Screen Only", active: launcher.screen && ShellState.barSoloScreen === launcher.screen.name,
               aliases: ["hide bar", "single bar", "bar solo"] },
@@ -129,10 +129,15 @@ PanelWindow {
                   ? "Until " + Qt.formatTime(new Date(ShellState.notificationsMutedUntil), TimeRegion.use24Hour ? "HH:mm" : "h:mm AP") : "",
               aliases: ["dnd", "silence", "mute notifications"] },
             { type: "toggle", id: "gamefocus", group: f, name: "Game Focus", active: GameFocus.enabled, aliases: ["dim other screens"] },
-            { type: "choice", id: "powerprofile", group: pw, name: "Power Profile", sub: launcher.powerProfileName,
+            { type: "choice", id: "powerprofile", group: pw, name: "Power Mode", sub: launcher.powerProfileName,
               aliases: ["performance", "power saver", "balanced", "battery"] },
             { type: "toggle", id: "lid", group: pw, name: "Sleep When Lid Closes", active: LidSettings.sleep,
-              sub: LidSettings.sleep ? "" : "Screen off, keep working", aliases: ["lid"] }
+              sub: LidSettings.sleep ? "" : "Screen off, keep working", aliases: ["lid"] },
+            { type: "toggle", id: "shazam", group: f, name: "Music Search", active: Shazam.listening,
+              sub: Shazam.listening ? "Listening…" : Shazam.last ? Shazam.last.artist + " - " + Shazam.last.title : "",
+              aliases: ["shazam", "identify song", "what song", "music", "recognize"] },
+            { type: "toggle", id: "shazamauto", group: f, name: "Auto Music Search", active: Shazam.auto,
+              sub: "Recognise songs as they play", aliases: ["auto shazam", "autoshazam"] }
         )
         return items
     }
@@ -161,11 +166,11 @@ PanelWindow {
 
     readonly property var settingsItems: [
         { type: "folder", id: "settings-bar", name: "Bar Widgets", icon: "" },
-        { type: "folder", id: "settings-plugins", name: "Custom Plugins", icon: "" },
+        { type: "folder", id: "settings-plugins", name: "Custom Widgets", icon: "" },
         { type: "folder", id: "settings-timeregion", name: "Date, Time & Language", icon: "" },
         { type: "folder", id: "autostart", name: "Autostart", icon: "" },
         // Lived in the root list before; the root is Suggested now.
-        { type: "info", id: "info", name: "System Info", icon: "" }
+        { type: "info", id: "info", name: "About this System", icon: "" }
     ]
 
     // ~/.config/quickshell/custom/<id>/main.qml entries (CustomWidgets.qml),
@@ -439,262 +444,27 @@ PanelWindow {
         launcher.selectedIndex = 0
     }
 
-    // Date, Time & Language, in the terms other systems use: a time zone
-    // by city and country with its UTC offset, a language by name, and a
-    // Region -- one pick for every format (date, numbers, currency, units;
-    // TimeRegion.setRegion) shown as a sample of each. The locale codes and
-    // zoneinfo ids only show in the detail pane. "Locale" isn't one setting
-    // underneath -- see TimeRegion.qml's own comment; an older per-category
-    // override (LC_COLLATE, say) is kept as it is. 24-Hour Time is a plain
-    // toggle, not a locale pick -- see TimeRegion.qml on why "12h vs 24h"
-    // isn't a real, independently-selectable locale fact.
-    //
-    // locale -a lists one locale several times (en_GB, en_GB.iso885915,
-    // en_GB.utf8): each is offered once, as its UTF-8 one -- ".utf8", or
-    // the bare name where that's all there is (en_IN: glibc defines those
-    // as UTF-8 only). They match by language_COUNTRY, so "en_US.UTF-8"
-    // (what localectl reports) is "en_US.utf8" (what locale -a lists).
-    // language_COUNTRY[@variant], without the encoding: what a locale is,
-    // whichever of its spellings a list uses.
-    function localeBase(loc) {
-        return (loc || "").replace(/\.[^@]*/, "")
-    }
-    // The installed ones (the format pickers need a sample of each).
-    readonly property var pickableLocales: {
-        const byBase = {}
-        for (const l of TimeRegion.locales) {
-            if (/^(C|POSIX)\b/.test(l) || /@euro$/.test(l)) continue
-            const utf8 = /\.utf-?8(@|$)/i.test(l)
-            if (!utf8 && l.indexOf(".") !== -1) continue
-            const b = launcher.localeBase(l)
-            if (!byBase[b] || utf8) byBase[b] = l
-        }
-        return Object.keys(byBase).map(b => byBase[b])
-    }
-    function localeKey(loc) {
-        return launcher.localeBase(loc)
-    }
-    function localeInfoFor(loc) {
-        const b = launcher.localeBase(loc)
-        const l = launcher.pickableLocales.find(p => launcher.localeBase(p) === b)
-        return TimeRegion.localeInfo[l || loc] || TimeRegion.localeInfo[loc] || {}
-    }
-    // Every locale there's a language pack for (TimeRegion.catalog), for
-    // the Language and Region pickers; until it's loaded, just the
-    // installed ones. Names come from it in English ("Ukrainian
-    // (Ukraine)"), else from glibc.
-    readonly property var catalogByBase: {
-        const m = {}
-        for (const e of TimeRegion.catalog) m[launcher.localeBase(e.locale)] = e
-        return m
-    }
-    function catalogFor(loc) {
-        return launcher.catalogByBase[launcher.localeBase(loc)] || null
-    }
-    readonly property var allLocales: TimeRegion.catalog.length > 0 ? TimeRegion.catalog.map(e => e.locale) : launcher.pickableLocales
-    function isInstalled(loc) {
-        const e = launcher.catalogFor(loc)
-        return e ? e.installed : launcher.pickableLocales.some(l => launcher.localeBase(l) === launcher.localeBase(loc))
-    }
-    function languageName(loc) {
-        const e = launcher.catalogFor(loc)
-        if (e) return e.langName + " (" + [e.variant, e.countryName].filter(t => t).join(", ") + ")"
-        const i = launcher.localeInfoFor(loc)
-        if (!i.langName) return loc || "Unknown"
-        const lang = i.langName.charAt(0).toUpperCase() + i.langName.slice(1)
-        return i.countryName ? lang + " (" + i.countryName + ")" : lang
-    }
-    // The language in itself ("українська"), from Qt's own locale data,
-    // which has it whether or not glibc's pack is installed.
-    function nativeLanguage(loc) {
-        const b = launcher.localeBase(loc).split("@")[0]
-        const q = Qt.locale(b)
-        return q.name.split("_")[0] === b.split("_")[0] ? q.nativeLanguageName : ""
-    }
-    function countryOf(loc) {
-        const e = launcher.catalogFor(loc)
-        return e ? e.countryName : (launcher.localeInfoFor(loc).countryName || "")
-    }
-    readonly property var regionCountryCounts: {
-        const c = {}
-        for (const l of launcher.allLocales) { const n = launcher.countryOf(l); c[n] = (c[n] || 0) + 1 }
-        return c
-    }
-    // The country, plus the language where several locales share it
-    // (Ukraine: Ukrainian, Russian, Crimean Tatar formats differ).
-    function regionName(loc) {
-        const country = launcher.countryOf(loc)
-        if (!country) return loc || "Unknown"
-        if ((launcher.regionCountryCounts[country] || 0) < 2) return country
-        const e = launcher.catalogFor(loc)
-        const lang = e ? [e.langName, e.variant].filter(t => t).join(", ") : launcher.localeInfoFor(loc).langName
-        return lang ? country + " (" + lang + ")" : country
-    }
-    function regionSample(loc) {
-        if (!launcher.isInstalled(loc)) return "Downloads its formats when picked"
-        const i = launcher.localeInfoFor(loc)
-        return [i.date || "", "1" + (i.thousandsSep || "") + "234" + (i.decimalPoint || ".") + "56", i.currencySymbol || ""]
-            .filter(t => t !== "").join("  ·  ")
-    }
-    readonly property string regionLocale: TimeRegion.region
-    // What each format actually follows: its own override, else Language.
-    readonly property string dateLocale: TimeRegion.lcTime || TimeRegion.lang
-    readonly property string numberLocale: TimeRegion.lcNumeric || TimeRegion.lang
-    readonly property string currencyLocale: TimeRegion.lcMonetary || TimeRegion.lang
-    readonly property bool formatsMixed: launcher.localeBase(launcher.dateLocale) !== launcher.localeBase(launcher.numberLocale)
-        || launcher.localeBase(launcher.dateLocale) !== launcher.localeBase(launcher.currencyLocale)
-    function dateSample(loc) { return launcher.localeInfoFor(loc).date || "" }
-    function numberSample(loc) {
-        const i = launcher.localeInfoFor(loc)
-        return "1" + (i.thousandsSep || "") + "234" + (i.decimalPoint || ".") + "56"
-    }
-    function currencySample(loc) {
-        const i = launcher.localeInfoFor(loc)
-        return i.currencyCode ? i.currencyCode + (i.currencySymbol && i.currencySymbol !== i.currencyCode ? " (" + i.currencySymbol + ")" : "")
-            : i.currencySymbol || ""
-    }
-    // One picker row per distinct format (dozens of locales write dates
-    // the same way), named by the format itself, with the countries that
-    // use it under it. Picking a row sets the locale that's current if
-    // it's in the group, else the group's first.
-    function formatRows(sample, curLoc) {
-        const groups = []
-        const byKey = {}
-        const sorted = launcher.pickableLocales.slice().sort((a, b) => launcher.regionName(a).localeCompare(launcher.regionName(b)))
-        for (const l of sorted) {
-            const key = sample(l)
-            if (!key) continue
-            if (!byKey[key]) { byKey[key] = { key: key, locs: [] }; groups.push(byKey[key]) }
-            byKey[key].locs.push(l)
-        }
-        const curBase = launcher.localeBase(curLoc)
-        const rows = groups.map(g => {
-            const cur = g.locs.find(l => launcher.localeBase(l) === curBase)
-            const names = g.locs.map(l => launcher.regionName(l))
-            return { type: "action", id: "pick:" + (cur || g.locs[0]), name: g.key, isCurrent: !!cur,
-                     sub: names.slice(0, 3).join(", ") + (names.length > 3 ? " and " + (names.length - 3) + " more" : ""),
-                     aliases: names }
-        })
-        return rows.filter(r => r.isCurrent).map(r => Object.assign(r, { group: "Current" }))
-            .concat(rows.filter(r => !r.isCurrent).map(r => Object.assign(r, { group: "Formats" })))
-    }
-    function zoneFor(id) {
-        return TimeRegion.zoneInfo.find(z => z.id === id) || null
-    }
-    // "Kyiv, Ukraine"; an id timezones.py doesn't list (a legacy alias
-    // like Europe/Kiev) falls back to its own last part.
-    function zoneName(id) {
-        const z = launcher.zoneFor(id)
-        if (z) return z.id === "UTC" ? "UTC" : z.city + ", " + z.country
-        return id ? id.split("/").pop().replace(/_/g, " ") : "Unknown"
-    }
-    function zoneOffset(z) {
-        return z ? "UTC" + (z.offset === "+00:00" ? "" : z.offset) : ""
-    }
-    // A country's own note ("most of Spain") only where it has several zones.
-    readonly property var zoneCountryCounts: {
-        const c = {}
-        for (const z of TimeRegion.zoneInfo) c[z.country] = (c[z.country] || 0) + 1
-        return c
-    }
-    readonly property var timeRegionItems: {
-        const dt = "Date & Time", lr = "Language & Region"
-        const tz = launcher.zoneFor(TimeRegion.timezone)
-        const now = new Date()
-        const items = []
-        if (TimeRegion.canNtp)
-            items.push({ type: "toggle", id: "ntp", group: dt, name: "Set Time Automatically", active: TimeRegion.ntp,
-                         sub: !TimeRegion.ntp ? "" : TimeRegion.ntpSynced ? "In sync with an internet time server" : "Waiting for a time server",
-                         aliases: ["ntp", "sync time", "automatic time", "clock"] })
-        items.push(
-            { type: "action", id: "edit-timezone", group: dt, name: "Time Zone",
-              sub: launcher.zoneName(TimeRegion.timezone) + (tz ? "  ·  " + launcher.zoneOffset(tz) : ""), aliases: ["timezone", "tz"] },
-            { type: "toggle", id: "use24hour", group: dt, name: "24-Hour Time", active: TimeRegion.use24Hour,
-              sub: Qt.formatTime(now, TimeRegion.use24Hour ? "HH:mm" : "h:mm AP"), aliases: ["military time", "clock format", "12-hour"] },
-            { type: "action", id: "edit-lang", group: lr, name: "Language",
-              sub: TimeRegion.installing ? "Installing " + TimeRegion.installing + "…" : TimeRegion.installError || launcher.languageName(TimeRegion.lang),
-              aliases: ["locale"] },
-            { type: "action", id: "edit-region", group: lr, name: "Region",
-              sub: launcher.regionName(launcher.regionLocale) + (launcher.formatsMixed ? "  ·  Custom formats" : ""),
-              aliases: ["formats", "country", "units"] },
-            // Each one on its own; picking a Region resets all three to it.
-            { type: "action", id: "edit-date", group: lr, name: "Date Format", sub: launcher.dateSample(launcher.dateLocale), aliases: ["date"] },
-            { type: "action", id: "edit-number", group: lr, name: "Number Format", sub: launcher.numberSample(launcher.numberLocale),
-              aliases: ["decimal", "thousands separator"] },
-            { type: "action", id: "edit-currency", group: lr, name: "Currency", sub: launcher.currencySample(launcher.currencyLocale), aliases: ["money"] }
-        )
-        return items
-    }
-    // Human label for a picklist:<field> mode's breadcrumb (see breadcrumb()
-    // below) — kept next to pickListItems since both are keyed by the same
-    // field name.
-    function pickListLabel(field) {
-        if (field === "timezone") return "Time Zone"
-        if (field === "lang") return "Language"
-        if (field === "region") return "Region"
-        if (field === "date") return "Date Format"
-        if (field === "number") return "Number Format"
-        if (field === "currency") return "Currency"
-        return "Value"
-    }
-    // Every time zone / installed language / region, searchable rather than
-    // typed from memory -- activate() applies whichever gets picked (id
-    // "pick:<value>", the field itself coming from the "picklist:<field>"
-    // mode string) via the matching TimeRegion.set* call, which triggers
-    // the polkit prompt (hyprpolkitagent) and refreshes the displayed
-    // value once it's approved. The current choice comes first, under its
-    // own heading. A time zone is also found by its zoneinfo id, country,
-    // abbreviation ("EET") or offset ("utc+02"), a language by its code.
-    function pickListItems(field) {
-        const list = (cur, all, rest) => cur.map(i => Object.assign(i, { group: "Current" }))
-            .concat(all.map(i => Object.assign(i, { group: rest })))
-        if (field === "timezone") {
-            if (TimeRegion.zoneInfo.length === 0)
-                return TimeRegion.timezones.map(tz => ({ type: "action", id: "pick:" + tz, name: tz }))
-            const row = z => ({
-                type: "action", id: "pick:" + z.id, name: z.id === "UTC" ? "UTC" : z.city,
-                sub: [z.id === "UTC" ? z.country : z.country + (z.note && launcher.zoneCountryCounts[z.country] > 1 ? " (" + z.note + ")" : ""),
-                      launcher.zoneOffset(z), z.abbr].filter(t => t).join("  ·  "),
-                aliases: [z.id, z.country, z.abbr, "utc" + z.offset, z.note].filter(t => t)
-            })
-            const zones = TimeRegion.zoneInfo
-            return list(zones.filter(z => z.id === TimeRegion.timezone).map(row),
-                        zones.filter(z => z.id !== TimeRegion.timezone).map(row), "All Time Zones")
-        }
-        // A "notice" row while the full list loads (TimeRegion.loadCatalog).
-        const loading = TimeRegion.catalogLoading ? [{ type: "notice", name: "Loading every language…", group: "" }] : []
-        if (field === "lang") {
-            const row = l => {
-                const native = launcher.nativeLanguage(l)
-                return { type: "action", id: "pick:" + l, name: launcher.languageName(l),
-                         sub: [native !== launcher.languageName(l).split(" (")[0] ? native : "",
-                               launcher.isInstalled(l) ? "" : "Downloads when picked"].filter(t => t).join("  ·  "),
-                         aliases: [l, native].filter(t => t) }
-            }
-            const isCur = l => launcher.localeKey(l) === launcher.localeKey(TimeRegion.lang)
-            const all = launcher.allLocales.slice().sort((a, b) => launcher.languageName(a).localeCompare(launcher.languageName(b)))
-            return list(all.filter(isCur).map(row), all.filter(l => !isCur(l)).map(row), "Languages").concat(loading)
-        }
-        if (field === "region") {
-            const row = l => ({ type: "action", id: "pick:" + l, name: launcher.regionName(l), sub: launcher.regionSample(l),
-                                aliases: [l, launcher.countryOf(l)] })
-            const isCur = l => !!TimeRegion.lcMeasurement && launcher.localeKey(l) === launcher.localeKey(TimeRegion.lcMeasurement)
-            const all = launcher.allLocales.slice().sort((a, b) => launcher.regionName(a).localeCompare(launcher.regionName(b)))
-            const match = { type: "action", id: "pick:", name: "Same as Language", sub: launcher.regionSample(TimeRegion.lang) }
-            return list(TimeRegion.lcMeasurement ? all.filter(isCur).map(row) : [match],
-                        (TimeRegion.lcMeasurement ? [match] : []).concat(all.filter(l => !isCur(l)).map(row)), "Regions").concat(loading)
-        }
-        if (field === "date") return launcher.formatRows(launcher.dateSample, launcher.dateLocale)
-        if (field === "number") return launcher.formatRows(launcher.numberSample, launcher.numberLocale)
-        if (field === "currency") return launcher.formatRows(launcher.currencySample, launcher.currencyLocale)
-        return []
-    }
+    // Date, Time & Language names, samples and picker rows: LocaleNames
+    // (shared with the Settings app)
+    function regionName(loc) { return LocaleNames.regionName(loc) }
+    readonly property string regionLocale: LocaleNames.regionLocale
+    readonly property string dateLocale: LocaleNames.dateLocale
+    readonly property string numberLocale: LocaleNames.numberLocale
+    readonly property string currencyLocale: LocaleNames.currencyLocale
+    function dateSample(loc) { return LocaleNames.dateSample(loc) }
+    function numberSample(loc) { return LocaleNames.numberSample(loc) }
+    function currencySample(loc) { return LocaleNames.currencySample(loc) }
+    readonly property var timeRegionItems: LocaleNames.timeRegionItems
+    function pickListLabel(field) { return LocaleNames.pickListLabel(field) }
+    function pickListItems(field) { return LocaleNames.pickListItems(field) }
 
     // Recently launched apps, newest first (names; whatever no longer
     // resolves to a visible app is just skipped).
     FileView {
         path: Quickshell.env("HOME") + "/.config/quickshell/launcher-recent.json"
         watchChanges: true
+        // Settings > Privacy > History & Recents clears it from outside
+        onFileChanged: reload()
         printErrors: false
         onAdapterUpdated: writeAdapter()
 
@@ -1037,7 +807,7 @@ PanelWindow {
         if (m === "autostart") return "Menu > Settings > Autostart"
         if (m === "settings") return "Menu > Settings"
         if (m === "settings-bar") return "Menu > Settings > Bar Widgets"
-        if (m === "settings-plugins") return "Menu > Settings > Custom Plugins"
+        if (m === "settings-plugins") return "Menu > Settings > Custom Widgets"
         if (m === "settings-timeregion") return "Menu > Settings > Date, Time & Language"
         if (m.indexOf("picklist:") === 0) return "Menu > Settings > Date, Time & Language > " + launcher.pickListLabel(m.slice(9))
         if (m === "folder:phone") return "Menu > " + launcher.phoneName
@@ -1201,6 +971,8 @@ PanelWindow {
             case "silence": ShellState.setNotificationsMuted(!ShellState.notificationsMuted, 0); break
             case "gamefocus": GameFocus.enabled = !GameFocus.enabled; break
             case "lid": LidSettings.setSleep(!LidSettings.sleep); break
+            case "shazam": Shazam.listening ? Shazam.cancel() : Shazam.identify(); break
+            case "shazamauto": Shazam.setAuto(!Shazam.auto); break
             case "use24hour": TimeRegion.setUse24Hour(!TimeRegion.use24Hour); break
             case "ntp": TimeRegion.setNtp(!TimeRegion.ntp); break
             }
@@ -1292,23 +1064,7 @@ PanelWindow {
                 // fields, so the item alone can't tell them apart.
                 const value = item.id.slice(5)
                 const field = launcher.mode.slice(9)
-                const apply = () => {
-                    if (field === "timezone") TimeRegion.setTimezone(value)
-                    else if (field === "lang") TimeRegion.setLang(value)
-                    else if (field === "region") TimeRegion.setRegion(value)
-                    else if (field === "date") TimeRegion.setLcTime(value)
-                    else if (field === "number") TimeRegion.setLcNumeric(value)
-                    else if (field === "currency") TimeRegion.setLcMonetary(value)
-                }
-                // Not installed: its language pack first (one password
-                // prompt), then the pick. The row shows the progress.
-                const entry = field === "lang" || field === "region" ? launcher.catalogFor(value) : null
-                if (entry && !entry.installed) {
-                    if (TimeRegion.installing) return
-                    TimeRegion.install(entry, apply)
-                } else {
-                    apply()
-                }
+                LocaleNames.pick(field, value)
                 launcher.mode = "settings-timeregion"
                 launcher.query = ""
                 launcher.selectedIndex = 0
@@ -1413,7 +1169,7 @@ PanelWindow {
                       airplane: "\uf072", hotspot: "\uf09e", vpn: "\uf132", dns: "\uf233", nightlight: "\uf186",
                       hdr: "\uf185", opaque: "\uf120", sound: item.active ? "\uf028" : "\uf026",
                       micmute: item.active ? "\uf130" : "\uf131", silence: "\uf1f6", gamefocus: "\uf11b",
-                      lid: "\uf109" })[item.id] || "\uf205"
+                      lid: "\uf109", shazam: "\uf130", shazamauto: "\uf001" })[item.id] || "\uf205"
         if (item.type === "choice") return "\uf0e7"
         if (item.type === "calc") return "\uf1ec"
         if (item.type === "websearch") return "\uf0ac"

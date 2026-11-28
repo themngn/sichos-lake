@@ -33,8 +33,12 @@ Item {
     // The Control Center's source cards: shorter and with a narrower glyph
     // and percentage, so the track keeps its length in a card's text column.
     property bool compact: false
+    // Just the track: no glyph, no value, no chevron -- the Settings app's
+    // SettingsSlider shows the glyph in its badge and the value on its title
+    // line.
+    property bool bare: false
 
-    height: slider.compact ? 22 : Theme.controlHeight + 4
+    height: slider.bare ? 20 : slider.compact ? 22 : Theme.controlHeight + 4
 
     function snapped(v) {
         const c = Math.max(0, Math.min(slider.rangeMax, v))
@@ -44,7 +48,8 @@ Item {
 
     Item {
         id: glyphBox
-        width: slider.compact ? 20 : 24
+        visible: !slider.bare
+        width: slider.bare ? 0 : slider.compact ? 20 : 24
         height: parent.height
         Text {
             // Left-aligned like Volume.qml: the volume glyphs differ in
@@ -68,9 +73,9 @@ Item {
     Rectangle {
         id: track
         anchors.left: glyphBox.right
-        anchors.leftMargin: slider.compact ? 2 : 6
+        anchors.leftMargin: slider.bare ? 7 : slider.compact ? 2 : 6
         anchors.right: pct.left
-        anchors.rightMargin: slider.compact ? 8 : 10
+        anchors.rightMargin: slider.bare ? 7 : slider.compact ? 8 : 10
         anchors.verticalCenter: parent.verticalCenter
         height: Theme.trackHeight - 2
         radius: Theme.trackRadius
@@ -133,10 +138,10 @@ Item {
 
     Rectangle {
         id: sliderMore
-        visible: slider.hasMore
+        visible: slider.hasMore && !slider.bare
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        width: slider.hasMore ? 24 : 0
+        width: slider.hasMore && !slider.bare ? 24 : 0
         height: 24
         radius: Theme.controlRadius
         color: sliderMoreArea.containsMouse ? Theme.hoverFill : "transparent"
@@ -157,10 +162,11 @@ Item {
     }
     Text {
         id: pct
+        visible: !slider.bare
         anchors.right: sliderMore.left
-        anchors.rightMargin: slider.compact ? 0 : 2
+        anchors.rightMargin: slider.compact || slider.bare ? 0 : 2
         anchors.verticalCenter: parent.verticalCenter
-        width: slider.compact ? 34 : 40
+        width: slider.bare ? 0 : slider.compact ? 34 : 40
         horizontalAlignment: Text.AlignRight
         text: slider.valueText !== "" ? slider.valueText : Math.round(slider.value * 100) + "%"
         color: Theme.textMuted

@@ -31,7 +31,7 @@ QtObject {
         { id: "backlight", name: "Backlight" },
         { id: "display", name: "Display" },
         { id: "phone", name: "Phone Mirror" },
-        { id: "powerprofile", name: "Power Profile" },
+        { id: "powerprofile", name: "Power Mode" },
         { id: "battery", name: "Battery" }
     ]
 

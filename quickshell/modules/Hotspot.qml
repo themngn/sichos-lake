@@ -14,7 +14,9 @@ QtObject {
     readonly property string _script: Quickshell.env("HOME") + "/.config/quickshell/scripts/hotspot.py"
     readonly property bool watching: ShellState.activePopup === "quicksettings" || ShellState.activePopup === "qs-wifi"
         || ShellState.activePopup === "qs-hotspot"
-        || ShellState.launcherControlsShown
+        || ShellState.launcherControlsShown || root.settingsShown
+    // Settings > Wi-Fi & Internet > Hotspot binds this while it's up
+    property bool settingsShown: false
     onWatchingChanged: if (root.watching) root.refresh()
 
     // From `hotspot.py status`.

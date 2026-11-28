@@ -51,6 +51,8 @@ flatpak-remote flathub https://flathub.org/repo/flathub.flatpakrepo
 # Sandboxed GTK3 apps can't see the host's themes: without this Flatpak
 # extension they fall back to light Adwaita
 flatpak org.gtk.Gtk3theme.adw-gtk3-dark
+# SongRec: the Shazam client behind quickshell/modules/Shazam.qml (Identify Song)
+flatpak re.fossplant.songrec
 
 @when btrfs
 dnf snapper btrfs-assistant

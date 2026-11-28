@@ -1,0 +1,422 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Settings > Apps: Default Apps (scripts/default-apps.py: xdg-mime, plus
+// programs.json for the SUPER+key launchers), Startup Apps (AutostartApps
+// -- the curated start-minimized list autostart-launch.py runs -- and the
+// XDG autostart entries packages install, scripts/xdg-autostart.py),
+// Hidden Apps (HiddenApps, what the launcher leaves out), Search &
+// Launcher, Clipboard & Emoji and Screenshots (what each keeps, and
+// clearing it).
+Column {
+    id: page
+    spacing: Theme.sectionSpacing + 6
+
+    property string section: ""
+    function shows(s) { return page.section === "" || page.section === s }
+
+    readonly property string scripts: Quickshell.env("HOME") + "/.config/quickshell/scripts/"
+    function iconFor(icon) {
+        if (!icon) return ""
+        return icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon, true)
+    }
+
+    // ── Default apps ──
+    property var defaults: []
+    property string openCategory: ""
+    function loadDefaults() { defaultsProc.running = true }
+    Process {
+        id: defaultsProc
+        command: [page.scripts + "default-apps.py", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { page.defaults = JSON.parse(text) } catch (e) {} }
+        }
+    }
+    Process {
+        id: setDefaultProc
+        property bool reloadAfter: false
+        onExited: {
+            page.loadDefaults()
+            // Binds take the program at load (see hypr/programs.lua)
+            if (setDefaultProc.reloadAfter) Quickshell.execDetached(["hyprctl", "reload"])
+        }
+    }
+    function setDefault(cid, value) {
+        page.openCategory = ""
+        setDefaultProc.reloadAfter = cid === "browser" || cid === "files" || cid === "terminal"
+        setDefaultProc.command = [page.scripts + "default-apps.py", "set", cid, value]
+        setDefaultProc.running = true
+    }
+    readonly property var categoryGlyphs: ({
+        browser: "\u{f059f}", mail: "\u{f01ee}", files: "\u{f024b}", images: "\u{f02e9}",
+        video: "\u{f0567}", music: "\u{f075a}", pdf: "\u{f0226}", text: "\u{f0219}", terminal: "\u{f018d}"
+    })
+
+    Column {
+        visible: page.shows("default-apps")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Open with" }
+        Repeater {
+            model: page.defaults
+            delegate: Column {
+                id: cat
+                required property var modelData
+                width: page.width
+                spacing: 4
+                SettingsRow {
+                    glyph: page.categoryGlyphs[cat.modelData.id] || "\u{f003b}"
+                    title: cat.modelData.label
+                    subtitle: cat.modelData.currentName || "Nothing set"
+                    active: !!cat.modelData.current
+                    selected: page.openCategory === cat.modelData.id
+                    clickable: cat.modelData.options.length > 0
+                    onClicked: page.openCategory = page.openCategory === cat.modelData.id ? "" : cat.modelData.id
+                    // Opens the choices underneath, like a dropdown
+                    Text {
+                        visible: cat.modelData.options.length > 0
+                        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                        rightPadding: 4
+                        text: "\u{f0140}" // nf-md-chevron_down
+                        rotation: page.openCategory === cat.modelData.id ? 180 : 0
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize + 2
+                    }
+                }
+                Repeater {
+                    model: page.openCategory === cat.modelData.id ? cat.modelData.options : []
+                    delegate: SettingsRow {
+                        required property var modelData
+                        x: 24
+                        width: page.width - 24
+                        compact: true
+                        title: modelData.name
+                        selected: modelData.id === cat.modelData.current
+                        active: modelData.id === cat.modelData.current
+                        glyph: "\u{f003b}"
+                        badge: Image {
+                            visible: status === Image.Ready
+                            anchors.centerIn: parent
+                            width: 20
+                            height: 20
+                            sourceSize: Qt.size(40, 40)
+                            source: page.iconFor(modelData.icon)
+                        }
+                        onClicked: page.setDefault(cat.modelData.id, modelData.id)
+                    }
+                }
+            }
+        }
+        SettingsCaption {
+            text: "The browser, files and terminal choices also set what SUPER+SHIFT+Return, SUPER+E and SUPER+Return open (that reloads the Hyprland config)."
+        }
+    }
+
+    // ── Startup apps ──
+    readonly property var autostartCandidates: ["Telegram", "Element", "Vesktop", "Discord", "Steam"]
+    property var xdgAutostart: []
+    function loadXdg() { xdgProc.running = true }
+    Process {
+        id: xdgProc
+        command: [page.scripts + "xdg-autostart.py", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { page.xdgAutostart = JSON.parse(text) } catch (e) {} }
+        }
+    }
+    Process {
+        id: xdgSetProc
+        onExited: page.loadXdg()
+    }
+
+    Column {
+        visible: page.shows("startup-apps")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Start minimized at login" }
+        Repeater {
+            model: AppIndex.apps.filter(a => page.autostartCandidates.includes(a.name))
+            delegate: SettingsRow {
+                required property var modelData
+                compact: true
+                clickable: false
+                active: AutostartApps.isEnabled(modelData.name)
+                title: modelData.name
+                subtitle: AutostartApps.isEnabled(modelData.name) ? "Starts in the tray" : "Off"
+                glyph: "\u{f003b}"
+                badge: Image {
+                    visible: status === Image.Ready
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    sourceSize: Qt.size(40, 40)
+                    source: modelData.iconFile ? "file://" + modelData.iconFile : page.iconFor(modelData.icon)
+                }
+                Switch {
+                    checked: AutostartApps.isEnabled(modelData.name)
+                    onToggled: AutostartApps.toggle(modelData.name)
+                }
+            }
+        }
+        SettingsCaption {
+            text: "Only apps with a real start-in-tray option are offered, so nothing opens a window at login."
+        }
+    }
+    Column {
+        visible: page.shows("startup-apps") && page.xdgAutostart.length > 0
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Background services" }
+        Repeater {
+            model: page.xdgAutostart
+            delegate: SettingsRow {
+                required property var modelData
+                compact: true
+                clickable: false
+                active: modelData.enabled
+                glyph: "\u{f14de}"
+                title: modelData.name
+                subtitle: modelData.comment || modelData.id
+                Switch {
+                    checked: modelData.enabled
+                    onToggled: {
+                        xdgSetProc.command = [page.scripts + "xdg-autostart.py", "set", modelData.id, modelData.enabled ? "off" : "on"]
+                        xdgSetProc.running = true
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Hidden apps ──
+    property bool hiding: false
+    property string hideQuery: ""
+    Column {
+        visible: page.shows("hidden-apps")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Hidden from the launcher" }
+        SettingsCaption {
+            visible: !AppIndex.apps.some(a => HiddenApps.isHidden(a.name))
+            text: "No hidden apps."
+        }
+        Repeater {
+            model: AppIndex.apps.filter(a => HiddenApps.isHidden(a.name))
+            delegate: SettingsRow {
+                required property var modelData
+                compact: true
+                clickable: false
+                title: modelData.name
+                glyph: "\u{f0209}"
+                badge: Image {
+                    visible: status === Image.Ready
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    sourceSize: Qt.size(40, 40)
+                    opacity: 0.6
+                    source: modelData.iconFile ? "file://" + modelData.iconFile : page.iconFor(modelData.icon)
+                }
+                SettingsButton { label: "Show again"; onClicked: HiddenApps.unhide(modelData.name) }
+            }
+        }
+        SettingsRow {
+            visible: !page.hiding
+            compact: true
+            glyph: "\u{f0415}"
+            title: "Hide an app"
+            onClicked: { page.hiding = true; page.hideQuery = ""; Qt.callLater(() => hideSearch.focusField()) }
+        }
+        SettingsField {
+            id: hideSearch
+            visible: page.hiding
+            glyph: "\u{f0349}" // nf-md-magnify
+            placeholder: "Search apps"
+            onTextChanged: page.hideQuery = text
+            onEscaped: page.hiding = false
+            SettingsButton { label: "Cancel"; onClicked: page.hiding = false }
+        }
+        Repeater {
+            model: page.hiding ? AppIndex.apps.filter(a => !HiddenApps.isHidden(a.name)
+                && a.name.toLowerCase().indexOf(page.hideQuery.trim().toLowerCase()) >= 0).slice(0, 8) : []
+            delegate: SettingsRow {
+                required property var modelData
+                x: 24
+                width: page.width - 24
+                compact: true
+                title: modelData.name
+                glyph: "\u{f003b}"
+                badge: Image {
+                    visible: status === Image.Ready
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    sourceSize: Qt.size(40, 40)
+                    source: modelData.iconFile ? "file://" + modelData.iconFile : page.iconFor(modelData.icon)
+                }
+                onClicked: { HiddenApps.hide(modelData.name); page.hiding = false }
+            }
+        }
+        SettingsCaption {
+            text: "Hidden apps stay installed and still open files; they just don't show in the launcher (Ctrl+H there hides the selected one)."
+        }
+    }
+
+    // ── Search & Launcher ──
+    FileView {
+        id: launcherRecent
+        path: Quickshell.env("HOME") + "/.config/quickshell/launcher-recent.json"
+        watchChanges: true
+        onFileChanged: reload()
+        printErrors: false
+    }
+    readonly property int recentCount: { try { return (JSON.parse(launcherRecent.text() || "{}").recent || []).length } catch (e) { return 0 } }
+    Column {
+        visible: page.shows("launcher")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Launcher" }
+        ShortcutRow { glyph: "\u{f0349}"; title: "Search everything"; keys: "SUPER+Q" }
+        ShortcutRow { glyph: "\u{f003b}"; title: "Straight into Apps"; keys: "SUPER+SHIFT+Q" }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f02da}"
+            title: "Recent apps"
+            subtitle: page.recentCount === 0 ? "None remembered" : page.recentCount + " remembered; the latest 5 lead Suggested"
+            SettingsButton {
+                visible: page.recentCount > 0
+                label: "Clear"
+                onClicked: launcherRecent.setText(JSON.stringify({ recent: [] }))
+            }
+        }
+        SettingsRow {
+            glyph: "\u{f0209}"
+            title: "Hidden apps"
+            subtitle: AppIndex.apps.filter(a => HiddenApps.isHidden(a.name)).length + " hidden"
+            chevron: true
+            onClicked: SettingsState.show("hidden-apps")
+            onMore: SettingsState.show("hidden-apps")
+        }
+        SettingsCaption {
+            text: "Typing a sum calculates it (Enter copies), \"rand 1 30\" picks a number, and the last row searches the web with DuckDuckGo. Tab moves between categories."
+        }
+    }
+
+    // ── Clipboard & Emoji ──
+    property int clipCount: -1
+    Process {
+        id: clipCountProc
+        command: ["sh", "-c", "cliphist list 2>/dev/null | wc -l"]
+        stdout: StdioCollector { onStreamFinished: page.clipCount = parseInt(text) || 0 }
+    }
+    Process {
+        id: clipWipeProc
+        command: ["cliphist", "wipe"]
+        onExited: clipCountProc.running = true
+    }
+    FileView {
+        id: emojiRecent
+        path: Quickshell.env("HOME") + "/.config/quickshell/emoji-recent.json"
+        watchChanges: true
+        onFileChanged: reload()
+        printErrors: false
+    }
+    readonly property int emojiCount: { try { return (JSON.parse(emojiRecent.text() || "{}").recent || []).length } catch (e) { return 0 } }
+    Column {
+        visible: page.shows("clipboard")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Clipboard" }
+        ShortcutRow { glyph: "\u{f0147}"; title: "Clipboard history"; keys: "SUPER+SHIFT+V" }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f02da}"
+            title: "History"
+            subtitle: page.clipCount < 0 ? "…" : page.clipCount === 0 ? "Empty" : page.clipCount + " items, text and images"
+            SettingsButton {
+                visible: page.clipCount > 0
+                label: "Clear"
+                onClicked: clipWipeProc.running = true
+            }
+        }
+        SectionLabel { text: "Emoji"; topPadding: 12 }
+        ShortcutRow { glyph: "\u{f0785}"; title: "Emoji picker"; keys: "SUPER+." }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f02da}"
+            title: "Recently used"
+            subtitle: page.emojiCount === 0 ? "None" : page.emojiCount + " emoji, with the skin tones you picked"
+            SettingsButton {
+                visible: page.emojiCount > 0
+                label: "Clear"
+                onClicked: {
+                    let d = {}
+                    try { d = JSON.parse(emojiRecent.text() || "{}") } catch (e) {}
+                    d.recent = []
+                    emojiRecent.setText(JSON.stringify(d))
+                }
+            }
+        }
+    }
+
+    // ── Screenshots ──
+    readonly property string shotDir: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
+    property int shotCount: -1
+    Process {
+        id: shotCountProc
+        command: ["sh", "-c", "ls -1 \"$1\" 2>/dev/null | wc -l", "sh", page.shotDir]
+        stdout: StdioCollector { onStreamFinished: page.shotCount = parseInt(text) || 0 }
+    }
+    Column {
+        visible: page.shows("screenshots")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Take a screenshot" }
+        ShortcutRow { glyph: "\u{f0100}"; title: "Region or window, then save, copy or edit"; keys: "Print" }
+        ShortcutRow { glyph: "\u{f056e}"; title: "Pick a window"; keys: "SHIFT+Print" }
+        ShortcutRow { glyph: "\u{f0147}"; title: "Copy only, no file"; keys: "CTRL+Print" }
+        SectionLabel { text: "Saved to"; topPadding: 12 }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f024b}"
+            title: page.shotDir.replace(Quickshell.env("HOME"), "~")
+            subtitle: page.shotCount < 0 ? "…" : page.shotCount + (page.shotCount === 1 ? " screenshot" : " screenshots")
+            SettingsButton {
+                label: "Open"
+                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && exec nautilus \"$1\"", "sh", page.shotDir])
+            }
+        }
+    }
+
+    onSectionChanged: page.loadFor(page.section)
+    Component.onCompleted: page.loadFor(page.section)
+    function loadFor(s) {
+        if (s === "default-apps" || s === "") page.loadDefaults()
+        if (s === "startup-apps" || s === "") page.loadXdg()
+        if (s === "clipboard" || s === "") clipCountProc.running = true
+        if (s === "screenshots" || s === "") shotCountProc.running = true
+    }
+
+    component ShortcutRow: SettingsRow {
+        id: kr
+        property string keys
+        clickable: false
+        Rectangle {
+            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+            width: keyText.implicitWidth + 16
+            height: 24
+            radius: 6
+            color: Qt.rgba(1, 1, 1, 0.08)
+            Text {
+                id: keyText
+                anchors.centerIn: parent
+                text: kr.keys
+                color: Theme.text
+                font.family: Theme.uiFontFamily
+                font.pixelSize: Theme.fontSize - 2
+                font.bold: true
+            }
+        }
+    }
+}

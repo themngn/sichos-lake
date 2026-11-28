@@ -192,7 +192,7 @@ Pill {
     property bool grabbing: false
     readonly property bool typing: ShellState.keySink !== null && ShellState.keySinkScreen === root.screenName
     readonly property var pageIds: ["quicksettings", "qs-audio", "qs-wifi", "qs-bluetooth", "qs-display",
-        "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-tablet"]
+        "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-tablet", "qs-music"]
     onAnyOpenChanged: {
         root.grabbing = false
         if (root.anyOpen) grabTimer.restart()
@@ -422,7 +422,7 @@ Pill {
                 detail: ShellState.sunsetScheduleFollow ? "Follows the sunset schedule" : "Manual, schedule off",
                 active: ShellState.sunsetWarm, more: "qs-sunset" }
             case "silence": return {
-                glyph: ShellState.notificationsMuted ? "\u{f009b}" : "\u{f009a}", label: "Silence",
+                glyph: ShellState.notificationsMuted ? "\u{f009b}" : "\u{f009a}", label: "Do Not Disturb",
                 sub: !ShellState.notificationsMuted ? "Off"
                     : ShellState.notificationsMutedUntil > 0 ? "Until " + Qt.formatTime(new Date(ShellState.notificationsMutedUntil), "HH:mm")
                     : "Notifications muted",
@@ -450,7 +450,7 @@ Pill {
                 label: "HDR", sub: panel.onOff(HdrSettings.active),
                 detail: "On these monitors", active: HdrSettings.active, more: "qs-hdr" }
             case "opaque": return {
-                glyph: "", label: "Opaque",
+                glyph: "", label: "Solid Background",
                 sub: ShellState.transparencyOpaque ? "Solid" : Math.round(BarSettings.terminalOpacity * 100) + "%",
                 extraSub: ShellState.transparencyOpaque ? "Solid" : "Translucent",
                 detail: "Terminal background",
@@ -459,7 +459,7 @@ Pill {
                 const p = UP.PowerProfiles.profile
                 return {
                     glyph: p === UP.PowerProfile.Performance ? "" : p === UP.PowerProfile.PowerSaver ? "\u{f032a}" : "",
-                    label: "Power", sub: p === UP.PowerProfile.Performance ? "Performance" : p === UP.PowerProfile.PowerSaver ? "Saver" : "Balanced",
+                    label: "Power Mode", sub: p === UP.PowerProfile.Performance ? "Performance" : p === UP.PowerProfile.PowerSaver ? "Saver" : "Balanced",
                     extraSub: "", detail: panel.batteryText() ? "Battery " + panel.batteryText() : "",
                     active: p !== UP.PowerProfile.Balanced, more: "" }
             }
@@ -487,6 +487,14 @@ Pill {
                 detail: [TabletSettings.relative ? "Mouse mode" : "Pen mode",
                     TabletSettings.rotation ? TabletSettings.rotation + "°" : ""].filter(t => t).join(" · "),
                 active: TabletSettings.connected, more: "qs-tablet", opens: true }
+            // Music Search (Shazam.qml): tap listens; the chevron opens its history page and asks Shazam; the
+            // result stays in the status line until the next one.
+            case "shazam": return {
+                glyph: "\u{f036c}", label: "Music Search", short: "Music",
+                sub: Shazam.listening ? "Listening…" : Shazam.error === "nomatch" ? "No match"
+                    : Shazam.error ? "Failed" : Shazam.last ? Shazam.last.title : Shazam.source === "mic" ? "Microphone" : "System audio",
+                detail: Shazam.last && !Shazam.listening ? Shazam.last.artist : "",
+                active: Shazam.listening, busy: Shazam.listening, more: "qs-music" }
             }
             return { glyph: "", label: id, sub: "", active: false, more: "" }
         }
@@ -527,6 +535,7 @@ Pill {
             // Network's own <-> the last Mullvad resolver used.
             case "lid": LidSettings.setSleep(!LidSettings.sleep); break
             case "tablet": root.openPopup("qs-tablet"); break
+            case "shazam": Shazam.listening ? Shazam.cancel() : Shazam.identify(); break
             }
         }
 
@@ -2225,7 +2234,6 @@ Pill {
         shown: root.pageShown("qs-idle")
         backPopupId: root.popupId
         active: ShellState.idleActive
-        onSettingsSaved: Quickshell.execDetached(["systemctl", "--user", "restart", "hypridle.service"])
     }
     readonly property Item _gameFocusPage: GameFocusPopup {
         contentWidth: root.cardWidth
@@ -2260,6 +2268,15 @@ Pill {
         parent: root.popupHost
         anchorItem: root
         shown: ShellState.activePopup === "qs-tablet" && ShellState.activePopupScreen === root.screenName
+        contentWidth: root.cardWidth
+        onBack: root.openPopup(root.popupId)
+    }
+
+    // --- Music Search page ---
+    readonly property Item _musicContent: MusicSearchPage {
+        parent: root.popupHost
+        anchorItem: root
+        shown: ShellState.activePopup === "qs-music" && ShellState.activePopupScreen === root.screenName
         contentWidth: root.cardWidth
         onBack: root.openPopup(root.popupId)
     }

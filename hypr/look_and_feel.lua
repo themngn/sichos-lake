@@ -2,11 +2,47 @@
 ---- LOOK AND FEEL ----
 -----------------------
 
+-- Window and effect settings from the Settings app (Windows & Workspaces,
+-- Transparency & Effects, Accessibility -- quickshell/modules/LookSettings.qml,
+-- which also applies them live). No file, or a key missing from it = the
+-- values below, which are what this file hardcoded before the pages existed.
+local look = (function()
+    local f = io.open(os.getenv("HOME") .. "/.config/quickshell/look.json", "r")
+    local s = ""
+    if f then
+        s = f:read("*a") or ""
+        f:close()
+    end
+    local function num(key, default)
+        return tonumber(s:match('"' .. key .. '"%s*:%s*(%-?[%d%.]+)')) or default
+    end
+    local function bool(key, default)
+        local v = s:match('"' .. key .. '"%s*:%s*(%a+)')
+        if v == "true" then return true elseif v == "false" then return false end
+        return default
+    end
+    -- Only layouts this config sets up (layouts.lua); anything else would
+    -- be a config error
+    local layout = s:match('"layout"%s*:%s*"(%a+)"')
+    if layout ~= "master" and layout ~= "scrolling" then layout = "dwindle" end
+    return {
+        layout         = layout,
+        gapsIn         = math.floor(num("gapsIn", 0)),
+        gapsOut        = math.floor(num("gapsOut", 0)),
+        rounding       = math.floor(num("rounding", 0)),
+        dimInactive    = bool("dimInactive", false),
+        resizeOnBorder = bool("resizeOnBorder", false),
+        animations     = bool("animations", true),
+        cursorHide     = num("cursorHide", 0),
+        hideOnKeyPress = bool("hideOnKeyPress", false),
+    }
+end)()
+
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
     general = {
-        gaps_in  = 0,
-        gaps_out = 0,
+        gaps_in  = look.gapsIn,
+        gaps_out = look.gapsOut,
 
         border_size = 0,
 
@@ -16,21 +52,23 @@ hl.config({
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
-        resize_on_border = false,
+        resize_on_border = look.resizeOnBorder,
 
         -- Please see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Tearing/ before you turn this on
         allow_tearing = false,
 
-        layout = "dwindle",
+        layout = look.layout,
     },
 
     decoration = {
-        rounding       = 0,
+        rounding       = look.rounding,
         rounding_power = 2, -- Hyprland 0.57+ rejects < 1; no effect while rounding = 0
 
         -- Change transparency of focused and unfocused windows
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
+
+        dim_inactive = look.dimInactive,
 
         shadow = {
             enabled = false,
@@ -56,7 +94,12 @@ hl.config({
     },
 
     animations = {
-        enabled = true,
+        enabled = look.animations,
+    },
+
+    cursor = {
+        inactive_timeout  = look.cursorHide,
+        hide_on_key_press = look.hideOnKeyPress,
     },
 })
 

@@ -37,20 +37,103 @@ local tablet = (function()
     }
 end)()
 
+-- Mouse, touchpad and swipe settings from Settings > Mouse & Touchpad
+-- (quickshell/modules/MouseSettings.qml, which also applies them live). No
+-- file, or a key missing from it = the values below, which are what this
+-- file hardcoded before the page existed.
+local pointer = (function()
+    local f = io.open(os.getenv("HOME") .. "/.config/quickshell/pointer.json", "r")
+    local s = ""
+    if f then
+        s = f:read("*a") or ""
+        f:close()
+    end
+    local function num(key, default)
+        return tonumber(s:match('"' .. key .. '"%s*:%s*(%-?[%d%.]+)')) or default
+    end
+    local function bool(key, default)
+        local v = s:match('"' .. key .. '"%s*:%s*(%a+)')
+        if v == "true" then return true elseif v == "false" then return false end
+        return default
+    end
+    return {
+        sensitivity        = num("sensitivity", 0),
+        -- Hyprland rejects "" here (only adaptive/flat/custom); adaptive is
+        -- libinput's own default
+        accelProfile       = (s:match('"accelProfile"%s*:%s*"(%a+)"') == "flat") and "flat" or "adaptive",
+        leftHanded         = bool("leftHanded", false),
+        scrollFactor       = num("scrollFactor", 1),
+        followMouse        = math.floor(num("followMouse", 1)),
+        naturalScroll      = bool("naturalScroll", true),
+        tapToClick         = bool("tapToClick", true),
+        disableWhileTyping = bool("disableWhileTyping", true),
+        clickfinger        = bool("clickfinger", false),
+        middleEmulation    = bool("middleEmulation", false),
+        touchpadScroll     = num("touchpadScroll", 1),
+        swipe              = bool("swipe", true),
+        swipeFingers       = math.floor(num("swipeFingers", 3)),
+        swipeInvert        = bool("swipeInvert", true),
+    }
+end)()
+
+-- Keyboard settings from Settings > Keyboard
+-- (quickshell/modules/KeyboardSettings.qml, which also applies them live).
+-- No file, or a key missing from it = the values below, which are what
+-- this file hardcoded before the page existed.
+local keyboard = (function()
+    local f = io.open(os.getenv("HOME") .. "/.config/quickshell/keyboard.json", "r")
+    local s = ""
+    if f then
+        s = f:read("*a") or ""
+        f:close()
+    end
+    local function str(key, default)
+        -- xkb codes/options only: letters, digits, _ - : , (no quoting to get wrong)
+        local v = s:match('"' .. key .. '"%s*:%s*"([%w_%-:,%(%)]*)"')
+        return v or default
+    end
+    local function num(key, default)
+        return tonumber(s:match('"' .. key .. '"%s*:%s*(%-?[%d%.]+)')) or default
+    end
+    local caps, compose = str("caps", ""), str("compose", "")
+    local opts = {}
+    if caps ~= "" then opts[#opts + 1] = caps end
+    if compose ~= "" then opts[#opts + 1] = compose end
+    local layouts = str("layouts", "us,ua")
+    return {
+        layouts     = layouts ~= "" and layouts or "us,ua",
+        options     = table.concat(opts, ","),
+        repeatRate  = math.floor(num("repeatRate", 25)),
+        repeatDelay = math.floor(num("repeatDelay", 600)),
+        numlock     = s:match('"numlock"%s*:%s*true') ~= nil,
+    }
+end)()
+
 hl.config({
     input = {
-        kb_layout  = "us,ua",
+        kb_layout  = keyboard.layouts,
         kb_variant = "",
         kb_model   = "",
-        kb_options = "",
+        kb_options = keyboard.options,
         kb_rules   = "",
 
-        follow_mouse = 1,
+        repeat_rate        = keyboard.repeatRate,
+        repeat_delay       = keyboard.repeatDelay,
+        numlock_by_default = keyboard.numlock,
 
-        sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
+        follow_mouse  = pointer.followMouse,
+        sensitivity   = pointer.sensitivity, -- -1.0 - 1.0, 0 means no modification.
+        accel_profile = pointer.accelProfile,
+        left_handed   = pointer.leftHanded,
+        scroll_factor = pointer.scrollFactor,
 
         touchpad = {
-            natural_scroll = true,
+            natural_scroll          = pointer.naturalScroll,
+            tap_to_click            = pointer.tapToClick,
+            disable_while_typing    = pointer.disableWhileTyping,
+            clickfinger_behavior    = pointer.clickfinger,
+            middle_button_emulation = pointer.middleEmulation,
+            scroll_factor           = pointer.touchpadScroll,
         },
 
         tablet = {
@@ -70,13 +153,19 @@ hl.config({
     cursor = {
         hide_on_tablet = tablet.hideCursor,
     },
+
+    gestures = {
+        workspace_swipe_invert = pointer.swipeInvert,
+    },
 })
 
-hl.gesture({
-    fingers = 3,
-    direction = "horizontal",
-    action = "workspace"
-})
+if pointer.swipe then
+    hl.gesture({
+        fingers = pointer.swipeFingers,
+        direction = "horizontal",
+        action = "workspace"
+    })
+end
 
 -- Example per-device config
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
