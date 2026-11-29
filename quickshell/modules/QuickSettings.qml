@@ -192,7 +192,7 @@ Pill {
     property bool grabbing: false
     readonly property bool typing: ShellState.keySink !== null && ShellState.keySinkScreen === root.screenName
     readonly property var pageIds: ["quicksettings", "qs-audio", "qs-wifi", "qs-bluetooth", "qs-display",
-        "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-tablet", "qs-music"]
+        "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-tablet", "qs-music", "qs-display-color"]
     onAnyOpenChanged: {
         root.grabbing = false
         if (root.anyOpen) grabTimer.restart()
@@ -2270,6 +2270,15 @@ Pill {
         shown: ShellState.activePopup === "qs-tablet" && ShellState.activePopupScreen === root.screenName
         contentWidth: root.cardWidth
         onBack: root.openPopup(root.popupId)
+    }
+
+    // --- Display color page (the Display page's Color row) ---
+    readonly property Item _displayColorContent: DisplayColorPage {
+        parent: root.popupHost
+        anchorItem: root
+        shown: ShellState.activePopup === "qs-display-color" && ShellState.activePopupScreen === root.screenName
+        contentWidth: root.cardWidth
+        onBack: root.openPopup("qs-display")
     }
 
     // --- Music Search page ---

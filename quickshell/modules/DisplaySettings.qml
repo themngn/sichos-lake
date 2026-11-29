@@ -640,6 +640,29 @@ Pill {
                                 width: parent.width
                                 spacing: 6
 
+                                // The monitor's own color preset / contrast /
+                                // white balance over DDC/CI, on its own page
+                                // (DisplayColorPage.qml) -- only in the Control
+                                // Center, which hosts that page. Greyed for a
+                                // monitor without DDC (the laptop panel).
+                                PageRow {
+                                    visible: root.backPopupId !== ""
+                                    glyph: "\u{f03d8}" // nf-md-palette
+                                    title: "Color"
+                                    subtitle: row.hasDdc ? "Preset, contrast, white balance"
+                                        : row.isLaptopPanel ? "Not adjustable on the built-in display"
+                                        : "Monitor doesn't answer over DDC/CI"
+                                    available: row.hasDdc
+                                    chevron: row.hasDdc
+                                    function openColor() {
+                                        MonitorColor.open(row.modelData.name, row.ddc.bus,
+                                            (popup.friendlyMake(row.modelData.make) + " " + (row.modelData.model || "")).trim())
+                                        ShellState.activePopup = "qs-display-color"
+                                    }
+                                    onClicked: if (row.hasDdc) openColor()
+                                    onMore: if (row.hasDdc) openColor()
+                                }
+
                                 PageRow {
                                     glyph: "\u{f04c5}" // nf-md-speedometer
                                     title: "Variable refresh rate"

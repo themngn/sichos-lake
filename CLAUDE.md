@@ -242,7 +242,7 @@ own files.
   `Pill.interactive: false` (`enabled: false` isn't enough: Qt 6 still delivers hover to disabled
   items, so a nested pill swallows the outer one's hover). Its Bluetooth/Display submenus are hidden
   BluetoothIndicator/DisplaySettings instances with their own `popupId` (`qs-bluetooth`/`qs-display`),
-  `popupAnchor` and `backPopupId`; its Sound page (`qs-audio`) is a second MorphContent in the same
+  `popupAnchor` and `backPopupId` (the Display page's Color row opens `qs-display-color`, `DisplayColorPage.qml` over the `MonitorColor` singleton: the picked monitor's own preset / contrast / RGB gains over DDC/CI via `scripts/ddc-brightness.py color|vcp`, stored in the monitor, nothing saved here); its Sound page (`qs-audio`) is a second MorphContent in the same
   file (Output and Input up to 150%, with their devices), its Wi-Fi page (`qs-wifi`) is `WifiMenu.qml` -- the network list on top,
   and pinned to the column's bottom edge (the page takes its host's full height, sized from
   implicitHeight so it doesn't feed back) the Hotspot row (switch + chevron to `qs-hotspot`, whose
