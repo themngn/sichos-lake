@@ -121,5 +121,15 @@ Column {
             valueText: Math.round(GameFocus.dimAmount * 100) + "%"
             onMoved: v => GameFocus.setDimAmount(GameFocus.minDim + v * (GameFocus.maxDim - GameFocus.minDim))
         }
+        SettingsRow {
+            glyph: "\u{f00e0}"
+            active: GameFocus.useBrightness
+            title: "Use screen brightness"
+            subtitle: "Backlight and DDC/CI brightness first, overlay for the rest"
+            Switch {
+                checked: GameFocus.useBrightness
+                onToggled: GameFocus.useBrightness = !GameFocus.useBrightness
+            }
+        }
     }
 }

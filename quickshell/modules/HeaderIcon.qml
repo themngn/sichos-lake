@@ -110,6 +110,7 @@ Item {
         0xf0208: [0, -57, 60, 42],  // eye (Bluetooth visible)
         0xf0493: [0, -67, 60, 62],  // cog
         0xf00de: [0, -66, 60, 60],  // brightness-4 (dim)
+        0xf00e0: [0, -66, 60, 60],  // brightness-6 (Game Focus: use screen brightness)
         0xf0599: [0, -70, 60, 68],  // weather-sunny (day starts)
         0xf037d: [-1, -77, 62, 82], // mouse
         0xf030c: [-1, -58, 62, 44], // keyboard

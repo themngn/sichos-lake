@@ -202,8 +202,10 @@ Pill {
         // already read/write, so this mirrors their FileView + brightnessctl
         // pattern rather than inventing a second way to touch it.
         readonly property bool hasBacklight: _blMax.text().length > 0
+        // GameFocus.shownFraction: the user's level even while Game Focus
+        // runs the screen lower (same for DDC in each row's percent).
         readonly property int backlightPercent: popup.hasBacklight && _blBrightness.text().length > 0
-            ? Math.round((Number(_blBrightness.text()) / Number(_blMax.text())) * 100) : 0
+            ? Math.round(GameFocus.shownFraction("", Number(_blBrightness.text()) / Number(_blMax.text())) * 100) : 0
 
         FileView {
             id: _blBrightness
@@ -354,7 +356,7 @@ Pill {
                             // -- otherwise seeded from sysfs for the panel, or 0
                             // when there's no brightness control at all.
                             property int percent: row.hasDdc && row.ddc.max > 0
-                                ? Math.round(row.ddc.brightness / row.ddc.max * 100)
+                                ? Math.round(GameFocus.shownFraction(row.modelData.name, row.ddc.brightness / row.ddc.max) * 100)
                                 : (row.isLaptopPanel ? popup.backlightPercent : 0)
 
                             // "WxH@RRRHz" strings straight from hyprctl monitors
@@ -638,6 +640,7 @@ Pill {
                                 id: commitTimer
                                 interval: 200
                                 onTriggered: {
+                                    if (GameFocus.setUserBrightness(row.modelData.name, row.percent / 100)) return
                                     if (row.hasDdc) popup.setBrightness(row.ddc.bus, Math.round(row.percent / 100 * row.ddc.max))
                                     else if (row.isLaptopPanel) Quickshell.execDetached(["brightnessctl", "set", row.percent + "%"])
                                 }

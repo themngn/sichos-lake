@@ -56,14 +56,20 @@ PanelWindow {
     // fullscreen games always got composited under it -- with VRR on, the
     // iiyama (DP-3) swung between 55 and 83Hz on a steady 60fps game and
     // flickered.
-    readonly property bool gameDim: GameFocus.dimming && GameFocus.gameMonitor !== overlay.modelData.name
+    // A screen Game Focus also dims through its own brightness ("Use screen
+    // brightness") only gets the share brightness couldn't take
+    // (GameFocus.overlayFor) -- none at all when it took everything, so the
+    // surface isn't mapped then (see above).
+    readonly property real gameOpacity: GameFocus.dimming && GameFocus.gameMonitor !== overlay.modelData.name
+        ? GameFocus.overlayFor(overlay.modelData.name) : 0
+    readonly property bool gameDim: overlay.gameOpacity > 0.005
     visible: ShellState.idleDimActive || overlay.gameDim || dim.opacity > 0
 
     Rectangle {
         id: dim
         anchors.fill: parent
         color: "black"
-        opacity: ShellState.idleDimActive ? 0.75 : (overlay.gameDim ? GameFocus.dimAmount : 0)
+        opacity: ShellState.idleDimActive ? 0.75 : (overlay.gameDim ? overlay.gameOpacity : 0)
         // Faster than idle-dim's leisurely fade: Gaming Focus flips on every
         // focus change, and alt-tabbing out should light the other screens
         // back up promptly.

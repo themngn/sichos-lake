@@ -314,8 +314,9 @@ Pill {
 
         // Same sysfs node Backlight.qml/BacklightOSD.qml read.
         readonly property bool hasBacklight: blMax.text().length > 0
+        // The user's level even while Game Focus runs the panel lower.
         readonly property real backlight: panel.hasBacklight && blBrightness.text().length > 0
-            ? Number(blBrightness.text()) / Number(blMax.text()) : 0
+            ? GameFocus.shownFraction("", Number(blBrightness.text()) / Number(blMax.text())) : 0
         FileView {
             id: blBrightness
             path: "/sys/class/backlight/amdgpu_bl1/brightness"
@@ -341,6 +342,7 @@ Pill {
             }
         }
         function setBacklight(v) {
+            if (GameFocus.setUserBrightness("", v)) return
             panel.pendingBacklight = Math.round(Math.max(0.01, Math.min(1, v)) * 100)
             if (!backlightTimer.running) backlightTimer.start()
         }

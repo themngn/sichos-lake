@@ -4,8 +4,10 @@ import Quickshell.Io
 
 Pill {
     id: root
+    // GameFocus.shownFraction: while Game Focus dims the panel through its
+    // backlight, the level the user set, not the lowered real one.
     readonly property int percent: maxFile.text().length > 0 && brightnessFile.text().length > 0
-        ? Math.round((Number(brightnessFile.text()) / Number(maxFile.text())) * 100)
+        ? Math.round(GameFocus.shownFraction("", Number(brightnessFile.text()) / Number(maxFile.text())) * 100)
         : 0
 
     visible: maxFile.text().length > 0
@@ -35,7 +37,7 @@ Pill {
         while (Math.abs(root.wheelAccum) >= 120) {
             const goingUp = root.wheelAccum < 0
             root.wheelAccum -= (root.wheelAccum > 0 ? 120 : -120)
-            Quickshell.execDetached(["brightnessctl", "set", goingUp ? "+10%" : "10%-"])
+            GameFocus.stepBacklight(goingUp ? 10 : -10)
         }
     }
 

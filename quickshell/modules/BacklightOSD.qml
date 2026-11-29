@@ -13,9 +13,14 @@ PanelWindow {
     // Blurred behind by the "sichos-glass" layer rule (hypr/window_rules.lua).
     WlrLayershell.namespace: "sichos-glass"
 
+    // The level the user set, also while Game Focus runs the panel lower
+    // (GameFocus.shownFraction) -- see the pops below.
     readonly property int percent: maxFile.text().length > 0 && brightnessFile.text().length > 0
-        ? Math.round((Number(brightnessFile.text()) / Number(maxFile.text())) * 100)
+        ? Math.round(GameFocus.shownFraction("", Number(brightnessFile.text()) / Number(maxFile.text())) * 100)
         : 0
+    // While Game Focus scales the panel, a key press can leave the real
+    // value where it was (pinned at the floor) -- pop on the shown one.
+    onPercentChanged: if (GameFocus.isScaled("")) osd.pop()
 
     FileView {
         id: brightnessFile
@@ -24,7 +29,9 @@ PanelWindow {
         printErrors: false
         onFileChanged: {
             reload()
-            osd.pop()
+            // Game Focus dimming/restoring the panel isn't a change the user
+            // made, and the shown level doesn't move.
+            if (!GameFocus.brightnessApplying) osd.pop()
         }
     }
     FileView {

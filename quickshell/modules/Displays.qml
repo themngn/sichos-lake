@@ -90,10 +90,10 @@ QtObject {
             let brightness = -1
             if (laptop && root.hasBacklight) {
                 kind = "backlight"
-                brightness = root.backlight
+                brightness = GameFocus.shownFraction(m.name, root.backlight)
             } else if (ddc && ddc.max > 0) {
                 kind = "ddc"
-                brightness = ddc.brightness / ddc.max
+                brightness = GameFocus.shownFraction(m.name, ddc.brightness / ddc.max)
             }
             if (kind !== "" && root._optimistic[m.name] !== undefined)
                 brightness = root._optimistic[m.name]
@@ -115,6 +115,13 @@ QtObject {
             })
         }
         root._monitors = out
+    }
+
+    // Readouts show Game Focus's saved levels while it dims a screen through
+    // its brightness (GameFocus.shownFraction).
+    property Connections _gameFocus: Connections {
+        target: GameFocus
+        function onBrightnessStateChanged() { root._rebuild() }
     }
 
     // --- Monitors ---------------------------------------------------------
@@ -274,7 +281,11 @@ QtObject {
     // debounced per kind (see the timers above).
     function setBrightness(name, v) {
         const clamped = Math.max(0, Math.min(1, v))
-        if (root.isLaptopPanel(name)) {
+        // Dimmed by Game Focus through its brightness: it moves the saved
+        // level and keeps the real one scaled down.
+        if (GameFocus.setUserBrightness(name, clamped)) {
+            // fall through to the optimistic update below
+        } else if (root.isLaptopPanel(name)) {
             if (!root.hasBacklight) return
             // 1% floor like QuickSettings -- 0 turns the panel fully dark on
             // amdgpu, which looks like the screen died.
