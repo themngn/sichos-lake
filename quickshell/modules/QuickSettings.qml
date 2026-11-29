@@ -479,6 +479,16 @@ Pill {
                 extraSub: "", detail: "With another monitor",
                 sub: LidSettings.sleep ? "Sleep" : "Screen off, keep working",
                 active: LidSettings.sleep, more: "" }
+            // Multiple displays (DisplayMode.qml): the tap opens the SUPER+P
+            // picker -- cycling modes in place would blank screens on the way
+            // -- and the chevron the Display page. With nothing but one
+            // display there's nothing to pick, so the tap opens the page too.
+            case "displays": return {
+                glyph: DisplayMode.available && DisplayMode.mode === "internal" ? "\u{f0322}" : "\u{f0379}",
+                label: "Displays",
+                sub: DisplayMode.available ? DisplayMode.labelOf(DisplayMode.mode) : "One display",
+                detail: DisplayMode.available ? DisplayMode.describe(DisplayMode.mode) : "",
+                active: DisplayMode.available && DisplayMode.mode !== "extend", more: "qs-display" }
             // Pen tablet (TabletSettings.qml): the tap opens its page --
             // there's no one obvious thing to switch.
             case "tablet": return {
@@ -535,6 +545,12 @@ Pill {
             // Network's own <-> the last Mullvad resolver used.
             case "lid": LidSettings.setSleep(!LidSettings.sleep); break
             case "tablet": root.openPopup("qs-tablet"); break
+            case "displays":
+                if (!DisplayMode.available) { root.openPopup("qs-display"); break }
+                // The Control Center makes way for the picker
+                ShellState.activePopup = ""
+                Quickshell.execDetached(["quickshell", "ipc", "call", "displaymenu", "toggle"])
+                break
             case "shazam": Shazam.listening ? Shazam.cancel() : Shazam.identify(); break
             }
         }

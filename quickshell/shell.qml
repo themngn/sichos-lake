@@ -39,6 +39,7 @@ ShellRoot {
     BacklightOSD {}
     KbdBacklightOSD {}
     DisplayModeOSD {}
+    DisplayModeMenu {}
     MicOSD {}
     Notifications {}
 }

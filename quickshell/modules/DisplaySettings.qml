@@ -307,6 +307,16 @@ Pill {
                     }
                 }
 
+                // How the built-in panel and the externals are used
+                // (DisplayMode, SUPER+P)
+                Segmented {
+                    visible: DisplayMode.available
+                    width: popup.contentWidth
+                    options: DisplayMode.modes.map(o => ({ value: o.value, label: o.short }))
+                    current: DisplayMode.mode
+                    onPicked: v => DisplayMode.set(v)
+                }
+
                 // The map (MonitorArrangement.qml, shared with Settings >
                 // Displays) doubles as the picker for the Settings section
                 // below -- clicking a box selects it.

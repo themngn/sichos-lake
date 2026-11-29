@@ -1,0 +1,126 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
+import Quickshell.Hyprland
+
+// SUPER+P: the four ways to use a laptop panel with external monitors
+// (DisplayMode), as Windows' Win+P offers them. Opens on the focused monitor
+// with the current mode highlighted; SUPER+P again or the arrows move on,
+// Enter or a click applies, Esc or a click outside closes. Nothing changes
+// until then, so stepping past "Built-in only" doesn't blank a screen.
+PanelWindow {
+    id: menu
+    // Blurred behind by the "sichos-glass" layer rule (hypr/window_rules.lua).
+    WlrLayershell.namespace: "sichos-glass"
+    WlrLayershell.layer: WlrLayer.Overlay
+
+    screen: Quickshell.screens[0]
+    visible: false
+    focusable: true
+    anchors { top: true; left: true; right: true; bottom: true }
+    color: "transparent"
+
+    property int selected: 0
+
+    function open() {
+        const mon = Hyprland.focusedMonitor
+        menu.screen = Quickshell.screens.find(s => s.name === mon?.name) ?? Quickshell.screens[0]
+        menu.selected = Math.max(0, DisplayMode.modes.findIndex(m => m.value === DisplayMode.mode))
+        menu.visible = true
+        keys.forceActiveFocus()
+    }
+    function step(d) {
+        const n = DisplayMode.modes.length
+        menu.selected = (menu.selected + d + n) % n
+    }
+    function apply(i) {
+        // Closed first: the screen it's on may be about to switch off
+        menu.visible = false
+        DisplayMode.set(DisplayMode.modes[i].value)
+    }
+
+    IpcHandler {
+        target: "displaymenu"
+        function toggle(): void {
+            if (menu.visible) menu.step(1)
+            // Nothing to pick between: say so rather than offer dead choices
+            else if (!DisplayMode.available)
+                Quickshell.execDetached(["quickshell", "ipc", "call", "displaymode", "pop", "nomonitor"])
+            else menu.open()
+        }
+        function close(): void { menu.visible = false }
+    }
+    // The list of outputs is kept by DisplayConfig; creating it at startup
+    // means it's there by the first SUPER+P
+    Component.onCompleted: DisplayConfig.refresh()
+
+    Item {
+        id: keys
+        focus: true
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) menu.visible = false
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) menu.apply(menu.selected)
+            else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right || event.key === Qt.Key_Tab) menu.step(1)
+            else if (event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) menu.step(-1)
+            else if (event.key >= Qt.Key_1 && event.key < Qt.Key_1 + DisplayMode.modes.length) menu.apply(event.key - Qt.Key_1)
+            else return
+            event.accepted = true
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: menu.visible = false
+    }
+
+    Squircle {
+        id: card
+        SurfaceAppear { target: card; shown: menu.visible; origin: Item.Center }
+        anchors.centerIn: parent
+        width: 360
+        height: col.implicitHeight + 2 * Theme.surfacePadding
+        radius: Theme.surfaceSquircleRadius
+        color: Theme.surfaceFor(menu.screen)
+        borderColor: Theme.surfaceBorder
+        borderWidth: Theme.surfaceBorderWidth
+
+        MouseArea { anchors.fill: parent }
+
+        Column {
+            id: col
+            x: Theme.surfacePadding
+            y: Theme.surfacePadding
+            width: parent.width - 2 * Theme.surfacePadding
+            spacing: 6
+
+            Row {
+                spacing: 8
+                bottomPadding: Theme.sectionSpacing - 6
+                HeaderIcon { anchors.verticalCenter: parent.verticalCenter; glyph: "\u{f0379}" }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Multiple displays"
+                    color: Theme.text
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize
+                    font.bold: true
+                }
+            }
+            Repeater {
+                model: DisplayMode.modes
+                delegate: PageRow {
+                    required property var modelData
+                    required property int index
+                    width: col.width
+                    glyph: modelData.value === "internal" ? "\u{f0322}" : "\u{f0379}"
+                    title: modelData.label
+                    subtitle: modelData.note
+                    active: DisplayMode.mode === modelData.value
+                    selected: menu.selected === index
+                    onClicked: menu.apply(index)
+                }
+            }
+        }
+    }
+}

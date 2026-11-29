@@ -157,7 +157,22 @@ Column {
         }
         SettingsCaption {
             text: (arrangement.rects.filter(r => r.movable).length > 1 ? "Click a display to change its settings below, drag it to move it. " : "")
-                + "SUPER+P switches between mirroring and extending."
+                + (DisplayMode.available ? "" : "SUPER+P picks how several displays are used.")
+            visible: text !== ""
+        }
+    }
+
+    // ── Multiple displays ──
+    SettingsCard {
+        visible: DisplayMode.available
+        glyph: "\u{f0379}"
+        title: "Multiple displays"
+        subtitle: DisplayMode.describe(DisplayMode.mode) + " · SUPER+P"
+        SettingsSegmented {
+            width: parent.width
+            options: DisplayMode.modes
+            current: DisplayMode.mode
+            onPicked: v => DisplayMode.set(v)
         }
     }
 

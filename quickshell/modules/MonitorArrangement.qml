@@ -60,10 +60,8 @@ Item {
                 name: m.name,
                 isCurrent: m.name === layoutBox.screenName,
                 disabled: !!m.disabled,
-                // The lid turns the built-in panel off
-                // (hypr/keybindings.lua); anything else
-                // disabled was done by hand.
-                offText: Displays.isLaptopPanel(m.name) ? "Off · lid closed" : "Off",
+                // By the lid, the display mode or by hand
+                offText: "Off",
                 brand: Displays.isLaptopPanel(m.name) ? "Built-in Display" : Displays.friendlyMake(m.make),
                 model: Displays.isLaptopPanel(m.name) ? "" : m.model,
                 vrrCapable: DisplayConfig.vrrCapable(m),

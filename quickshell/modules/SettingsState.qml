@@ -53,7 +53,7 @@ Singleton {
           keywords: "monitor screen",
           children: [
             { id: "display-config", name: "Display Configuration", glyph: "\u{f0379}", pending: false,
-              keywords: "resolution refresh scale position rotation vrr brightness" },
+              keywords: "resolution refresh scale position rotation vrr brightness multiple monitors mirror extend projector external built-in only" },
             { id: "night-light", name: "Night Light", glyph: "\u{f0594}", pending: false,
               keywords: "warm blue light sunset color temperature schedule" },
             { id: "hdr", name: "HDR", glyph: "\u{f0aa2}", pending: false,

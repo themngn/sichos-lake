@@ -44,7 +44,7 @@ Column {
             ["CTRL+ALT+TAB", "Focus the next monitor"] ] },
         { name: "System", items: [
             ["SUPER+L", "Lock the screen"], ["SUPER+SPACE", "Next keyboard layout"],
-            ["SUPER+P", "Mirror / extend displays"], ["SUPER+SHIFT+H", "HDR on / off"],
+            ["SUPER+P", "Multiple displays: extend, mirror, one only"], ["SUPER+SHIFT+H", "HDR on / off"],
             ["SUPER+SHIFT+B", "Bar on this monitor only / everywhere"], ["CTRL+SUPER+I", "Keep awake on / off"],
             ["SUPER+CTRL+SHIFT+R", "Restart the shell"], ["Power key", "Power menu"],
             ["Print", "Screenshot: region or window"], ["SHIFT+Print", "Screenshot a window"],

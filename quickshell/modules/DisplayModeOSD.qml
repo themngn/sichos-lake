@@ -4,9 +4,9 @@ import Quickshell.Wayland
 import Quickshell.Io
 
 // Same Windows-11-style transient overlay as VolumeOSD.qml/BacklightOSD.qml,
-// for the SUPER+P mirror/extend toggle (hypr/keybindings.lua). Unlike those
+// for the display mode (hypr/keybindings.lua, picked in DisplayModeMenu.qml). Unlike those
 // two, there's no PipeWire property or sysfs file to watch reactively here —
-// monitor mirror state is purely internal Hyprland state — so the keybind's
+// the display mode is purely internal Hyprland state — so the keybind's
 // Lua function pokes this directly over IPC (`quickshell ipc call
 // displaymode pop <mode>`) right after it applies the hl.monitor() calls,
 // the same way HdrSettings.qml's "hdr toggle" IPC target is driven from a
@@ -95,7 +95,9 @@ PanelWindow {
                 // the rest of the card empty.
                 width: content.width - osdIcon.width - content.spacing
                 horizontalAlignment: Text.AlignHCenter
-                text: osd.mode === "mirror" ? "Mirroring" : "Extended"
+                text: osd.mode === "lid" ? "Open the lid first"
+                    : osd.mode === "nomonitor" ? "No other display"
+                    : DisplayMode.labelOf(osd.mode)
                 font.family: Theme.uiFontFamily
                 font.pixelSize: Theme.fontSize
                 color: Theme.text

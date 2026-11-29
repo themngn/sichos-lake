@@ -16,7 +16,7 @@ QtObject {
     id: root
 
     // Every tile that exists, in the order "Add tiles" lists them.
-    readonly property var allIds: ["wifi", "bluetooth", "airplane", "silence", "powerprofile", "sound", "vpn", "tablet", "shazam"]
+    readonly property var allIds: ["wifi", "bluetooth", "airplane", "silence", "powerprofile", "sound", "vpn", "displays", "tablet", "shazam"]
     // Not tiles anymore (a saved layout that still lists them just drops
     // them): "hotspot" and "dns" moved into the Wi-Fi page (WifiMenu.qml),
     // "version" into the footer's version chip, "stats" and "update" into
@@ -41,7 +41,8 @@ QtObject {
     function clampH(id, h) { return root.uniform ? 1 : root.resizable(id) ? Math.max(1, Math.min(root.maxRows, h)) : 1 }
     readonly property var defaults: [
         { id: "wifi", w: 2, h: 1 }, { id: "bluetooth", w: 2, h: 1 },
-        { id: "vpn", w: 2, h: 1 }, { id: "shazam", w: 2, h: 1 }, { id: "silence", w: 1, h: 1 }
+        { id: "vpn", w: 2, h: 1 }, { id: "shazam", w: 2, h: 1 }, { id: "silence", w: 1, h: 1 },
+        { id: "displays", w: 2, h: 1 }
     ]
 
     property ListModel model: ListModel {}

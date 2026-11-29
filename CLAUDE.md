@@ -427,6 +427,13 @@ drops off the bus; button bindings are `scripts/pen-buttons.py`, run while one i
   `programs.json` (default-apps.py -> programs.lua's terminal/browser/fileManager over its own values, which stay
   the fallback install.sh patches; binds take them at load, so the page reloads Hyprland). Text size in apps is
   GNOME's text-scaling-factor; zoom is a live-only `cursor:zoom_factor`.
+- **Display modes** (SUPER+P; `DisplayModeMenu.qml`, `DisplayMode` singleton, also a segmented control in
+  Settings > Displays, the Display popup and the Control Center's "Displays" tile): Built-in only / Mirror / Extend / External only. The logic is
+  `hypr/keybindings.lua`'s `applyDisplays` (global `SichosDisplayMode.set(mode)`, called via `hyprctl eval`;
+  state in `~/.local/state/sichos/hypr-displaymode.lua`, mirrored to `display-mode.json` for the shell), which
+  also owns the lid: connected outputs come from `/sys/class/drm`, the panel is only disabled once another
+  output is up, and unplugging the last external goes back to Extend. Any new thing that turns outputs on or
+  off belongs in `applyDisplays`, or the next config reload / hotplug undoes it.
 - **`ClipboardPicker.qml`** (SUPER+SHIFT+V, cliphist history with image thumbnails) and
   **`EmojiPicker.qml`** (SUPER+PERIOD, Android-style grid with category tabs, Recent and per-emoji
   remembered skin tones in `~/.config/quickshell/emoji-recent.json`) are separate windows on a shared
