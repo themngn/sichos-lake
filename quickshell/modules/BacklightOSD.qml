@@ -15,9 +15,17 @@ PanelWindow {
 
     // The level the user set, also while Game Focus runs the panel lower
     // (GameFocus.shownFraction) -- see the pops below.
-    readonly property int percent: maxFile.text().length > 0 && brightnessFile.text().length > 0
+    // No laptop backlight: the DDC/CI monitors' shared level, which the
+    // brightness keys step instead (Displays.stepDdc).
+    readonly property bool ddcMode: !Displays.hasBacklight && Displays.hasDdc
+    readonly property int percent: osd.ddcMode ? Math.round(Displays.ddcBrightness * 100)
+        : maxFile.text().length > 0 && brightnessFile.text().length > 0
         ? Math.round(GameFocus.shownFraction("", Number(brightnessFile.text()) / Number(maxFile.text())) * 100)
         : 0
+    Connections {
+        target: Displays
+        function onDdcStepped() { osd.pop() }
+    }
     // While Game Focus scales the panel, a key press can leave the real
     // value where it was (pinned at the floor) -- pop on the shown one.
     onPercentChanged: if (GameFocus.isScaled("")) osd.pop()

@@ -253,7 +253,13 @@ QtObject {
                 for (const n in root._optimistic)
                     if (root.isLaptopPanel(n) || root._pendingDdc[n] !== undefined) next[n] = root._optimistic[n]
                 root._optimistic = next
+                root._ddcReadAt = Date.now()
                 root._rebuild()
+                if (root._queuedStep !== 0) {
+                    const step = root._queuedStep
+                    root._queuedStep = 0
+                    root._applyStep(step)
+                }
             }
         }
     }
@@ -275,6 +281,50 @@ QtObject {
                     "set", String(p.bus), String(p.value)])
             }
         }
+    }
+
+    // --- All DDC monitors as one level -------------------------------------
+    //
+    // For a machine with no laptop backlight (a desktop): the Control
+    // Center's brightness slider and the brightness keys (GameFocus.
+    // stepBacklight) drive every enabled DDC/CI monitor together instead of
+    // having nothing to drive. Shown level = the average; a write sets all of
+    // them to it (per-monitor levels stay on the Display page).
+    readonly property var _ddcMonitors: root._monitors.filter(m => m.brightnessKind === "ddc" && !m.disabled)
+    readonly property bool hasDdc: root._ddcMonitors.length > 0
+    readonly property real ddcBrightness: root.hasDdc
+        ? root._ddcMonitors.reduce((a, m) => a + m.brightness, 0) / root._ddcMonitors.length : -1
+    // A key step landed (BacklightOSD pops on it -- there's no sysfs file
+    // to watch for DDC).
+    signal ddcStepped()
+
+    function setDdcBrightness(v) {
+        for (const m of root._ddcMonitors) root.setBrightness(m.name, v)
+    }
+
+    // Steps every DDC monitor from the shown level. The cached reading is
+    // only refreshed while `active` (the Control Center is open), so when
+    // it's closed and the reading is older than _ddcFreshMs -- someone may
+    // have used the monitor's own buttons -- the step waits for a fresh
+    // `list` (~1-2s of I2C) and is applied then, summed with any further
+    // presses in the meantime.
+    readonly property int _ddcFreshMs: 15000
+    property real _ddcReadAt: 0
+    property int _queuedStep: 0
+    function stepDdc(percent) {
+        const stale = !root.active && Date.now() - root._ddcReadAt > root._ddcFreshMs
+        if (stale || ddcListProc.running || !root.hasDdc) {
+            root._queuedStep += percent
+            if (!ddcListProc.running) root.refresh()
+            return
+        }
+        root._applyStep(percent)
+    }
+    function _applyStep(percent) {
+        if (!root.hasDdc) return
+        const v = Math.max(0, Math.min(1, root.ddcBrightness + percent / 100))
+        root.setDdcBrightness(v)
+        root.ddcStepped()
     }
 
     // v is 0..1. Updates `monitors` right away; the actual write is

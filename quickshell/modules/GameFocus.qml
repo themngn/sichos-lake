@@ -125,8 +125,15 @@ QtObject {
     }
 
     // Brightness keys / the bar pill's wheel (IPC target "backlight"):
-    // steps the original while dimmed, plain brightnessctl otherwise.
+    // steps the original while dimmed, plain brightnessctl otherwise, and
+    // every DDC monitor where there's no backlight at all.
     function stepBacklight(percent) {
+        // No laptop backlight (a desktop): the DDC/CI monitors instead.
+        // Their Game Focus scaling is handled inside Displays.setBrightness.
+        if (!Displays.hasBacklight) {
+            Displays.stepDdc(percent)
+            return
+        }
         const n = root._backlightName()
         if (n === "") {
             Quickshell.execDetached(["brightnessctl", "-n2", "set", Math.abs(percent) + "%" + (percent < 0 ? "-" : "+")])

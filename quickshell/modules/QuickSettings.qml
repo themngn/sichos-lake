@@ -2020,10 +2020,14 @@ Pill {
                         }
                         SliderRow {
                             width: parent.width
-                            visible: panel.hasBacklight
+                            // The laptop backlight, else every DDC/CI monitor
+                            // as one level (Displays.setDdcBrightness).
+                            visible: panel.hasBacklight || Displays.hasDdc
                             glyph: "\u{f00e0}" // nf-md-brightness_6
-                            value: panel.pendingBacklight >= 0 ? panel.pendingBacklight / 100 : panel.backlight
-                            onMoved: (v) => panel.setBacklight(v)
+                            value: panel.hasBacklight
+                                ? (panel.pendingBacklight >= 0 ? panel.pendingBacklight / 100 : panel.backlight)
+                                : Math.max(0, Displays.ddcBrightness)
+                            onMoved: (v) => panel.hasBacklight ? panel.setBacklight(v) : Displays.setDdcBrightness(v)
                             onMore: root.openPopup("qs-display")
                         }
                     }
