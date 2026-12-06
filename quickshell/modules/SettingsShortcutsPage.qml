@@ -40,6 +40,7 @@ Column {
             ["SUPER+TAB / SUPER+SHIFT+TAB", "Next / previous workspace"], ["SUPER+CTRL+TAB", "The last workspace"],
             ["SUPER+scroll", "Step through workspaces"],
             ["SUPER+A / S / D", "Show or hide a scratchpad"], ["SUPER+SHIFT+A / S / D", "Move the window to a scratchpad"],
+            ["SUPER+CTRL+arrows", "Move the window to the monitor there"],
             ["SUPER+SHIFT+ALT+arrows", "Move the workspace to another monitor"],
             ["CTRL+ALT+TAB", "Focus the next monitor"] ] },
         { name: "System", items: [

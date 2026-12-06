@@ -711,6 +711,44 @@ hl.bind(mainMod .. " + SHIFT + ALT + right", hl.dsp.workspace.move({ monitor = "
 hl.bind(mainMod .. " + SHIFT + ALT + up",    hl.dsp.workspace.move({ monitor = "u" }))
 hl.bind(mainMod .. " + SHIFT + ALT + down",  hl.dsp.workspace.move({ monitor = "d" }))
 
+-- Move the active window to the monitor in that direction, onto whatever
+-- workspace that monitor shows. SUPER+SHIFT+arrows is a swap, and at a
+-- monitor edge it trades places with the window across the edge; this lands
+-- the window in the other screen's layout as one more tile instead, and
+-- focus follows it. hl.window.move has no monitor argument (its error lists
+-- direction / x+y / workspace / groups only), so the neighbour is picked by
+-- geometry: the nearest enabled monitor lying wholly to that side,
+-- preferring one that overlaps on the other axis (L-shaped layouts).
+local function moveWindowToMonitor(dir)
+    local cur = hl.get_active_monitor()
+    if not cur then return end
+    local best, bestScore
+    for _, m in ipairs(hl.get_monitors()) do
+        local ws = m.active_workspace
+        if m.name ~= cur.name and m.enabled ~= false and ws and (m.width or 0) > 0 then
+            local gap, overlaps
+            if dir == "l" or dir == "r" then
+                gap = dir == "l" and (cur.x - (m.x + m.width)) or (m.x - (cur.x + cur.width))
+                overlaps = m.y < cur.y + cur.height and cur.y < m.y + m.height
+            else
+                gap = dir == "u" and (cur.y - (m.y + m.height)) or (m.y - (cur.y + cur.height))
+                overlaps = m.x < cur.x + cur.width and cur.x < m.x + m.width
+            end
+            if gap >= 0 then
+                local score = gap + (overlaps and 0 or 1e6)
+                if not bestScore or score < bestScore then best, bestScore = m, score end
+            end
+        end
+    end
+    if best then
+        hl.dispatch(hl.dsp.window.move({ workspace = tostring(best.active_workspace.id) }))
+    end
+end
+hl.bind(mainMod .. " + CTRL + left",  function() moveWindowToMonitor("l") end)
+hl.bind(mainMod .. " + CTRL + right", function() moveWindowToMonitor("r") end)
+hl.bind(mainMod .. " + CTRL + up",    function() moveWindowToMonitor("u") end)
+hl.bind(mainMod .. " + CTRL + down",  function() moveWindowToMonitor("d") end)
+
 -- Focus next / previous monitor
 hl.bind("CTRL + ALT + TAB",           hl.dsp.focus({ monitor = "+1" }))
 hl.bind("CTRL + ALT + SHIFT + TAB",   hl.dsp.focus({ monitor = "-1" }))
