@@ -507,6 +507,26 @@ Pill {
                     : Shazam.error ? "Failed" : Shazam.last ? Shazam.last.title : Shazam.source === "mic" ? "Microphone" : "System audio",
                 detail: Shazam.last && !Shazam.listening ? Shazam.last.artist : "",
                 active: Shazam.listening, busy: Shazam.listening, more: "qs-music" }
+            // LocalSend (LocalSend.qml): the tap opens the drop shelf under
+            // the bar (the Control Center makes way); lit while sending.
+            case "localsend": {
+                const who = LocalSend.target ? LocalSend.target.alias : ""
+                const n = LocalSend.devices.length
+                return {
+                    glyph: "\u{f048a}", label: "LocalSend", short: "Send",
+                    sub: LocalSend.rphase === "request" ? LocalSend.incoming.alias + " wants to send"
+                        : LocalSend.rphase === "receiving" ? "Receiving from " + LocalSend.incoming.alias
+                        : LocalSend.phase === "waiting" ? "Waiting for " + who + "…"
+                        : LocalSend.phase === "sending" ? who + " · " + (LocalSend.total > 0 ? Math.round(100 * LocalSend.sent / LocalSend.total) : 0) + "%"
+                        : LocalSend.phase === "done" ? "Sent to " + who
+                        : LocalSend.files.length ? (LocalSend.files.length === 1 ? "1 file ready" : LocalSend.files.length + " files ready")
+                        : n ? (n === 1 ? LocalSend.devices[0].alias : n + " devices nearby")
+                        : LocalSend.receiving ? "Visible as " + LocalSend.alias
+                        : "Send files nearby",
+                    detail: "Drop files onto the bar",
+                    active: LocalSend.busy || LocalSend.rphase === "receiving",
+                    busy: LocalSend.phase === "waiting" || LocalSend.rphase === "request", more: "", opens: true }
+            }
             }
             return { glyph: "", label: id, sub: "", active: false, more: "" }
         }
@@ -554,6 +574,10 @@ Pill {
                 Quickshell.execDetached(["quickshell", "ipc", "call", "displaymenu", "toggle"])
                 break
             case "shazam": Shazam.listening ? Shazam.cancel() : Shazam.identify(); break
+            case "localsend":
+                ShellState.activePopup = ""
+                LocalSend.open()
+                break
             }
         }
 

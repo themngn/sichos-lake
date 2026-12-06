@@ -137,7 +137,11 @@ PanelWindow {
               sub: Shazam.listening ? "Listening…" : Shazam.last ? Shazam.last.artist + " - " + Shazam.last.title : "",
               aliases: ["shazam", "identify song", "what song", "music", "recognize"] },
             { type: "toggle", id: "shazamauto", group: f, name: "Auto Music Search", active: Shazam.auto,
-              sub: "Recognise songs as they play", aliases: ["auto shazam", "autoshazam"] }
+              sub: "Recognise songs as they play", aliases: ["auto shazam", "autoshazam"] },
+            { type: "toggle", id: "localsendrecv", group: f, name: "LocalSend: Receive Files", active: LocalSend.receiving,
+              sub: LocalSend.receiveError === "port" ? "The LocalSend app is receiving instead"
+                  : LocalSend.receiving ? "Visible as " + LocalSend.alias : "",
+              aliases: ["localsend", "airdrop", "receive files", "share files"] }
         )
         return items
     }
@@ -973,6 +977,7 @@ PanelWindow {
             case "lid": LidSettings.setSleep(!LidSettings.sleep); break
             case "shazam": Shazam.listening ? Shazam.cancel() : Shazam.identify(); break
             case "shazamauto": Shazam.setAuto(!Shazam.auto); break
+            case "localsendrecv": LocalSend.setReceive(!LocalSend.receiveEnabled); break
             case "use24hour": TimeRegion.setUse24Hour(!TimeRegion.use24Hour); break
             case "ntp": TimeRegion.setNtp(!TimeRegion.ntp); break
             }

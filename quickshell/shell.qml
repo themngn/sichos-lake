@@ -35,6 +35,11 @@ ShellRoot {
 
         IdentifyIsland {}
     }
+    Variants {
+        model: Quickshell.screens
+
+        LocalSendDrop {}
+    }
     VolumeOSD {}
     BacklightOSD {}
     KbdBacklightOSD {}

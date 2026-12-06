@@ -66,6 +66,8 @@ Item {
         0xf035b: [-1, -67, 62, 62], // memory (system stats)
         0xf062c: [0, -74, 60, 76],  // source-branch (SichOS version)
         0xf0322: [-1, -57, 62, 42], // laptop (lid close)
+        // LocalSend drop shelf
+        0xf048a: [-1, -62, 61, 52], // send (LocalSend shelf + tile)
         0xf0b8c: [-1, -67, 62, 62], // dns (DNS)
         0xf042: [0, -66, 60, 60],   // adjust (Transparency)
         0xf009a: [0, -71, 61, 70],  // bell (NotificationMute)

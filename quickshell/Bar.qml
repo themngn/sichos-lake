@@ -111,6 +111,22 @@ PanelWindow {
     }
     color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, bar.backdropAlpha)
 
+    // A file dragged onto the bar opens the LocalSend drop shelf
+    // (LocalSendDrop.qml) under it -- Wayland tells no other client that a
+    // drag started, so the bar is the earliest place the shell can see one.
+    // Declared first so it sits under every widget: a DropArea only takes
+    // drags, the widgets' MouseAreas above it don't block them. Dropping
+    // right on the bar adds the files too.
+    DropArea {
+        anchors.fill: parent
+        onEntered: (d) => { if (d.hasUrls) LocalSend.dragEnter(bar.screen.name); else d.accepted = false }
+        onExited: LocalSend.dragExit()
+        onDropped: (d) => {
+            d.accept(Qt.CopyAction)  // never Move: the source would delete the original
+            LocalSend.addUrls(d.urls)
+        }
+    }
+
     // Shade behind the transparent bar where the wallpaper is bright.
     BarScrim {
         screen: bar.screen
@@ -384,6 +400,11 @@ PanelWindow {
             verticalCenter: parent.verticalCenter
         }
         spacing: 4
+
+        // The LocalSend shelf, folded (modules/LocalSendIndicator.qml):
+        // first right of the clock, hidden unless the shelf is active on
+        // this screen.
+        LocalSendIndicator { screenName: bar.screen.name }
 
         // Hidden: the clock shows its icon and temperature (one date + weather
         // pill) and the hub its forecast; it stays as their data source
