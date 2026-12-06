@@ -458,14 +458,18 @@ PanelWindow {
                 required property string modelData
                 // active skips instantiating a disabled widget at all (no
                 // point running e.g. AiModelUsage's poll loop for
-                // something nobody sees). visible mirrors the loaded item's
-                // own visible (falling back to true while it's still
-                // loading) — that's what makes Row actually skip it and
-                // close the gap, and it doubles as the hook a widget can use
-                // to self-hide (AiModelUsage does, when no AI agent process
-                // is running) without Bar.qml needing to know why.
+                // something nobody sees). A widget can also self-hide via its
+                // own `visible` (AiModelUsage with no agent running, Tray
+                // with no items, Battery without one...), but the Loader
+                // sizes itself from the item's implicitWidth regardless, so
+                // a hidden widget used to leave its full-width gap in the
+                // Row. Collapse the Loader's width instead. Not `visible:
+                // item.visible`: an item's `visible` reads its *effective*
+                // visibility, which goes false with its parent's — hiding
+                // the Loader once would make the widget read hidden forever.
                 active: BarSettings.isEnabled(modelData)
                 visible: active
+                width: item && item.visible ? item.implicitWidth : 0
                 sourceComponent: bar.componentFor(modelData)
             }
         }
