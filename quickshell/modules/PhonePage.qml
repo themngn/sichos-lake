@@ -104,8 +104,10 @@ MorphContent {
             visible: !!page.phone
             width: parent.width
             height: cardCol.implicitHeight + 24
-            radius: Theme.controlRadius
-            color: Theme.controlFill
+            radius: Theme.cardRadius
+            color: Theme.cardFill
+            border.color: Theme.controlBorder
+            border.width: 1
 
             readonly property var d: page.phone || ({})
             readonly property bool online: !!card.d.connected
@@ -345,7 +347,7 @@ MorphContent {
                     width: parent.width - saveBtn.width - cancelBtn.width - 2 * parent.spacing
                     height: Theme.controlHeight + 4
                     radius: Theme.controlRadius
-                    color: Theme.controlFill
+                    color: "transparent"
                     border.width: 1
                     border.color: Theme.accent
 
@@ -700,8 +702,10 @@ MorphContent {
         // Filled like the other Control Center pages' rows.
         Rectangle {
             anchors.fill: parent
-            radius: Theme.controlRadius
-            color: Theme.controlFill
+            radius: Theme.cardRadius
+            color: Theme.cardFill
+            border.color: Theme.controlBorder
+            border.width: 1
         }
         Column {
             id: srText
@@ -781,7 +785,9 @@ MorphContent {
         radius: Theme.controlRadius
         opacity: bb.busy ? 0.6 : 1
         color: bb.accent ? (bbArea.containsMouse ? Theme.accentHover : Theme.accent)
-            : bbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+            : bbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         Row {
             anchors.centerIn: parent
             spacing: 8
@@ -824,7 +830,9 @@ MorphContent {
         height: pb.large ? Theme.controlHeight + 4 : Theme.controlHeight - 4
         radius: Theme.controlRadius
         color: pb.accent ? (pbArea.containsMouse ? Theme.accentHover : Theme.accent)
-            : pbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+            : pbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         Text {
             id: pbLabel
             anchors.centerIn: parent

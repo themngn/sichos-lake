@@ -30,8 +30,11 @@ Rectangle {
     width: parent ? parent.width : 180
     height: Theme.controlHeight + 4
     radius: Theme.controlRadius
-    property color fill: Theme.controlFill
+    // Outlined track, the current segment in the light accent (Pro look).
+    property color fill: "transparent"
     color: seg.fill
+    border.color: Theme.controlBorder
+    border.width: 1
     opacity: seg.busy ? 0.5 : 1
 
     Rectangle {

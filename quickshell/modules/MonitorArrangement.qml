@@ -216,9 +216,10 @@ Item {
             readonly property bool selected: layoutBox.selected === modelData.name
             color: monRect.selected ? Theme.selectedFill
                 : monRect.modelData.disabled ? "transparent"
-                : dragArea.containsMouse ? Theme.hoverFill : Theme.controlFill
-            border.width: monRect.modelData.disabled ? 1 : 0
-            border.color: Theme.surfaceBorder
+                : dragArea.containsMouse ? Theme.hoverFill : "transparent"
+            // Outlined (Pro look); a disabled monitor keeps a dimmer outline.
+            border.width: 1
+            border.color: monRect.modelData.disabled ? Theme.surfaceBorder : Theme.controlBorder
 
             // Click selects; past a few px it's a drag instead
             // (and selects too). Positions are taken in

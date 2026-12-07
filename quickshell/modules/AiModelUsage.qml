@@ -247,8 +247,8 @@ Pill {
                         width: Math.floor((popup.contentWidth - 6) / 2)
                         height: Theme.controlHeight
                         radius: Theme.controlRadius
-                        color: root.currentAgent === "claude" ? Theme.selectedFill : claudeTabArea.containsMouse ? Theme.hoverFill : Theme.controlFill
-                        border.color: root.currentAgent === "claude" ? Theme.accent : Theme.surfaceBorder
+                        color: root.currentAgent === "claude" ? Theme.selectedFill : claudeTabArea.containsMouse ? Theme.hoverFill : "transparent"
+                        border.color: root.currentAgent === "claude" ? Theme.accent : Theme.controlBorder
                         border.width: 1
 
                         Row {
@@ -282,8 +282,8 @@ Pill {
                         width: Math.floor((popup.contentWidth - 6) / 2)
                         height: Theme.controlHeight
                         radius: Theme.controlRadius
-                        color: root.currentAgent === "agy" ? Theme.selectedFill : agyTabArea.containsMouse ? Theme.hoverFill : Theme.controlFill
-                        border.color: root.currentAgent === "agy" ? Theme.accent : Theme.surfaceBorder
+                        color: root.currentAgent === "agy" ? Theme.selectedFill : agyTabArea.containsMouse ? Theme.hoverFill : "transparent"
+                        border.color: root.currentAgent === "agy" ? Theme.accent : Theme.controlBorder
                         border.width: 1
 
                         Row {

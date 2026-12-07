@@ -109,8 +109,10 @@ MorphContent {
             Rectangle {
                 width: parent.width
                 height: infoColumn.implicitHeight + 12
-                radius: Theme.controlRadius
-                color: Theme.controlFill
+                radius: Theme.cardRadius
+                color: Theme.cardFill
+                border.color: Theme.controlBorder
+                border.width: 1
             Column {
                 id: infoColumn
                 x: 10
@@ -204,7 +206,9 @@ MorphContent {
         signal clicked()
         height: Theme.controlHeight + 4
         radius: Theme.controlRadius
-        color: pb.selected ? Theme.selectedFill : pbArea.containsMouse && pb.available ? Theme.hoverFill : Theme.controlFill
+        color: pb.selected ? Theme.selectedFill : pbArea.containsMouse && pb.available ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         opacity: pb.available || pb.selected ? 1 : 0.45
         Text {
             anchors.centerIn: parent
@@ -264,7 +268,9 @@ MorphContent {
         width: sbText.implicitWidth + 16
         height: 22
         radius: Theme.controlRadius
-        color: sbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        color: sbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         Text {
             id: sbText
             anchors.centerIn: parent

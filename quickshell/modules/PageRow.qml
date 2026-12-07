@@ -46,12 +46,16 @@ Rectangle {
 
     width: parent ? parent.width : 0
     height: row.compact ? 44 : 52
-    radius: Theme.controlRadius
+    radius: Theme.tileRadius
     opacity: row.available ? 1 : 0.45
     readonly property bool _hoverFill: area.containsMouse && row._acts && row.available
     color: row.solid
         ? (row.selected ? Theme.settingsTint(Theme.selectedFill) : row._hoverFill ? Theme.settingsTint(Theme.hoverFill) : Theme.settingsFill)
-        : (row.selected ? Theme.selectedFill : row._hoverFill ? Theme.hoverFill : Theme.controlFill)
+        : (row.selected ? Theme.selectedFill : row._hoverFill ? Theme.hoverFill : "transparent")
+    // Pro look: Control Center rows are outlined like its tiles; the
+    // Settings app's solid rows keep their fill.
+    border.color: Theme.controlBorder
+    border.width: row.solid || row.selected ? 0 : 1
     scale: area.pressed && row._acts ? 0.98 : 1
     Behavior on scale { NumberAnimation { duration: 120 } }
 
@@ -73,8 +77,9 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: row.badgeSize
         height: row.badgeSize
-        radius: width / 2
-        color: row.active ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+        radius: Theme.controlRadius
+        // Badge only while on (Pro look): off rows show the plain icon.
+        color: row.active ? Theme.accent : "transparent"
         HeaderIcon {
             // Custom badge content (a flag) replaces the glyph only while
             // it shows: an empty flag used to leave a blank badge
@@ -83,7 +88,7 @@ Rectangle {
             glyph: row.glyph
             inkHeight: row.compact ? 13 : 15
             inkWidth: row.glyphInkWidth * (row.compact ? 0.85 : 1)
-            color: row.active ? Theme.text : Theme.textMuted
+            color: row.active ? Theme.textOnLight : Theme.textMuted
             opacity: row.busy ? 0.5 : 1
             SequentialAnimation on opacity {
                 running: row.busy

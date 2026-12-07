@@ -300,7 +300,9 @@ MorphContent {
                                 width: discLabel.implicitWidth + 16
                                 height: Theme.controlHeight - 2
                                 radius: Theme.controlRadius
-                                color: discArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                                color: discArea.containsMouse ? Theme.hoverFill : "transparent"
+                                border.color: Theme.controlBorder
+                                border.width: 1
                                 Text {
                                     id: discLabel
                                     anchors.centerIn: parent
@@ -331,7 +333,7 @@ MorphContent {
                                     width: entry.width - connectButton.width - 6
                                     height: Theme.controlHeight + 4
                                     radius: Theme.controlRadius
-                                    color: Theme.controlFill
+                                    color: "transparent"
                                     border.width: 1
                                     border.color: Theme.accent
 
@@ -477,7 +479,9 @@ MorphContent {
                         width: dnsLabel.implicitWidth + 16
                         height: Theme.controlHeight - 2
                         radius: Theme.controlRadius
-                        color: dnsButton.selected ? Theme.selectedFill : dnsArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                        color: dnsButton.selected ? Theme.selectedFill : dnsArea.containsMouse ? Theme.hoverFill : "transparent"
+                        border.color: Theme.controlBorder
+                        border.width: 1
                         opacity: DnsSettings.busy ? 0.5 : 1
                         Text {
                             id: dnsLabel
@@ -539,8 +543,10 @@ MorphContent {
         Rectangle {
             width: parent.width
             height: factsColumn.implicitHeight + 12
-            radius: Theme.controlRadius
-            color: Theme.controlFill
+            radius: Theme.cardRadius
+            color: Theme.cardFill
+            border.color: Theme.controlBorder
+            border.width: 1
         Column {
             id: factsColumn
             x: 6
@@ -714,7 +720,9 @@ MorphContent {
         signal clicked()
         height: Theme.controlHeight + 4
         radius: Theme.controlRadius
-        color: dbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        color: dbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         Text {
             anchors.centerIn: parent
             text: db.label

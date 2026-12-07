@@ -1,14 +1,14 @@
 import QtQuick
 
-// A section heading inside a card ("NETWORKS", "OUTPUT") -- the same small
-// bold caps as the launcher's rail and list group headings, so the shell's
-// sections read alike everywhere. Titles stay bold Inter at fontSize.
+// A section heading inside a card ("Networks", "Output"), shared with the
+// launcher's rail and list group headings so the shell's sections read alike
+// everywhere. Pro look: sentence case, 12px semibold in textMuted -- small
+// caps in textDim got lost over busy wallpapers. Titles stay bold Inter at
+// fontSize.
 Text {
-    color: Theme.textDim
+    color: Theme.textMuted
     font.family: Theme.uiFontFamily
-    font.pixelSize: Theme.fontSize - 3
-    font.bold: true
-    font.letterSpacing: 1
-    font.capitalization: Font.AllUppercase
+    font.pixelSize: Theme.fontSize - 1
+    font.weight: Font.DemiBold
     bottomPadding: 4
 }

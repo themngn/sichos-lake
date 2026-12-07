@@ -1348,7 +1348,7 @@ PanelWindow {
         implicitWidth: capText.implicitWidth + 12
         implicitHeight: 18
         radius: 4
-        color: Theme.controlFill
+        color: "transparent"
         border.color: Theme.surfaceBorder
         border.width: 1
         Text {
@@ -1543,7 +1543,7 @@ PanelWindow {
                 width: 30
                 height: 30
                 radius: Theme.controlRadius
-                color: launcher.detailOpen ? Theme.selectedFill : detailMouse.containsMouse ? Theme.controlFill : "transparent"
+                color: launcher.detailOpen ? Theme.selectedFill : detailMouse.containsMouse ? Theme.hoverFill : "transparent"
                 Text {
                     anchors.centerIn: parent
                     text: "\uf05a" // info-circle
@@ -1612,7 +1612,7 @@ PanelWindow {
                                 visible: !railEntry.modelData.header
                                 anchors.fill: parent
                                 radius: Theme.controlRadius
-                                color: railEntry.current ? Theme.selectedFill : railMouse.containsMouse ? Theme.controlFill : "transparent"
+                                color: railEntry.current ? Theme.selectedFill : railMouse.containsMouse ? Theme.hoverFill : "transparent"
                                 // While the arrows drive the rail: its current entry gets the ring.
                                 border.color: Theme.accent
                                 border.width: railEntry.current && launcher.railFocus ? 2 : 0
@@ -1826,7 +1826,7 @@ PanelWindow {
                                     height: 40
                                     visible: icons.length > 0
                                     radius: 10
-                                    color: Theme.controlFill
+                                    color: Theme.cardFill
                                     border.color: Theme.surfaceBorder
                                     border.width: 1
                                     Grid {
@@ -2006,7 +2006,7 @@ PanelWindow {
                             anchors.fill: parent
                             visible: icons.length > 0
                             radius: 16
-                            color: Theme.controlFill
+                            color: Theme.cardFill
                             border.color: Theme.surfaceBorder
                             border.width: 1
                             Grid {
@@ -2103,7 +2103,7 @@ PanelWindow {
                         width: detailList.width
                         height: 34
                         radius: Theme.controlRadius
-                        color: subMouse.containsMouse ? Theme.controlFill : "transparent"
+                        color: subMouse.containsMouse ? Theme.hoverFill : "transparent"
 
                         Item {
                             id: subIcon
@@ -2166,7 +2166,7 @@ PanelWindow {
                             width: parent.width
                             height: 34
                             radius: Theme.controlRadius
-                            color: act.index === 0 ? Theme.selectedFill : actMouse.containsMouse ? Theme.controlFill : "transparent"
+                            color: act.index === 0 ? Theme.selectedFill : actMouse.containsMouse ? Theme.hoverFill : "transparent"
 
                             Text {
                                 x: 10

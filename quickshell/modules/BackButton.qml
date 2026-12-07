@@ -11,7 +11,9 @@ Rectangle {
     implicitHeight: Theme.controlHeight
     radius: Theme.controlRadius
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    color: area.containsMouse ? Theme.hoverFill : Theme.controlFill
+    color: area.containsMouse ? Theme.hoverFill : "transparent"
+    border.color: Theme.controlBorder
+    border.width: 1
 
     Row {
         id: label

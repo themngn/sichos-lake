@@ -77,7 +77,7 @@ Item {
         anchors.right: pct.left
         anchors.rightMargin: slider.bare ? 7 : slider.compact ? 8 : 10
         anchors.verticalCenter: parent.verticalCenter
-        height: Theme.trackHeight - 2
+        height: Theme.trackHeight
         radius: Theme.trackRadius
         color: Theme.track
         opacity: slider.dim ? 0.5 : 1
@@ -86,7 +86,8 @@ Item {
             width: track.width * Math.min(slider.fraction, 1 / slider.rangeMax)
             height: parent.height
             radius: Theme.trackRadius
-            color: Theme.text
+            // Pro look: the level is the "on" accent, the knob white.
+            color: Theme.activeFill
         }
         // The part past 100%.
         Rectangle {
@@ -97,12 +98,12 @@ Item {
             radius: Theme.trackRadius
             color: Theme.danger
         }
-        // The 100% mark, below where the knob (14px, centered on the track)
+        // The 100% mark, below where the knob (16px, centered on the track)
         // reaches, so it stays visible with the knob on it.
         Rectangle {
             visible: slider.snaps
             x: track.width / slider.rangeMax - width / 2
-            y: track.height / 2 + 7 + 1
+            y: track.height / 2 + 8 + 1
             width: 2
             height: 5
             radius: 1
@@ -111,9 +112,9 @@ Item {
         Rectangle {
             x: track.width * slider.fraction - width / 2
             anchors.verticalCenter: parent.verticalCenter
-            width: 14
-            height: 14
-            radius: 7
+            width: 16
+            height: 16
+            radius: 8
             color: "white"
         }
 

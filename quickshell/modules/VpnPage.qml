@@ -127,7 +127,9 @@ MorphContent {
             width: parent.width
             height: statusCol.implicitHeight + 20
             radius: Theme.controlRadius
-            color: VpnStatus.connected ? Theme.selectedFill : Theme.controlFill
+            color: VpnStatus.connected ? Theme.selectedFill : "transparent"
+            border.color: Theme.controlBorder
+            border.width: 1
             Text {
                 id: bigFlag
                 anchors.left: parent.left
@@ -339,9 +341,9 @@ MorphContent {
                     width: 170
                     height: parent.height
                     radius: Theme.controlRadius
-                    color: Theme.controlFill
-                    border.width: page.searching ? 1 : 0
-                    border.color: Theme.accent
+                    color: "transparent"
+                    border.width: 1
+                    border.color: page.searching ? Theme.accent : Theme.controlBorder
                     Text {
                         id: searchIcon
                         anchors.left: parent.left
@@ -569,7 +571,9 @@ MorphContent {
                 width: parent.width
                 height: 52
                 radius: Theme.controlRadius
-                color: page.settingsOpen ? Theme.selectedFill : settingsArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                color: page.settingsOpen ? Theme.selectedFill : settingsArea.containsMouse ? Theme.hoverFill : "transparent"
+                border.color: Theme.controlBorder
+                border.width: 1
                 Rectangle {
                     id: settingsBadge
                     x: 10
@@ -756,7 +760,9 @@ MorphContent {
         width: parent ? parent.width : 0
         height: 44
         radius: Theme.controlRadius
-        color: lr.selected ? Theme.selectedFill : lrArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        color: lr.selected ? Theme.selectedFill : lrArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         MouseArea {
             id: lrArea
             anchors.fill: parent
@@ -771,12 +777,12 @@ MorphContent {
             anchors.verticalCenter: parent.verticalCenter
             width: 28
             height: 28
-            radius: 14
-            color: lr.selected ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+            radius: Theme.controlRadius
+            color: lr.selected ? Theme.accent : "transparent"
             Text {
                 anchors.centerIn: parent
                 text: lr.flag || "\u{f0565}"
-                color: Theme.textMuted
+                color: lr.selected ? Theme.textOnLight : Theme.textMuted
                 font.family: lr.flag ? Theme.uiFontFamily : Theme.fontFamily
                 font.pixelSize: Theme.fontSize + 2
             }
@@ -967,8 +973,10 @@ MorphContent {
         height: Math.max(sr.minHeight, srText.implicitHeight + 16)
         Rectangle {
             anchors.fill: parent
-            radius: Theme.controlRadius
-            color: Theme.controlFill
+            radius: Theme.cardRadius
+            color: Theme.cardFill
+            border.color: Theme.controlBorder
+            border.width: 1
         }
         Column {
             id: srText
@@ -1017,7 +1025,9 @@ MorphContent {
         height: pb.large ? Theme.controlHeight + 4 : Theme.controlHeight - 2
         radius: Theme.controlRadius
         color: pb.accent ? (pbArea.containsMouse ? Theme.accentHover : Theme.accent)
-            : pbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+            : pbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         Text {
             id: pbLabel
             anchors.centerIn: parent

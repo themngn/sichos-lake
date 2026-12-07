@@ -135,8 +135,8 @@ PickerWindow {
                     width: thumb.paintedWidth + 2
                     height: thumb.paintedHeight + 2
                     radius: 4
-                    color: Theme.controlFill
-                    border.color: Theme.surfaceBorder
+                    color: Theme.cardFill
+                    border.color: Theme.controlBorder
                     border.width: 1
 
                     Image {

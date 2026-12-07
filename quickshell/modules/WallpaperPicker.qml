@@ -320,7 +320,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: ""
-                        color: Theme.text
+                        color: Theme.textOnLight
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                     }
@@ -356,8 +356,9 @@ PanelWindow {
                         width: keyText.implicitWidth + 12
                         height: Theme.controlHeight - 4
                         radius: Theme.controlRadius
-                        color: Theme.controlFill
+                        color: "transparent"
                         border.color: Theme.surfaceBorder
+                        border.width: 1
                         Text {
                             id: keyText
                             anchors.centerIn: parent
@@ -383,8 +384,9 @@ PanelWindow {
                 width: colorsRow.implicitWidth + 20
                 height: Theme.controlHeight
                 radius: Theme.controlRadius
-                color: colorsMouse.containsMouse ? Theme.hoverFill : win.followColors ? Theme.selectedFill : Theme.controlFill
+                color: colorsMouse.containsMouse ? Theme.hoverFill : win.followColors ? Theme.selectedFill : "transparent"
                 border.color: win.followColors ? Theme.accent : Theme.surfaceBorder
+                border.width: 1
                 Row {
                     id: colorsRow
                     anchors.centerIn: parent
@@ -418,8 +420,9 @@ PanelWindow {
                 width: folderRow.implicitWidth + 20
                 height: Theme.controlHeight
                 radius: Theme.controlRadius
-                color: folderMouse.containsMouse ? Theme.hoverFill : Theme.controlFill
+                color: folderMouse.containsMouse ? Theme.hoverFill : "transparent"
                 border.color: Theme.surfaceBorder
+                border.width: 1
                 Row {
                     id: folderRow
                     anchors.centerIn: parent

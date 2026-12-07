@@ -143,7 +143,9 @@ MorphContent {
                             }
                             Rectangle {
                                 width: 28; height: 28; radius: 14
-                                color: removeArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                                color: removeArea.containsMouse ? Theme.hoverFill : "transparent"
+                                border.color: Theme.controlBorder
+                                border.width: 1
                                 Text {
                                     anchors.centerIn: parent
                                     text: "\u{f0156}" // nf-md-close
@@ -161,7 +163,9 @@ MorphContent {
                             }
                             Rectangle {
                                 width: 28; height: 28; radius: 14
-                                color: copyArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                                color: copyArea.containsMouse ? Theme.hoverFill : "transparent"
+                                border.color: Theme.controlBorder
+                                border.width: 1
                                 Text {
                                     anchors.centerIn: parent
                                     text: "\u{f018f}" // nf-md-content_copy

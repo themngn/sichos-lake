@@ -38,16 +38,21 @@ QtObject {
     }
 
     // Theme palette derived from colors.toml (sage/spruce theme)
-    readonly property color text: _c("text", "#f0f9e3")
-    // Brightened from #b4bbaa / #676f71: on the translucent glass cards
-    // (glassAlpha) the old values washed out over light backgrounds.
-    readonly property color textMuted: _c("textMuted", "#cbd2c1")
-    readonly property color textDim: _c("textDim", "#8f9796")
+    readonly property color text: _c("text", "#eef1ef")
+    // "Pro" look (style studies, 2026-11-29): near-neutral text with only a
+    // trace of the palette hue; textDim stays at or near WCAG AA (4.5:1) on
+    // the glass card even over a white page (blur brightness 0.45).
+    readonly property color textMuted: _c("textMuted", "#b6bdba")
+    readonly property color textDim: _c("textDim", "#949c99")
 
     readonly property color background: "#000000"
     readonly property color cardBackground: _c("cardBackground", "#141c1e")
-    readonly property color accent: _c("accent", "#698b85")
-    readonly property color accentHover: _c("accentHover", "#77a29b")
+    // Pro look: the accent is the light one (L ~0.78), so an accent fill takes
+    // dark text (textOnLight) -- the shell's existing "lighter accent + dark
+    // glyph" convention for anything on or selected now uses it everywhere.
+    // perfBalanced keeps the old mid accent (#698b85).
+    readonly property color accent: _c("accent", "#8fc4b7")
+    readonly property color accentHover: _c("accentHover", "#a8d6cb")
 
     readonly property color submap: _c("submap", "#e1ffdf")
     readonly property color success: _c("success", "#b2cfb8")
@@ -67,10 +72,10 @@ QtObject {
     // Tuned toward a macOS popover look, solid for now (no compositor blur):
     // a dark panel a step above the bar's pure black, faintly tinted toward
     // the sage palette, with generous corners and a hairline highlight edge.
-    readonly property color surface: _c("surface", "#222726")
+    readonly property color surface: _c("surface", "#1b1f1e")
     // One step lighter than surface, for something floating on top of a
     // surface (e.g. an open dropdown list), so it doesn't blend in.
-    readonly property color surfaceRaised: _c("surfaceRaised", "#2d3332")
+    readonly property color surfaceRaised: _c("surfaceRaised", "#252a29")
     // Glass: the same two surface colors at glassAlpha, with Hyprland
     // blurring whatever is behind them (layer rules in hypr/window_rules.lua
     // -- only quickshell's menu-type surfaces are blurred, never the bar or
@@ -80,10 +85,10 @@ QtObject {
     // forces itself opaque under HDR). glassAlpha must stay above the
     // layer rules' ignore_alpha, or Hyprland stops blurring behind cards.
     // Legibility over light pages comes from hypr's blur brightness (0.45,
-    // darkens the blurred backdrop) and the brighter textMuted/textDim
-    // above, not from a more opaque card -- 0.72 was tried and lost the
-    // glass look.
-    readonly property real glassAlpha: 0.55
+    // darkens the blurred backdrop), the neutral surface and the
+    // textMuted/textDim above. 0.70 = the Pro look's pick: still reads as
+    // glass, and dim text keeps ~AA contrast over a white page (0.55 didn't).
+    readonly property real glassAlpha: 0.70
     function glassOn(screen) {
         return !(screen && HdrSettings.active && HdrSettings.isSelected(screen.name))
     }
@@ -119,17 +124,35 @@ QtObject {
     readonly property int cardSpacing: 6
     readonly property int notificationIconSize: 20
     // Buttons, rows, chips and fields inside a surface.
-    readonly property int controlRadius: 7
+    readonly property int controlRadius: 8
+    // Nested corner scale: surface card 14 > tiles and cards inside it 10 >
+    // badges, chips and calendar days 8 (= controlRadius), so an inner
+    // corner never looks rounder than the one around it.
+    readonly property int tileRadius: 10
+    readonly property int cardRadius: 10
     // Height of buttons, segmented-mode buttons, tabs and dropdown fields.
     readonly property int controlHeight: 26
     readonly property color controlFill: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color hoverFill: Qt.rgba(accent.r, accent.g, accent.b, 0.22)
-    readonly property color selectedFill: Qt.rgba(accent.r, accent.g, accent.b, 0.35)
+    // Pro look: tiles, footer switches, chips and stat cells are outlined,
+    // not filled, while off -- a hairline instead of a grey block, so the
+    // only filled things on a card are the ones that are on.
+    readonly property color controlBorder: Qt.rgba(1, 1, 1, 0.11)
+    // Cards that hold content (notifications, the phone card): a faint fill
+    // plus controlBorder.
+    readonly property color cardFill: Qt.rgba(1, 1, 1, 0.04)
+    // "On": the (light) accent fill with dark text (Windows 11 / GNOME quick
+    // settings) -- colour on a card means exactly this.
+    readonly property color activeFill: accent
+    readonly property color activeFillHover: accentHover
+    readonly property color activeText: textOnLight
+    readonly property color activeTextMuted: Qt.rgba(0.067, 0.09, 0.086, 0.72)
+    readonly property color hoverFill: Qt.rgba(accent.r, accent.g, accent.b, 0.12)
+    readonly property color selectedFill: Qt.rgba(accent.r, accent.g, accent.b, 0.20)
     // macOS-menu-bar-style hover highlight behind a clickable bar item: a
     // soft neutral rounded fill, no border.
     readonly property color barItemHover: Qt.rgba(1, 1, 1, 0.12)
     readonly property int barItemRadius: 6
-    readonly property color separator: Qt.rgba(1, 1, 1, 0.08)
+    readonly property color separator: Qt.rgba(1, 1, 1, 0.07)
     // Unfilled part of progress/level bars, and the bar's own corners.
     readonly property color track: Qt.rgba(1, 1, 1, 0.14)
     // Rectangle clamps radius to half its shorter side, so a large value
@@ -168,7 +191,7 @@ QtObject {
     // Dims the desktop behind fullscreen overlays (launcher, notification center).
     readonly property color backdrop: Qt.rgba(0, 0, 0, 0.35)
     // Dark text drawn on a light fill (e.g. the calendar's "today" dot).
-    readonly property color textOnLight: "#1c1c1c"
+    readonly property color textOnLight: "#111716"
     // "Muted" state of the mic/notification mute toggles.
     readonly property color danger: "#ee3e3e"
 

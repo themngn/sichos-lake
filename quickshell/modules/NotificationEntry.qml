@@ -11,7 +11,15 @@ Rectangle {
     id: entryItem
     // A NotificationHistory entry.
     property var entry: ({})
+    // Set by the hub's AppStack on the top card of a folded app stack: the
+    // ids of every entry in it and their message total. The badge then
+    // counts the whole stack (a click on it unfolds the stack), and the
+    // close clears all of it -- the stack is one card, no header above it.
+    property var stackIds: []
+    property int stackTotal: 0
+    readonly property bool stacked: entryItem.stackIds.length > 1
     signal activated()
+    signal badgeClicked()
     // A folded run (count > 1: same app + summary, see
     // NotificationHistory.add()) lists each message's body
     // separately, each with its own close, instead of one body.
@@ -25,10 +33,10 @@ Rectangle {
     readonly property bool phoneMuted: entryItem.phonePackage !== ""
         && Sichlink.notifApps.some(a => a.package === entryItem.phonePackage && a.muted)
     height: entryContent.height + 2 * Theme.cardPadding
-    color: entryMouse.containsMouse ? Theme.hoverFill : Theme.controlFill
-    border.color: Theme.surfaceBorder
-    border.width: Theme.surfaceBorderWidth
-    radius: Theme.controlRadius
+    color: entryMouse.containsMouse ? Theme.hoverFill : Theme.cardFill
+    border.color: Theme.controlBorder
+    border.width: 1
+    radius: Theme.cardRadius
 
     MouseArea {
         id: entryMouse
@@ -85,15 +93,25 @@ Rectangle {
                 elide: Text.ElideRight
             }
 
-            // How many messages are folded into this entry.
+            // How many messages are folded into this entry (or the whole
+            // stack). Neutral, not accent: a count isn't an "on" state.
             Rectangle {
                 id: countBadge
-                visible: entryItem.expanded
+                visible: entryItem.expanded || entryItem.stacked
                 anchors.verticalCenter: parent.verticalCenter
                 height: countNumber.implicitHeight + 2
                 width: Math.max(height, countNumber.implicitWidth + 10)
                 radius: height / 2
-                color: Theme.accent
+                color: badgeArea.containsMouse ? Theme.hoverFill : Qt.rgba(1, 1, 1, 0.08)
+                MouseArea {
+                    id: badgeArea
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    enabled: entryItem.stacked
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: entryItem.badgeClicked()
+                }
 
                 Text {
                     id: countNumber
@@ -104,11 +122,11 @@ Rectangle {
                     // still binds (and warns "Unable to assign
                     // undefined to QString" without the concat) even
                     // though the badge stays invisible for it.
-                    text: "" + entryItem.entry.count
+                    text: "" + (entryItem.stacked ? entryItem.stackTotal : entryItem.entry.count)
                     font.family: Theme.uiFontFamily
                     font.pixelSize: Theme.fontSize - 3
                     font.bold: true
-                    color: Theme.textOnLight
+                    color: Theme.textMuted
                 }
             }
 
@@ -147,7 +165,8 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: -6
                     hoverEnabled: true
-                    onClicked: NotificationHistory.remove(entryItem.entry.id)
+                    onClicked: entryItem.stacked ? NotificationHistory.removeMany(entryItem.stackIds)
+                        : NotificationHistory.remove(entryItem.entry.id)
                 }
             }
         }

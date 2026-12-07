@@ -293,8 +293,8 @@ PanelWindow {
                         width: 92
                         height: 92
                         radius: Theme.controlRadius
-                        color: tile.selected ? Theme.hoverFill : Theme.controlFill
-                        border.color: tile.selected ? Theme.accent : "transparent"
+                        color: tile.selected ? Theme.hoverFill : "transparent"
+                        border.color: tile.selected ? Theme.accent : Theme.controlBorder
                         border.width: 1
 
                         Column {
@@ -376,8 +376,10 @@ PanelWindow {
                 width: parent.width
                 height: Math.min(windowList.contentHeight, 6 * 44) + 8
                 visible: windowModel.count > 0
-                radius: Theme.controlRadius
-                color: Theme.controlFill
+                radius: Theme.cardRadius
+                color: Theme.cardFill
+                border.color: Theme.controlBorder
+                border.width: 1
                 clip: true
 
                 ListView {
@@ -466,8 +468,8 @@ PanelWindow {
                         radius: Theme.controlRadius
                         color: buttonMouse.containsMouse
                             ? (button.modelData.primary ? Theme.selectedFill : Theme.hoverFill)
-                            : (button.modelData.primary ? Theme.hoverFill : Theme.controlFill)
-                        border.color: button.modelData.primary ? Theme.accent : "transparent"
+                            : (button.modelData.primary ? Theme.hoverFill : "transparent")
+                        border.color: button.modelData.primary ? Theme.accent : Theme.controlBorder
                         border.width: 1
 
                         Text {

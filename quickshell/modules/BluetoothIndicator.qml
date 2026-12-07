@@ -297,7 +297,7 @@ Pill {
                             width: parent.width
                             height: Theme.controlHeight + 4
                             radius: Theme.controlRadius
-                            color: Theme.controlFill
+                            color: "transparent"
                             border.width: 1
                             border.color: Theme.accent
                             Text {
@@ -455,7 +455,9 @@ Pill {
         radius: Theme.controlRadius
         color: pb.danger ? Theme.danger
             : pb.primary ? (pbArea.containsMouse ? Theme.accentHover : Theme.accent)
-            : pbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+            : pbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         Text {
             id: pbText
             anchors.centerIn: parent
@@ -583,8 +585,10 @@ Pill {
             visible: entry.expanded
             width: parent.width
             height: details.implicitHeight
-            radius: Theme.controlRadius
-            color: Theme.controlFill
+            radius: Theme.cardRadius
+            color: Theme.cardFill
+            border.color: Theme.controlBorder
+            border.width: 1
         Column {
             id: details
             width: parent.width

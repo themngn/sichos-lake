@@ -825,7 +825,9 @@ Pill {
                 radius: Theme.controlRadius
                 // Fill only, like the page's other controls.
                 color: picker.expanded ? Theme.selectedFill
-                    : boxHover.containsMouse ? Theme.hoverFill : Theme.controlFill
+                    : boxHover.containsMouse ? Theme.hoverFill : "transparent"
+                border.color: Theme.controlBorder
+                border.width: 1
 
                 Text {
                     anchors.left: parent.left

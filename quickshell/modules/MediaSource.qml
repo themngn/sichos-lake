@@ -122,9 +122,9 @@ QtObject {
     }
     readonly property bool hasTint: !!src._best
     readonly property color tint: src.hasTint
-        ? Qt.hsla(Math.max(0, src._best.hslHue), Math.min(src._best.hslSaturation, 0.55), 0.22, 1) : Theme.controlFill
+        ? Qt.hsla(Math.max(0, src._best.hslHue), Math.min(src._best.hslSaturation, 0.55), 0.22, 1) : Theme.cardFill
     readonly property color tintDeep: src.hasTint
-        ? Qt.hsla(Math.max(0, src._best.hslHue), Math.min(src._best.hslSaturation, 0.55) * 0.8, 0.12, 1) : Theme.controlFill
+        ? Qt.hsla(Math.max(0, src._best.hslHue), Math.min(src._best.hslSaturation, 0.55) * 0.8, 0.12, 1) : Theme.cardFill
 
     // Firefox only reports a video's time some of the time: on YouTube, seconds
     // into playing (or after a seek) Position drops to 0 and mpris:length goes

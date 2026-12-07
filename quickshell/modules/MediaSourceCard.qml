@@ -11,8 +11,10 @@ ClippingRectangle {
     required property var source
     readonly property int coverWidth: 124
     height: 72
-    radius: Theme.controlRadius
-    color: Theme.controlFill
+    radius: Theme.cardRadius
+    color: Theme.cardFill
+    border.color: Theme.controlBorder
+    border.width: 1
 
     Rectangle {
         anchors.fill: parent

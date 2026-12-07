@@ -99,7 +99,7 @@ MorphContent {
                         width: (Theme.togglePopupWidth - 6) / 2
                         height: Theme.controlHeight
                         radius: Theme.controlRadius
-                        color: modeButton.active ? Theme.selectedFill : modeArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                        color: modeButton.active ? Theme.selectedFill : modeArea.containsMouse ? Theme.hoverFill : "transparent"
                         border.color: modeButton.active ? Theme.accent : Theme.surfaceBorder
                         border.width: 1
 

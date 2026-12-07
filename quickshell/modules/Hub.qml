@@ -338,11 +338,11 @@ MorphContent {
 
                 MonthCalendar { id: monthCal; width: parent.width; open: hub.open }
 
-                AgendaSection { width: parent.width; day: monthCal.selectedKey; today: monthCal.today }
+                AgendaSection { width: parent.width; day: monthCal.selectedKey; today: monthCal.today; extra: weatherSection.reserveExtra }
 
                 Rectangle { width: parent.width; height: 1; color: Theme.separator }
 
-                WeatherSection { width: parent.width; weather: hub.weather }
+                WeatherSection { id: weatherSection; width: parent.width; weather: hub.weather }
             }
         }
 
@@ -472,9 +472,9 @@ MorphContent {
                      action: () => Sichlink.setDisplay(!Sichlink.displayOn) }]
 
         height: 104
-        radius: Theme.controlRadius
-        color: pcArea.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Theme.controlFill
-        border.color: pc.mirroring ? Theme.accent : Theme.surfaceBorder
+        radius: Theme.cardRadius
+        color: pcArea.containsMouse ? Theme.hoverFill : Theme.cardFill
+        border.color: pc.mirroring ? Theme.accent : Theme.controlBorder
         border.width: 1
 
         MouseArea {
@@ -608,7 +608,10 @@ MorphContent {
         width: sbText.implicitWidth + 16
         height: Theme.controlHeight - 2
         radius: Theme.controlRadius
-        color: sb.selected ? Theme.selectedFill : sbArea.containsMouse ? Theme.hoverFill : Qt.rgba(1, 1, 1, 0.08)
+        // Pro look: outlined while off, selectedFill while on.
+        color: sb.selected ? Theme.selectedFill : sbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: sb.selected ? 0 : 1
         Text {
             id: sbText
             anchors.centerIn: parent
@@ -694,8 +697,10 @@ MorphContent {
                     readonly property var modelData: ss.cells[cell.index] || ({})
                     width: cellRow.cellWidth
                     height: cellRow.height
-                    radius: Theme.controlRadius
-                    color: cellArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                    radius: Theme.cardRadius
+                    color: cellArea.containsMouse ? Theme.hoverFill : "transparent"
+                    border.color: Theme.controlBorder
+                    border.width: 1
                     Text {
                         id: cellLabel
                         x: 8
@@ -752,9 +757,11 @@ MorphContent {
                 visible: !!ss.u
                 width: cellRow.cellWidth
                 height: cellRow.height
-                radius: Theme.controlRadius
-                color: updArea.containsMouse ? Theme.hoverFill
-                    : ss.u && (ss.u.count > 0 || ss.u.rebootNeeded) ? Theme.selectedFill : Theme.controlFill
+                radius: Theme.cardRadius
+                readonly property bool pending: !!ss.u && (ss.u.count > 0 || ss.u.rebootNeeded)
+                color: updArea.containsMouse ? Theme.hoverFill : pending ? Theme.selectedFill : "transparent"
+                border.color: Theme.controlBorder
+                border.width: pending ? 0 : 1
                 Text {
                     id: updGlyph
                     x: 8
@@ -818,8 +825,10 @@ MorphContent {
         readonly property bool multi: stack.entries.length > 1
         spacing: 6
 
+        // Header only while unfolded (folded, the top card is the stack:
+        // its badge counts it, its close clears it -- the concept's look).
         Item {
-            visible: stack.multi
+            visible: stack.multi && stack.expanded
             width: parent.width
             height: 18
             Row {
@@ -867,17 +876,16 @@ MorphContent {
             }
         }
 
-        // Folded: the newest card, one sliver under it per hidden card (up
-        // to two). Card fills are translucent, so a sliver must not run
-        // under the card above it -- it would show through. Each one is
-        // clipped to the strip below that card; the rounded rectangle
-        // inside reaches up past the clip, so only its bottom edge and
-        // corners are drawn.
+        // Folded: the newest card with one thin sliver under it for the
+        // hidden ones. Card fills are translucent, so the sliver must not run
+        // under the card above it -- it would show through. It is clipped to
+        // the strip below that card; the rounded rectangle inside reaches up
+        // past the clip, so only its bottom edge and corners are drawn.
         Item {
             id: folded
             visible: !stack.expanded || !stack.multi
-            readonly property int sliverCount: stack.multi ? Math.min(2, stack.entries.length - 1) : 0
-            readonly property int sliverHeight: 8
+            readonly property int sliverCount: stack.multi ? 1 : 0
+            readonly property int sliverHeight: 6
             width: parent.width
             height: newestCard.height + folded.sliverCount * folded.sliverHeight
             Repeater {
@@ -891,14 +899,14 @@ MorphContent {
                     height: folded.sliverHeight
                     clip: true
                     Rectangle {
-                        y: -Theme.controlRadius
+                        y: -Theme.cardRadius
                         width: parent.width
-                        height: parent.height + Theme.controlRadius
-                        radius: Theme.controlRadius
-                        color: sliverMouse.containsMouse ? Theme.hoverFill
-                            : Qt.rgba(1, 1, 1, index === 0 ? 0.05 : 0.035)
-                        border.color: Theme.surfaceBorder
-                        border.width: Theme.surfaceBorderWidth
+                        height: parent.height + Theme.cardRadius
+                        radius: Theme.cardRadius
+                        opacity: sliverMouse.containsMouse ? 1 : 0.7
+                        color: sliverMouse.containsMouse ? Theme.hoverFill : Theme.cardFill
+                        border.color: Theme.controlBorder
+                        border.width: 1
                     }
                 }
             }
@@ -917,7 +925,10 @@ MorphContent {
                 id: newestCard
                 width: parent.width
                 entry: stack.entries.length > 0 ? stack.entries[0] : ({})
+                stackIds: stack.multi ? stack.entries.map(e => e.id) : []
+                stackTotal: stack.entries.reduce((n, e) => n + (e.count || 1), 0)
                 onActivated: stack.activated(newestCard.entry)
+                onBadgeClicked: stack.toggleExpanded()
             }
         }
 
@@ -1129,9 +1140,9 @@ MorphContent {
                         width: 34
                         height: 28
                         radius: Theme.controlRadius
-                        color: dayCell.modelData.isToday ? Theme.accent
+                        color: dayCell.modelData.isToday ? Theme.activeFill
                             : dayCell.selected ? Theme.selectedFill
-                            : dayArea.containsMouse ? Theme.controlFill : "transparent"
+                            : dayArea.containsMouse ? Theme.hoverFill : "transparent"
                     }
                     // Up to three dots, one per event, in the event's colour
                     // (on today's accent cell, plain text colour).
@@ -1147,7 +1158,7 @@ MorphContent {
                                 width: 4
                                 height: 4
                                 radius: 2
-                                color: dayCell.modelData.isToday ? Theme.text
+                                color: dayCell.modelData.isToday ? Theme.activeText
                                     : (modelData.color || Theme.accent)
                                 opacity: dayCell.modelData.inMonth ? 1 : 0.4
                             }
@@ -1159,7 +1170,7 @@ MorphContent {
                         font.family: Theme.uiFontFamily
                         font.pixelSize: Theme.fontSize - 1
                         font.bold: dayCell.modelData.isToday
-                        color: dayCell.modelData.isToday ? Theme.text
+                        color: dayCell.modelData.isToday ? Theme.activeText
                             : !dayCell.modelData.inMonth ? Qt.rgba(1, 1, 1, 0.22)
                             : dayCell.modelData.weekend ? Theme.textMuted : Theme.text
                     }
@@ -1190,7 +1201,10 @@ MorphContent {
         readonly property string todayKey: GoogleCalendar.dayKey(ag.today)
         readonly property int rowHeight: 40
         readonly property int headerHeight: 22
-        readonly property int rows: 3
+        // At least three rows; more when the weather below is closed and
+        // leaves its space to the agenda (WeatherSection.reserveExtra).
+        property real extra: 0
+        readonly property int rows: 3 + Math.floor(ag.extra / ag.rowHeight)
         // An empty selected day keeps its heading, with a "No events" row
         // (event: null), above the following days'.
         readonly property var items: {
@@ -1199,7 +1213,7 @@ MorphContent {
         }
         readonly property string timeFmt: TimeRegion.use24Hour ? "HH:mm" : "h:mm AP"
         readonly property int timeWidth: TimeRegion.use24Hour ? 44 : 64
-        height: ag.rows * ag.rowHeight + 2 * ag.headerHeight
+        height: 3 * ag.rowHeight + 2 * ag.headerHeight + ag.extra
         onDayChanged: list.positionViewAtBeginning()
 
         function _date(key) {
@@ -1213,6 +1227,24 @@ MorphContent {
             if (diff === 1) return "Tomorrow"
             if (diff === -1) return "Yesterday"
             return Qt.formatDate(d, diff > 1 && diff < 7 ? "dddd" : "ddd d MMM")
+        }
+        function daysFromToday(key) { return Math.round((ag._date(key) - ag._date(ag.todayKey)) / 86400000) }
+        // The day listed before `key` ("" for the first one).
+        function prevDay(key) {
+            const i = ag.items.findIndex(it => it.day === key)
+            return i > 0 ? ag.items[i - 1].day : ""
+        }
+        // Monday-based week start, as a day count (for "same week?").
+        function weekOf(key) {
+            const d = ag._date(key)
+            return Math.round((d - 86400000 * ((d.getDay() + 6) % 7)) / 86400000)
+        }
+        // Distance chip beside a heading: none for today/tomorrow (the
+        // name says it), then days, weeks past a fortnight.
+        function distance(key) {
+            const n = ag.daysFromToday(key)
+            if (n < 2) return ""
+            return n < 14 ? "in " + n + "d" : "in " + Math.round(n / 7) + "w"
         }
         // [first line, second line] of the time column.
         function timeLines(e, key) {
@@ -1239,7 +1271,9 @@ MorphContent {
                 width: parent.width
                 height: ag.rowHeight
                 radius: Theme.controlRadius
-                color: canConnect ? (connectArea.containsMouse ? Theme.hoverFill : Theme.controlFill) : "transparent"
+                color: canConnect && connectArea.containsMouse ? Theme.hoverFill : "transparent"
+                border.color: Theme.controlBorder
+                border.width: canConnect ? 1 : 0
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     x: connectRow.canConnect ? 12 : 0
@@ -1274,13 +1308,71 @@ MorphContent {
             boundsBehavior: Flickable.StopAtBounds
             model: ag.items
             section.property: "day"
-            section.delegate: SectionLabel {
+            // Day heading with visual distance cues instead of more words:
+            // a gap rule above it when days are skipped (dotted = later the
+            // same week, solid = a later week), and a small "in 8d" chip --
+            // tinted within the week, just outlined further out.
+            section.delegate: Item {
+                id: sec
                 required property string section
+                readonly property string prev: ag.prevDay(sec.section)
+                readonly property int skipped: sec.prev === "" ? 0 : ag.daysFromToday(sec.section) - ag.daysFromToday(sec.prev) - 1
+                readonly property bool newWeek: sec.prev !== "" && ag.weekOf(sec.prev) !== ag.weekOf(sec.section)
+                readonly property int gapHeight: sec.skipped > 0 ? 12 : 0
+                readonly property int n: ag.daysFromToday(sec.section)
                 width: ListView.view.width
-                height: ag.headerHeight
-                verticalAlignment: Text.AlignVCenter
-                bottomPadding: 0
-                text: ag.dayName(section)
+                height: ag.headerHeight + sec.gapHeight
+
+                // Gap rule: solid across a week boundary, dotted inside one.
+                Rectangle {
+                    visible: sec.skipped > 0 && sec.newWeek
+                    y: sec.gapHeight / 2
+                    width: parent.width
+                    height: 1
+                    color: Theme.separator
+                }
+                Row {
+                    visible: sec.skipped > 0 && !sec.newWeek
+                    y: sec.gapHeight / 2
+                    spacing: 4
+                    Repeater {
+                        model: Math.floor(sec.width / 6)
+                        Rectangle { width: 2; height: 1; color: Theme.controlBorder }
+                    }
+                }
+
+                Row {
+                    y: sec.gapHeight
+                    height: ag.headerHeight
+                    spacing: 8
+                    SectionLabel {
+                        anchors.verticalCenter: parent.verticalCenter
+                        bottomPadding: 0
+                        text: ag.dayName(sec.section)
+                        color: sec.n === 0 ? Theme.accent : Theme.textMuted
+                    }
+                    Rectangle {
+                        readonly property string label: ag.distance(sec.section)
+                        visible: label !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: chipText.implicitWidth + 12
+                        height: 16
+                        radius: 8
+                        color: sec.n < 7 ? Theme.selectedFill : "transparent"
+                        border.color: Theme.controlBorder
+                        border.width: sec.n < 7 ? 0 : 1
+                        Text {
+                            id: chipText
+                            anchors.centerIn: parent
+                            text: parent.label
+                            font.family: Theme.uiFontFamily
+                            font.pixelSize: Theme.fontSize - 4
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                            color: sec.n < 7 ? Theme.text : Theme.textDim
+                        }
+                    }
+                }
             }
             delegate: Rectangle {
                 id: evRow
@@ -1290,7 +1382,7 @@ MorphContent {
                 width: ListView.view.width
                 height: ag.rowHeight
                 radius: Theme.controlRadius
-                color: evArea.containsMouse && evRow.e ? Theme.controlFill : "transparent"
+                color: evArea.containsMouse && evRow.e ? Theme.hoverFill : "transparent"
 
                 Text {
                     visible: !evRow.e
@@ -1428,15 +1520,22 @@ MorphContent {
     }
 
     // Now / the next hours / the next days, from the bar's Weather pill.
+    // Pro look: one compact row (now, condition, high/low); a click on it
+    // opens the details -- feels/wind/humidity, the next eight hours, five
+    // days -- underneath. The Today column's height doesn't change either
+    // way: `reserveExtra` is what the closed state frees, handed to the
+    // agenda above so it lists more instead (the card keeps one size).
     component WeatherSection: Column {
         id: ws
         property var weather: null
+        property bool expanded: false
         // The weather glyphs are wide: the Mono Nerd Font squeezes them into
         // one cell (about half size, however big the font); the proportional
         // one draws them full width.
         readonly property string iconFont: "JetBrainsMono Nerd Font"
         readonly property bool ready: !!ws.weather && ws.weather.haveData
-        spacing: 14
+        readonly property real expandedHeight: header.height + detailsContent.implicitHeight + 14
+        readonly property real reserveExtra: ws.ready ? Math.max(0, ws.expandedHeight - header.height - details.height) : 0
 
         Text {
             visible: !ws.ready
@@ -1446,11 +1545,19 @@ MorphContent {
             color: Theme.textDim
         }
 
-        // Now
-        Row {
+        // Now -- the whole row toggles the details.
+        Item {
+            id: header
             visible: ws.ready
-            spacing: 12
+            width: parent.width
+            height: 52
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.tileRadius
+                color: headArea.containsMouse ? Theme.hoverFill : "transparent"
+            }
             Text {
+                id: nowIcon
                 // Centred in the first hourly column, over the first hour
                 // and "Today" (the forecast rows' grid, below).
                 width: ws.width / 8
@@ -1458,21 +1565,30 @@ MorphContent {
                 anchors.verticalCenter: parent.verticalCenter
                 text: ws.ready ? ws.weather.iconFor(ws.weather.code, ws.weather.isDay) : ""
                 font.family: ws.iconFont
-                font.pixelSize: Theme.fontSize + 25
+                font.pixelSize: Theme.fontSize + 17
                 color: Theme.textMuted
             }
             Text {
+                id: nowTemp
+                anchors.left: nowIcon.right
+                anchors.leftMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 text: ws.ready ? Math.round(ws.weather.tempC) + "°" : ""
                 font.family: Theme.uiFontFamily
-                font.pixelSize: Theme.fontSize + 21
+                font.pixelSize: Theme.fontSize + 13
                 font.weight: Font.Light
                 color: Theme.text
             }
             Column {
+                anchors.left: nowTemp.right
+                anchors.leftMargin: 12
+                anchors.right: chevron.left
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text {
+                    width: parent.width
+                    elide: Text.ElideRight
                     text: ws.ready ? [ws.weather.textFor(ws.weather.code), ws.weather.city].filter(x => !!x).join(" · ") : ""
                     font.family: Theme.uiFontFamily
                     font.pixelSize: Theme.fontSize - 1
@@ -1481,21 +1597,55 @@ MorphContent {
                 }
                 Text {
                     readonly property var t: ws.ready ? ws.weather.today : null
+                    text: t ? "H " + Math.round(t.tempMax) + "°  L " + Math.round(t.tempMin) + "°" : ""
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize - 2
+                    color: Theme.textMuted
+                }
+            }
+            Text {
+                id: chevron
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: ws.expanded ? "\u{f0143}" : "\u{f0140}" // nf-md-chevron_up / _down
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize + 3
+                color: headArea.containsMouse ? Theme.text : Theme.textMuted
+            }
+            MouseArea {
+                id: headArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: ws.expanded = !ws.expanded
+            }
+        }
+
+        // Details: always laid out (so expandedHeight is known while
+        // closed), shown by opening the clip.
+        Item {
+            id: details
+            visible: ws.ready
+            width: parent.width
+            height: ws.expanded ? detailsContent.implicitHeight + 14 : 0
+            clip: true
+            Behavior on height { NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic } }
+
+            Column {
+                id: detailsContent
+                y: 14
+                width: parent.width
+                spacing: 14
+                opacity: ws.expanded ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.morphDuration } }
+
+                Text {
+                    x: 4
                     text: {
                         if (!ws.ready) return ""
                         const parts = []
                         if (ws.weather.feelsLikeC !== null) parts.push("Feels " + Math.round(ws.weather.feelsLikeC) + "°")
-                        if (t) parts.push("H " + Math.round(t.tempMax) + "° L " + Math.round(t.tempMin) + "°")
-                        return parts.join(" · ")
-                    }
-                    font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 2
-                    color: Theme.textDim
-                }
-                Text {
-                    text: {
-                        if (!ws.ready) return ""
-                        const parts = []
                         if (ws.weather.windKph !== null) parts.push("Wind " + Math.round(ws.weather.windKph) + " km/h")
                         if (ws.weather.humidity !== null) parts.push("Humidity " + Math.round(ws.weather.humidity) + "%")
                         return parts.join(" · ")
@@ -1504,159 +1654,159 @@ MorphContent {
                     font.pixelSize: Theme.fontSize - 2
                     color: Theme.textDim
                 }
-            }
-        }
 
-        // The next eight hours
-        Row {
-            visible: ws.ready && ws.weather.hourly.length > 0
-            width: parent.width
-            Repeater {
-                model: ws.ready ? ws.weather.hourly.slice(0, 8) : []
-                delegate: Column {
-                    id: hourCell
-                    required property var modelData
-                    width: ws.width / 8
-                    spacing: 4
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: (hourCell.modelData.hour || "").slice(0, 2)
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 3
-                        color: Theme.textDim
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: ws.weather.iconFor(hourCell.modelData.code, hourCell.modelData.isDay)
-                        font.family: ws.iconFont
-                        font.pixelSize: Theme.fontSize + 10
-                        color: Theme.textMuted
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Math.round(hourCell.modelData.tempC) + "°"
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                        font.bold: true
-                        color: Theme.text
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        // Rain chance only once it's worth noticing.
-                        text: hourCell.modelData.precipProb >= 20 ? hourCell.modelData.precipProb + "%" : " "
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 4
-                        color: Theme.accentHover
+                // The next eight hours
+                Row {
+                    visible: ws.ready && ws.weather.hourly.length > 0
+                    width: parent.width
+                    Repeater {
+                        model: ws.ready ? ws.weather.hourly.slice(0, 8) : []
+                        delegate: Column {
+                            id: hourCell
+                            required property var modelData
+                            width: ws.width / 8
+                            spacing: 4
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: (hourCell.modelData.hour || "").slice(0, 2)
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 3
+                                color: Theme.textDim
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: ws.weather.iconFor(hourCell.modelData.code, hourCell.modelData.isDay)
+                                font.family: ws.iconFont
+                                font.pixelSize: Theme.fontSize + 10
+                                color: Theme.textMuted
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: Math.round(hourCell.modelData.tempC) + "°"
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                                font.bold: true
+                                color: Theme.text
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                // Rain chance only once it's worth noticing.
+                                text: hourCell.modelData.precipProb >= 20 ? hourCell.modelData.precipProb + "%" : " "
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 4
+                                color: Theme.accentHover
+                            }
+                        }
                     }
                 }
-            }
-        }
 
-        // The next five days, range bars on one shared scale (like the
-        // Weather popup's week), a dot for now on today's.
-        Column {
-            id: days
-            visible: ws.ready && ws.weather.daily.length > 0
-            width: parent.width
-            spacing: 2
-            readonly property var shown: ws.ready ? ws.weather.daily.slice(0, 5) : []
-            // The scale spans just these days (and now, for today's dot) --
-            // Weather's weekMin/weekMax cover all seven, so with the week's
-            // extremes on a day not listed here no bar reached either end.
-            readonly property var _now: ws.ready && ws.weather.tempC !== null ? [ws.weather.tempC] : []
-            readonly property real lo: days.shown.length ? Math.min(...days.shown.map(d => d.tempMin), ...days._now) : 0
-            readonly property real hi: days.shown.length ? Math.max(...days.shown.map(d => d.tempMax), ...days._now) : 1
-            Repeater {
-                model: days.shown
-                delegate: Item {
-                    id: dayRow
-                    required property var modelData
-                    required property int index
-                    readonly property real lo: days.lo
-                    readonly property real span: Math.max(1, days.hi - days.lo)
-                    width: ws.width
-                    height: 30
-                    Text {
-                        id: dayName
-                        // The name and icon sit in the first two hourly
-                        // columns, centred like the hours and icons above
-                        // (and the high in the last one): flush with the
-                        // column's edge they were off that grid.
-                        width: ws.width / 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        text: {
-                            if (dayRow.index === 0) return "Today"
-                            const p = (dayRow.modelData.date || "").split("-")
-                            return Qt.formatDate(new Date(+p[0], +p[1] - 1, +p[2]), "ddd")
-                        }
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                        color: Theme.text
-                    }
-                    Text {
-                        id: dayIcon
-                        anchors.left: dayName.right
-                        width: ws.width / 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        text: ws.weather.iconFor(dayRow.modelData.code, true)
-                        font.family: ws.iconFont
-                        font.pixelSize: Theme.fontSize + 7
-                        color: Theme.textMuted
-                    }
-                    Text {
-                        id: dayLo
-                        anchors.left: dayIcon.right
-                        width: 34
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignRight
-                        text: Math.round(dayRow.modelData.tempMin) + "°"
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                        color: Theme.textDim
-                    }
-                    Text {
-                        id: dayHi
-                        // One hourly column wide and centred like the hourly
-                        // temps above it: right-aligned at the column's edge
-                        // it stuck out past them and the calendar.
-                        anchors.right: parent.right
-                        width: ws.width / 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        text: Math.round(dayRow.modelData.tempMax) + "°"
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                        color: Theme.text
-                    }
-                    Rectangle {
-                        id: rangeTrack
-                        anchors.left: dayLo.right
-                        anchors.leftMargin: 10
-                        anchors.right: dayHi.left
-                        anchors.rightMargin: 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 5
-                        radius: height / 2
-                        color: Theme.track
-                        Rectangle {
-                            x: rangeTrack.width * (dayRow.modelData.tempMin - dayRow.lo) / dayRow.span
-                            width: Math.max(height, rangeTrack.width * (dayRow.modelData.tempMax - dayRow.modelData.tempMin) / dayRow.span)
-                            height: parent.height
-                            radius: height / 2
-                            color: Theme.accentHover
-                        }
-                        Rectangle {
-                            visible: dayRow.index === 0 && ws.weather.tempC !== null
-                            width: 9
-                            height: 9
-                            radius: 4.5
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: rangeTrack.width * Math.max(0, Math.min(1, (ws.weather.tempC - dayRow.lo) / dayRow.span)) - width / 2
-                            color: Theme.text
-                            border.color: Theme.surface
-                            border.width: 2
+                // The next five days, range bars on one shared scale (like the
+                // Weather popup's week), a dot for now on today's.
+                Column {
+                    id: days
+                    visible: ws.ready && ws.weather.daily.length > 0
+                    width: parent.width
+                    spacing: 2
+                    readonly property var shown: ws.ready ? ws.weather.daily.slice(0, 5) : []
+                    // The scale spans just these days (and now, for today's dot) --
+                    // Weather's weekMin/weekMax cover all seven, so with the week's
+                    // extremes on a day not listed here no bar reached either end.
+                    readonly property var _now: ws.ready && ws.weather.tempC !== null ? [ws.weather.tempC] : []
+                    readonly property real lo: days.shown.length ? Math.min(...days.shown.map(d => d.tempMin), ...days._now) : 0
+                    readonly property real hi: days.shown.length ? Math.max(...days.shown.map(d => d.tempMax), ...days._now) : 1
+                    Repeater {
+                        model: days.shown
+                        delegate: Item {
+                            id: dayRow
+                            required property var modelData
+                            required property int index
+                            readonly property real lo: days.lo
+                            readonly property real span: Math.max(1, days.hi - days.lo)
+                            width: ws.width
+                            height: 30
+                            Text {
+                                id: dayName
+                                // The name and icon sit in the first two hourly
+                                // columns, centred like the hours and icons above
+                                // (and the high in the last one): flush with the
+                                // column's edge they were off that grid.
+                                width: ws.width / 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: {
+                                    if (dayRow.index === 0) return "Today"
+                                    const p = (dayRow.modelData.date || "").split("-")
+                                    return Qt.formatDate(new Date(+p[0], +p[1] - 1, +p[2]), "ddd")
+                                }
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                                color: Theme.text
+                            }
+                            Text {
+                                id: dayIcon
+                                anchors.left: dayName.right
+                                width: ws.width / 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: ws.weather.iconFor(dayRow.modelData.code, true)
+                                font.family: ws.iconFont
+                                font.pixelSize: Theme.fontSize + 7
+                                color: Theme.textMuted
+                            }
+                            Text {
+                                id: dayLo
+                                anchors.left: dayIcon.right
+                                width: 34
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignRight
+                                text: Math.round(dayRow.modelData.tempMin) + "°"
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                                color: Theme.textDim
+                            }
+                            Text {
+                                id: dayHi
+                                // One hourly column wide and centred like the hourly
+                                // temps above it: right-aligned at the column's edge
+                                // it stuck out past them and the calendar.
+                                anchors.right: parent.right
+                                width: ws.width / 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: Math.round(dayRow.modelData.tempMax) + "°"
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                                color: Theme.text
+                            }
+                            Rectangle {
+                                id: rangeTrack
+                                anchors.left: dayLo.right
+                                anchors.leftMargin: 10
+                                anchors.right: dayHi.left
+                                anchors.rightMargin: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: 5
+                                radius: height / 2
+                                color: Theme.track
+                                Rectangle {
+                                    x: rangeTrack.width * (dayRow.modelData.tempMin - dayRow.lo) / dayRow.span
+                                    width: Math.max(height, rangeTrack.width * (dayRow.modelData.tempMax - dayRow.modelData.tempMin) / dayRow.span)
+                                    height: parent.height
+                                    radius: height / 2
+                                    color: Theme.accentHover
+                                }
+                                Rectangle {
+                                    visible: dayRow.index === 0 && ws.weather.tempC !== null
+                                    width: 9
+                                    height: 9
+                                    radius: 4.5
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: rangeTrack.width * Math.max(0, Math.min(1, (ws.weather.tempC - dayRow.lo) / dayRow.span)) - width / 2
+                                    color: Theme.text
+                                    border.color: Theme.surface
+                                    border.width: 2
+                                }
+                            }
                         }
                     }
                 }

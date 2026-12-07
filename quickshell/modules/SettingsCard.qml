@@ -28,7 +28,7 @@ Rectangle {
     width: parent ? parent.width : 0
     implicitHeight: col.implicitHeight + 24
     height: implicitHeight
-    radius: Theme.controlRadius
+    radius: Theme.tileRadius
     color: Theme.settingsFill
     opacity: card.available ? 1 : 0.45
 
@@ -39,16 +39,16 @@ Rectangle {
             : Math.max(10, col.y + head.height / 2 - height / 2)
         width: 32
         height: 32
-        radius: 16
+        radius: Theme.controlRadius
         color: card.active ? Theme.accent
-            : badgeArea.containsMouse ? Theme.hoverFill : Qt.rgba(1, 1, 1, 0.08)
+            : badgeArea.containsMouse ? Theme.hoverFill : "transparent"
         HeaderIcon {
             anchors.centerIn: parent
             visible: card.glyph !== ""
             glyph: card.glyph
             inkHeight: 15
             inkWidth: 24 * 0.8
-            color: card.active ? Theme.text : badgeArea.containsMouse ? Theme.text : Theme.textMuted
+            color: card.active ? Theme.textOnLight : badgeArea.containsMouse ? Theme.text : Theme.textMuted
         }
         MouseArea {
             id: badgeArea

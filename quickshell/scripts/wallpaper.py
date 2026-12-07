@@ -76,11 +76,11 @@ SCRIM_C = 0.08       # ... and its chroma cap, so a vivid sky doesn't turn neon 
 # Theme.qml's palette (keep in step with its literals) plus the two
 # hyprlock-only shades (its input field's fill and the now-playing line).
 BASE = {
-    "text": "#f0f9e3", "textMuted": "#cbd2c1", "textDim": "#8f9796",
-    "cardBackground": "#141c1e", "accent": "#698b85", "accentHover": "#77a29b",
+    "text": "#eef1ef", "textMuted": "#b6bdba", "textDim": "#949c99",
+    "cardBackground": "#141c1e", "accent": "#8fc4b7", "accentHover": "#a8d6cb",
     "submap": "#e1ffdf", "success": "#b2cfb8", "critical": "#a9b495", "urgent": "#a5ac97",
     "perfPerformance": "#a9b495", "perfBalanced": "#698b85", "perfPowerSaver": "#b2cfb8",
-    "surface": "#222726", "surfaceRaised": "#2d3332",
+    "surface": "#1b1f1e", "surfaceRaised": "#252a29",
     "lockField": "#0e1415", "lockDim": "#b4bbaa",
 }
 # What extract() finds in SoothingGreen.jpg (the default): BASE's accent
@@ -193,7 +193,10 @@ def palette_for(path, thumb):
     the thumbnail; cached beside it."""
     if is_default(path):
         return dict(BASE)
-    cache = thumb + ".colors.json"
+    # Keyed by BASE too: a palette change (Theme.qml + BASE) must re-derive
+    # every wallpaper's colours, not keep serving ones cached from the old BASE.
+    base_key = hashlib.sha1(json.dumps(BASE, sort_keys=True).encode()).hexdigest()[:8]
+    cache = f"{thumb}.{base_key}.colors.json"
     try:
         with open(cache) as f:
             return json.load(f)

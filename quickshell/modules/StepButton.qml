@@ -1,6 +1,6 @@
 import QtQuick
 
-// Round − / + button beside a page row's value (Stay Awake timers, Night
+// − / + button beside a page row's value (Stay Awake timers, Night
 // Light schedule times).
 Rectangle {
     id: sb
@@ -9,9 +9,12 @@ Rectangle {
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     width: Theme.controlHeight + 2
     height: Theme.controlHeight + 2
-    radius: width / 2
+    radius: Theme.controlRadius
     opacity: sb.enabled ? 1 : 0.35
-    color: sbArea.containsMouse && sb.enabled ? Theme.hoverFill : Qt.rgba(1, 1, 1, 0.08)
+    // Outlined, like every off control in the Pro look.
+    color: sbArea.containsMouse && sb.enabled ? Theme.hoverFill : "transparent"
+    border.color: Theme.controlBorder
+    border.width: 1
     Text {
         anchors.centerIn: parent
         text: sb.glyph

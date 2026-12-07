@@ -129,7 +129,9 @@ PanelWindow {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 22; height: 22; radius: 11
-                color: closeArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                color: closeArea.containsMouse ? Theme.hoverFill : "transparent"
+                border.color: Theme.controlBorder
+                border.width: 1
                 Text {
                     anchors.centerIn: parent
                     text: "\u{f0156}" // nf-md-close
@@ -227,7 +229,9 @@ PanelWindow {
                     Rectangle {
                         required property var modelData
                         width: 34; height: 34; radius: 17
-                        color: btnMouse.containsMouse ? Theme.hoverFill : Theme.controlFill
+                        color: btnMouse.containsMouse ? Theme.hoverFill : "transparent"
+                        border.color: Theme.controlBorder
+                        border.width: 1
                         Text {
                             anchors.centerIn: parent
                             text: modelData.glyph

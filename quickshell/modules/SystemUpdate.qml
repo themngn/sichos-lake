@@ -243,8 +243,10 @@ Pill {
                     visible: root.packages.length > 0
                     width: parent.width
                     height: pkgList.height + 12
-                    radius: Theme.controlRadius
-                    color: Theme.controlFill
+                    radius: Theme.cardRadius
+                    color: Theme.cardFill
+                    border.color: Theme.controlBorder
+                    border.width: 1
                 ListView {
                     id: pkgList
                     x: 10
@@ -327,8 +329,10 @@ Pill {
                     // Accent only with something to install.
                     readonly property bool primary: !root.updating && !!root.count
                     color: root.updating ? Theme.controlFill
-                        : !primary ? (updateArea.containsMouse ? Theme.hoverFill : Theme.controlFill)
+                        : !primary ? (updateArea.containsMouse ? Theme.hoverFill : "transparent")
                         : updateArea.containsMouse ? Theme.accentHover : Theme.accent
+                    border.color: Theme.controlBorder
+                    border.width: primary ? 0 : 1
 
                     Text {
                         anchors.centerIn: parent

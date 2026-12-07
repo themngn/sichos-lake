@@ -21,7 +21,9 @@ Rectangle {
         radius: width / 2
         y: 2
         x: root.checked ? parent.width - width - 2 : 2
-        color: Theme.text
+        // Dark knob on the light accent track while on (Pro look).
+        color: root.checked ? Theme.textOnLight : Theme.text
+        Behavior on color { ColorAnimation { duration: 120 } }
         Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     }
     MouseArea {

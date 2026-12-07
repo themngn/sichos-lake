@@ -345,8 +345,10 @@ Pill {
                 Rectangle {
                     width: parent.width
                     height: statsRow.implicitHeight + 16
-                    radius: Theme.controlRadius
-                    color: Theme.controlFill
+                    radius: Theme.cardRadius
+                    color: Theme.cardFill
+                    border.color: Theme.controlBorder
+                    border.width: 1
                     visible: root.feelsLikeC !== null
 
                     Row {

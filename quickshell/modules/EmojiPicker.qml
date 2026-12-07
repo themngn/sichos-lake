@@ -716,8 +716,10 @@ PickerWindow {
                         width: picker.cellSize * 1.6
                         height: picker.cellSize * 1.6
                         anchors.verticalCenter: parent.verticalCenter
-                        radius: Theme.controlRadius
-                        color: Theme.controlFill
+                        radius: Theme.cardRadius
+                        color: Theme.cardFill
+                        border.color: Theme.controlBorder
+                        border.width: 1
 
                         Text {
                             anchors.centerIn: parent

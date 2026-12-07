@@ -146,7 +146,7 @@ PanelWindow {
                 width: parent.width
                 height: 40
                 radius: Theme.controlRadius
-                color: Theme.controlFill
+                color: "transparent"
                 border.color: Theme.accent
                 border.width: 1
 

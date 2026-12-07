@@ -508,7 +508,7 @@ Scope {
                                     height: countNumber.implicitHeight + 2
                                     width: Math.max(height, countNumber.implicitWidth + 10)
                                     radius: height / 2
-                                    color: Theme.accent
+                                    color: Qt.rgba(1, 1, 1, 0.08)  // neutral: a count, not an "on" state
 
                                     Text {
                                         id: countNumber
@@ -517,7 +517,7 @@ Scope {
                                         font.family: Theme.uiFontFamily
                                         font.pixelSize: Theme.fontSize - 3
                                         font.bold: true
-                                        color: Theme.textOnLight
+                                        color: Theme.textMuted
                                     }
                                 }
 
@@ -612,7 +612,7 @@ Scope {
                                         required property var modelData
                                         width: actionText.implicitWidth + 16
                                         height: Theme.controlHeight
-                                        color: actionArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+                                        color: actionArea.containsMouse ? Theme.hoverFill : "transparent"
                                         border.color: Theme.surfaceBorder
                                         border.width: 1
                                         radius: Theme.controlRadius

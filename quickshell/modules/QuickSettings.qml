@@ -1193,14 +1193,46 @@ Pill {
                     // Power profile as three icon segments (Saver / Balanced /
                     // Performance), the current one lit -- picked from the
                     // placement studies (hub-studies/power-profile.html, 6).
+                    // The lit pill slides between them (a slight overshoot,
+                    // and the picked glyph pops), and moves on the click
+                    // itself -- power-profiles-daemon takes a moment to
+                    // report the change, which made the old swap feel late.
                     Rectangle {
+                        id: profileTrack
                         visible: !panel.editing
+                        readonly property var profiles: [UP.PowerProfile.PowerSaver, UP.PowerProfile.Balanced, UP.PowerProfile.Performance]
+                        readonly property int currentIndex: profileTrack.profiles.indexOf(UP.PowerProfiles.profile)
+                        // The clicked segment until the daemon confirms it.
+                        property int pickedIndex: -1
+                        readonly property int shownIndex: profileTrack.pickedIndex >= 0 ? profileTrack.pickedIndex : profileTrack.currentIndex
+                        onCurrentIndexChanged: profileTrack.pickedIndex = -1
+                        // A refused change (no daemon, polkit) falls back.
+                        Timer {
+                            running: profileTrack.pickedIndex >= 0
+                            interval: 3000
+                            onTriggered: profileTrack.pickedIndex = -1
+                        }
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         width: profileRow.implicitWidth + 4
                         height: 28
                         radius: 14
-                        color: Theme.controlFill
+                        color: "transparent"
+                        border.color: Theme.controlBorder
+                        border.width: 1
+                        Rectangle {
+                            id: profilePill
+                            visible: profileTrack.shownIndex >= 0
+                            x: profileRow.x + Math.max(0, profileTrack.shownIndex) * 32
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 30
+                            height: 24
+                            radius: 12
+                            color: Theme.activeFill
+                            Behavior on x {
+                                NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                            }
+                        }
                         Row {
                             id: profileRow
                             anchors.centerIn: parent
@@ -1214,21 +1246,34 @@ Pill {
                                 delegate: Rectangle {
                                     id: profileSeg
                                     required property var modelData
-                                    readonly property bool current: UP.PowerProfiles.profile === profileSeg.modelData.profile
+                                    required property int index
+                                    readonly property bool current: profileTrack.shownIndex === profileSeg.index
+                                    onCurrentChanged: if (profileSeg.current) glyphPop.restart()
                                     readonly property string tipText: profileSeg.modelData.name + (profileSeg.current ? " · current" : "")
                                     width: 30
                                     height: 24
                                     radius: 12
-                                    // Selected = the lighter accent with a dark glyph:
-                                    // accent + light glyph read too faint, a white
-                                    // disc too bright.
-                                    color: profileSeg.current ? Theme.accentHover : profileArea.containsMouse ? Theme.hoverFill : "transparent"
+                                    // Selected = the sliding activeFill pill under it
+                                    // with a dark glyph, like every other "on".
+                                    color: !profileSeg.current && profileArea.containsMouse ? Theme.hoverFill : "transparent"
                                     Text {
+                                        id: profileGlyph
                                         anchors.centerIn: parent
                                         text: profileSeg.modelData.glyph
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Theme.fontSize + 3
-                                        color: profileSeg.current ? Theme.textOnLight : Theme.textMuted
+                                        color: profileSeg.current ? Theme.activeText : Theme.textMuted
+                                        Behavior on color { ColorAnimation { duration: 200 } }
+                                        NumberAnimation {
+                                            id: glyphPop
+                                            target: profileGlyph
+                                            property: "scale"
+                                            from: 0.7
+                                            to: 1
+                                            duration: 360
+                                            easing.type: Easing.OutBack
+                                            easing.overshoot: 2
+                                        }
                                     }
                                     MouseArea {
                                         id: profileArea
@@ -1236,7 +1281,11 @@ Pill {
                                         hoverEnabled: true
                                         onContainsMouseChanged: cardTip.hover(profileSeg, containsMouse)
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: UP.PowerProfiles.profile = profileSeg.modelData.profile
+                                        onClicked: {
+                                            if (profileSeg.index === profileTrack.currentIndex) return
+                                            profileTrack.pickedIndex = profileSeg.index
+                                            UP.PowerProfiles.profile = profileSeg.modelData.profile
+                                        }
                                     }
                                 }
                             }
@@ -1461,7 +1510,7 @@ Pill {
                             Rectangle {
                                 id: face
                                 anchors.fill: parent
-                                radius: Theme.controlRadius
+                                radius: Theme.tileRadius
                                 // Grows while dragged in edit mode, dips on
                                 // a press otherwise; faded while it's over
                                 // "Add tiles" (dropping removes it).
@@ -1469,13 +1518,14 @@ Pill {
                                 opacity: tile.held && tileGrid.dragOut ? 0.5 : 1
                                 Behavior on opacity { NumberAnimation { duration: 120 } }
                                 Behavior on scale { NumberAnimation { duration: 120 } }
-                                color: tile.info.active ? Theme.selectedFill
-                                    : (tapArea.containsMouse && !panel.editing) || tile.dragging ? Theme.hoverFill : Theme.controlFill
-                                // Fill only, like the launcher's rows; the
-                                // accent ring is kept for edit mode and a
-                                // switch that's still working.
-                                border.color: Theme.accent
-                                border.width: tile.info.busy || panel.editing ? 1 : 0
+                                // Pro look: on = activeFill with dark text; off =
+                                // just a hairline (controlBorder), filled only
+                                // on hover. The accent ring is kept for edit
+                                // mode and a switch that's still working.
+                                color: tile.info.active ? (tapArea.containsMouse && !panel.editing ? Theme.activeFillHover : Theme.activeFill)
+                                    : (tapArea.containsMouse && !panel.editing) || tile.dragging ? Theme.hoverFill : "transparent"
+                                border.color: tile.info.busy || panel.editing ? Theme.accent : Theme.controlBorder
+                                border.width: tile.info.active && !tile.info.busy && !panel.editing ? 0 : 1
 
                                 MouseArea {
                                     id: tapArea
@@ -1526,15 +1576,17 @@ Pill {
                                     // (the ink-width cap) so wide glyphs like
                                     // HDR don't run into the label, and labels
                                     // line up across tiles.
-                                    // Round badge behind the icon: accent while on.
+                                    // Badge behind the icon (controlRadius corners, like the chips), only while on
+                                    // (a dark tint on activeFill); off tiles show the
+                                    // plain icon, fewer shapes on the card.
                                     Rectangle {
-                                        visible: !tile.small
+                                        visible: !tile.small && !!tile.info.active
                                         x: 10
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 32
                                         height: 32
-                                        radius: 16
-                                        color: tile.info.active ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+                                        radius: Theme.controlRadius
+                                        color: Qt.rgba(0, 0, 0, 0.14)
                                     }
                                     HeaderIcon {
                                         x: tile.small ? (parent.width - width) / 2 : 10 + (32 - width) / 2
@@ -1548,7 +1600,7 @@ Pill {
                                         // flatter still, or they'd shrink to
                                         // a sliver.
                                         inkWidth: (tile.info.glyph === "\u{f02f5}" ? 28 : 24) * (tile.small ? 1 : 0.8)
-                                        color: tile.info.active ? Theme.text : Theme.textMuted
+                                        color: tile.info.active ? Theme.activeText : Theme.textMuted
                                         opacity: tile.info.busy ? 0.5 : 1
                                         SequentialAnimation on opacity {
                                             running: !!tile.info.busy
@@ -1569,7 +1621,7 @@ Pill {
                                         // 1x2: the lines below carry the specifics.
                                         text: tile.tall ? tile.info.label : (tile.info.short || tile.info.label)
                                         elide: Text.ElideRight
-                                        color: tile.info.active ? Theme.text : Theme.textMuted
+                                        color: tile.info.active ? Theme.activeText : Theme.textMuted
                                         font.family: Theme.uiFontFamily
                                         font.pixelSize: Theme.fontSize - 2
                                     }
@@ -1595,7 +1647,7 @@ Pill {
                                                 width: Math.min(implicitWidth, parent.width - (titleTailText.visible ? titleTailText.implicitWidth + parent.spacing : 0))
                                                 text: tile.info.title
                                                 elide: Text.ElideRight
-                                                color: Theme.text
+                                                color: tile.info.active ? Theme.activeText : Theme.text
                                                 font.family: Theme.uiFontFamily
                                                 font.pixelSize: Theme.fontSize
                                                 font.bold: true
@@ -1607,7 +1659,7 @@ Pill {
                                                 // smaller text sat low beside the title.
                                                 anchors.verticalCenter: titleText.verticalCenter
                                                 text: tile.info.titleTail || ""
-                                                color: Theme.textMuted
+                                                color: tile.info.active ? Theme.activeTextMuted : Theme.textMuted
                                                 font.family: Theme.uiFontFamily
                                                 font.pixelSize: Theme.fontSize - 2
                                             }
@@ -1622,7 +1674,7 @@ Pill {
                                                 width: Math.min(implicitWidth, parent.width - (subTailText.visible ? subTailText.implicitWidth + parent.spacing : 0))
                                                 text: tile.subText
                                                 elide: Text.ElideRight
-                                                color: Theme.textMuted
+                                                color: tile.info.active ? Theme.activeTextMuted : Theme.textMuted
                                                 font.family: Theme.uiFontFamily
                                                 font.pixelSize: Theme.fontSize - 2
                                             }
@@ -1630,7 +1682,7 @@ Pill {
                                                 id: subTailText
                                                 visible: text !== ""
                                                 text: tile.info.subTail || ""
-                                                color: Theme.textMuted
+                                                color: tile.info.active ? Theme.activeTextMuted : Theme.textMuted
                                                 font.family: Theme.uiFontFamily
                                                 font.pixelSize: Theme.fontSize - 2
                                             }
@@ -1652,7 +1704,7 @@ Pill {
                                         horizontalAlignment: Text.AlignRight
                                         elide: Text.ElideRight
                                         text: tile.info.tag
-                                        color: Theme.textMuted
+                                        color: tile.info.active ? Theme.activeTextMuted : Theme.textMuted
                                         font.family: Theme.uiFontFamily
                                         font.pixelSize: Theme.fontSize - 2
                                     }
@@ -1672,7 +1724,7 @@ Pill {
                                             visible: !panel.editing
                                             anchors.centerIn: parent
                                             text: "" // nf-fa-chevron_right
-                                            color: moreArea.containsMouse ? Theme.text : Theme.textMuted
+                                            color: tile.info.active ? Theme.activeText : moreArea.containsMouse ? Theme.text : Theme.textMuted
                                             font.family: Theme.fontFamily
                                             font.pixelSize: Theme.fontSize - 3
                                         }
@@ -1702,7 +1754,7 @@ Pill {
                                     maximumLineCount: 3
                                     elide: Text.ElideRight
                                     text: tile.info.lines.join("\n")
-                                    color: Theme.textMuted
+                                    color: tile.info.active ? Theme.activeTextMuted : Theme.textMuted
                                     font.family: Theme.uiFontFamily
                                     font.pixelSize: Theme.fontSize - 3
                                 }
@@ -1757,7 +1809,7 @@ Pill {
                                             width: parent.width
                                             elide: Text.ElideRight
                                             text: tile.detail
-                                            color: Theme.textMuted
+                                            color: tile.info.active ? Theme.activeTextMuted : Theme.textMuted
                                             font.family: Theme.uiFontFamily
                                             font.pixelSize: Theme.fontSize - 2
                                         }
@@ -2467,8 +2519,8 @@ Pill {
     }
 
         // Icon + track + percentage; the track takes clicks, drags and wheel.
-    // Icon-only switch in the footer: the lighter accent with a dark glyph
-    // while on (accent + light glyph was too faint, a white disc too bright).
+    // Icon-only switch in the footer: activeFill with a dark glyph while on, a
+    // hairline circle while off (Pro look).
     component FooterToggle: Rectangle {
         id: ft
         property var info: ({})
@@ -2482,15 +2534,17 @@ Pill {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: 28
         height: 28
-        radius: 14
-        color: ft.info.active ? (ftArea.containsMouse ? Qt.lighter(Theme.accentHover, 1.12) : Theme.accentHover)
-            : ftArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        radius: Theme.controlRadius
+        color: ft.info.active ? (ftArea.containsMouse ? Theme.activeFillHover : Theme.activeFill)
+            : ftArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: ft.info.active ? 0 : 1
         Text {
             anchors.centerIn: parent
             text: ft.info.glyph || ""
             font.family: Theme.fontFamily
             font.pixelSize: ft.info.wideGlyph ? Theme.fontSize + 8 : Theme.fontSize + 3
-            color: ft.info.active ? Theme.textOnLight : Theme.textMuted
+            color: ft.info.active ? Theme.activeText : Theme.textMuted
         }
         MouseArea {
             id: ftArea
@@ -2522,11 +2576,14 @@ Pill {
         property bool clickable: false
         signal clicked()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        // Same height as the footer's circle switches and buttons.
+        // Same height as the footer's switches and buttons.
         height: 28
         width: chipRow.implicitWidth + 20
         radius: height / 2
-        color: chip.clickable && chipArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        // Pro look: outlined like the footer's switches.
+        color: chip.clickable && chipArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         MouseArea {
             id: chipArea
             anchors.fill: parent
@@ -2685,7 +2742,7 @@ Pill {
         property string label: ""
         property string glyph: ""
         property bool primary: false
-        // Glyph-only as a 28px circle (the footer's edit / lock / power, to
+        // Glyph-only as a 28px rounded square (the footer's edit / lock / power, to
         // match its icon switches).
         property bool round: false
         // A CardTooltip and its text (glyph-only buttons).
@@ -2695,14 +2752,17 @@ Pill {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: hb.round ? 28 : hb.label !== "" ? hbText.implicitWidth + 18 : Theme.controlHeight
         height: hb.round ? 28 : Theme.controlHeight - 2
-        radius: hb.round ? 14 : Theme.controlRadius
-        color: hb.primary ? (hbArea.containsMouse ? Theme.accentHover : Theme.accent)
-            : hbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        radius: Theme.controlRadius
+        // Primary = the "on" accent with dark text; the rest outlined (Pro look).
+        color: hb.primary ? (hbArea.containsMouse ? Theme.activeFillHover : Theme.activeFill)
+            : hbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: hb.primary ? 0 : 1
         Text {
             id: hbText
             anchors.centerIn: parent
             text: hb.label !== "" ? hb.label : hb.glyph
-            color: hb.primary ? Theme.textOnLight : hbArea.containsMouse ? Theme.text : Theme.textMuted
+            color: hb.primary ? Theme.activeText : hbArea.containsMouse ? Theme.text : Theme.textMuted
             font.family: hb.label !== "" ? Theme.uiFontFamily : Theme.fontFamily
             font.pixelSize: hb.label !== "" ? Theme.fontSize - 1 : Theme.fontSize + 1
             font.bold: hb.primary
@@ -2885,7 +2945,9 @@ Pill {
         height: Math.min(Theme.controlHeight, parent ? parent.height : Theme.controlHeight)
         radius: Theme.controlRadius
         opacity: tb.available ? 1 : 0.4
-        color: tb.selected ? Theme.accent : tbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+        color: tb.selected ? Theme.accent : tbArea.containsMouse ? Theme.hoverFill : "transparent"
+        border.color: Theme.controlBorder
+        border.width: 1
         // Not bold when selected: the fill already says so, and bold
         // "Balanced" overflowed a third of a 2-wide tile.
         Text {
