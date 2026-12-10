@@ -1,7 +1,7 @@
 import QtQuick
 
 // History graph: area + line, newest sample at the right edge, spaced for
-// SystemStats.historyLength samples (the hub's system strip, the Wi-Fi
+// SystemStats.historyLength samples (the Controls card's system strip, the Wi-Fi
 // tile's traffic).
 //
 // It scrolls instead of jumping: when a sample arrives, the curve is drawn

@@ -10,7 +10,7 @@ import Quickshell
 // into, so the stock ToolTip attached property silently never shows anything
 // on this bar.
 //
-// Not while a bar popup is open (the hub, a hover card): a tooltip popping
+// Not while a bar popup is open (a hub card, a hover card): a tooltip popping
 // up over/beside it is just noise.
 PopupWindow {
     id: tip

@@ -7,8 +7,7 @@ import Quickshell.Widgets
 // At the bottom of the Controls card (ControlsCard.qml): CPU / RAM / GPU /
 // network with their recent history (SystemStats, which polls only while
 // that card is open), then System Update's state. Five cells in one row
-// when there's room for it (it used to span two hub columns), else three
-// per row: at the card's 360px five were too narrow for the RAM figure. A stat opens btop (floated like
+// when there's room for it, else three per row: at the card's 360px five were too narrow for the RAM figure. A stat opens btop (floated like
 // SUPER+B); the update cell opens the System Update page in Controls.
 // This replaced the Control Center's System and Updates tiles.
 Item {

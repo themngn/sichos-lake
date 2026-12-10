@@ -105,7 +105,7 @@ MorphContent {
             SectionLabel {
                 text: "Network"
             }
-            // One filled card, like the hub's own.
+            // One filled card, like the Control Center's tiles.
             Rectangle {
                 width: parent.width
                 height: infoColumn.implicitHeight + 12

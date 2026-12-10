@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Google Calendar for the hub (GoogleCalendar.qml): events for the month
+"""Google Calendar for the Today card (GoogleCalendar.qml): events for the month
 grid's dots, the day agenda and reminders.
 
   gcal.py auth [client_secret.json]   sign in (run in a terminal)
@@ -36,7 +36,7 @@ Greenwich); an all-day event's end.date is exclusive. Range: the start of
 last month to six months ahead -- the month grid can be paged that far and
 still show dots. Cancelled events and ones the user declined are left out.
 The last good result is cached in CACHE_FILE (0600) and returned with
-"stale" when offline, so the hub keeps its events through a quickshell
+"stale" when offline, so the Today card keeps its events through a quickshell
 restart or a spell without network.
 """
 import base64
@@ -388,7 +388,7 @@ def cmd_auth(arg):
         # Most likely 403 accessNotConfigured: the Calendar API isn't
         # enabled in the Cloud project. The sign-in itself is kept.
         print(f"Signed in, but the Calendar API answered {e.code}:\n{e.read().decode(errors='replace')}")
-        print("Enable the Google Calendar API for this project in Cloud Console, then the hub picks it up.")
+        print("Enable the Google Calendar API for this project in Cloud Console, then the Today card picks it up.")
         return 1
     save_cache({"state": "ok", "error": "", "stale": False,
                 "fetched": ms(dt.datetime.now().astimezone()), "events": events})

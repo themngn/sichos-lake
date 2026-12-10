@@ -124,7 +124,7 @@ QtObject {
 
         adapter: JsonAdapter {
             id: adapter
-            // The hub's Controls column covers these, so a fresh config
+            // The Controls card covers these, so a fresh config
             // starts without them; each can still be turned back on as its
             // own icon. Battery stays on: with the Control Center pill gone
             // it's the bar's only charge indicator (it hides itself on

@@ -79,7 +79,7 @@ Column {
             glyph: "\u{f02da}" // nf-md-history
             title: "History"
             subtitle: NotificationHistory.entries.length === 0 ? "Empty"
-                : NotificationHistory.entries.length + (NotificationHistory.entries.length === 1 ? " notification" : " notifications") + " in the hub (SUPER+N)"
+                : NotificationHistory.entries.length + (NotificationHistory.entries.length === 1 ? " notification" : " notifications") + " in the Notifications card (the bell)"
             SettingsButton {
                 visible: NotificationHistory.entries.length > 0
                 label: "Clear"

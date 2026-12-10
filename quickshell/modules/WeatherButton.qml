@@ -1,13 +1,13 @@
 import QtQuick
 
 // The current weather right after the clock (glyph + temperature), opening
-// the split hub's Weather card (WeatherCard). Its data is the bar's hidden
-// Weather pill (weather.py). Hidden until there's data.
+// the split hub's Weather card (WeatherCard). Its data is the Weather
+// singleton (weather.py). Hidden until there's data.
 Pill {
     id: root
     property string screenName: ""
-    // The bar's Weather pill (Bar.qml).
-    property var weather: null
+    // The Weather singleton (weather.py's poll and cache).
+    readonly property var weather: Weather
 
     readonly property bool _haveWeather: !!root.weather && root.weather.haveData
     readonly property bool cardOpen: ShellState.activePopup === "hub-weather" && ShellState.activePopupScreen === root.screenName
@@ -24,7 +24,7 @@ Pill {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         text: root._haveWeather ? root.weather.iconFor(root.weather.code, root.weather.isDay) : ""
         font.family: Theme.fontFamily
-        // Same size the Weather pill gave it (barIconScale like every bar icon).
+        // barIconScale, like every bar icon.
         font.pixelSize: Theme.fontSize * 2 * Theme.barIconScale
         color: Theme.text
     }

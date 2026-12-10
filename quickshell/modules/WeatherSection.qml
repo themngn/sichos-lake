@@ -4,15 +4,15 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
 
-// Now / the next hours / the next days, from the bar's Weather pill.
+// Now / the next hours / the next days, from the Weather singleton.
 // Pro look: one compact row (now, condition, high/low); a click on it
 // opens the details -- feels/wind/humidity, the next eight hours, five
-// days -- underneath. The Today column's height doesn't change either
-// way: `reserveExtra` is what the closed state frees, handed to the
-// agenda above so it lists more instead (the card keeps one size).
+// days -- underneath. The Weather card is sized for them open
+// (expandedHeight), so folding them doesn't resize it.
 Column {
     id: ws
-    property var weather: null
+    // The Weather singleton (weather.py's poll and cache).
+    readonly property var weather: Weather
     property bool expanded: false
     // The weather glyphs are wide: the Mono Nerd Font squeezes them into
     // one cell (about half size, however big the font); the proportional
@@ -20,7 +20,6 @@ Column {
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property bool ready: !!ws.weather && ws.weather.haveData
     readonly property real expandedHeight: header.height + detailsContent.implicitHeight + 14
-    readonly property real reserveExtra: ws.ready ? Math.max(0, ws.expandedHeight - header.height - details.height) : 0
 
     Text {
         visible: !ws.ready

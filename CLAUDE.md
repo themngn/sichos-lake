@@ -253,7 +253,7 @@ own files.
   badges behind `badges`, off; after a Spotify track change `NowPlaying.qml`'s typed line slides out
   of Spotify's icon there, where it used to replace the workspaces), right of the workspaces; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
   it), Today (`TodayCard.qml`, the clock), Weather (`WeatherCard.qml`, `WeatherButton.qml` right after
-  the clock, data from the bar's hidden `Weather` pill), Notifications (`NotificationsCard.qml`, the bell
+  the clock, data from the `Weather` singleton), Notifications (`NotificationsCard.qml`, the bell
   `NotificationBell.qml` at the right end) and Controls (`ControlsCard.qml`, the Control Center's own
   network/battery icons after the bell; SUPER+N). Ids: `ShellState.hubCardIds` plus QuickSettings'
   `pageIds`; QuickSettings' `groupIds` makes them one popup group with one lock and one focus grab (a
@@ -262,8 +262,8 @@ own files.
   (`hoverHubCard`), never opening one from closed. Notifications: NotificationHistory as one stack per app,
   however interleaved, sorted by newest into Messages/Today/Yesterday/Earlier (`AppStack.qml`,
   `NotificationEntry.qml` cards), with the phone card at its bottom (`PhoneCard.qml`, sichlink: wallpaper
-  preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page in the Controls card,
-  no `phoneHost` anymore). Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and the
+  preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page in the Controls card).
+  Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and the
   selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, three rows,
   topped up from the following days, fixed height, scrolls; ⟳ refreshes); events come from the
   `GoogleCalendar` singleton, not the per-screen cards, so reminders fire once: `scripts/gcal.py`, read-only
@@ -305,7 +305,7 @@ own files.
   tile 2+ wide shows the band, "Wi-Fi 5 GHz", from `NetInfo`, so the SSID keeps the status line).
   `~/Documents/sichos/control-center-tiles.html` is a sheet of every tile at every size, rendered
   offscreen from the deployed config by `~/Documents/sichos/tiles-gen/gen.sh` (deploy first) --
-  regenerate it after every Control Center change. The media list ("Now playing", its own card with a mediaHost; room for a banner and two cards at least, past that it grows its card up to the monitor's bottom edge, then scrolls; it doesn't shrink while open, `panel._fitMediaList`) is everything making sound, one `MediaSourceSlot` per source: MPRIS players, then apps with a live stream and no player. `MediaSource` joins the two (`AudioInfo.appForPlayer`: the desktop entry's Name against `application.name`, else a stream's `media.name` starting with the title; they share no other key), with one fader per source over all of an app's streams. The lead with a cover is a `MediaSourceBanner`, the rest `MediaSourceCard`s, the fader at the same x on both. A wide cover fills the slot (on the banner the whole card, playbar and fader over it); a 1:1 one is a sleeve with a `MediaRecord` that spins while playing and on pause stops and slides half way behind it; no cover is the app's icon, which slides aside for the buttons. Transport (`MediaCoverControls`) sits on the cover, only while it's hovered. A Steam game is named from its process's `SteamAppId` (`scripts/steam-game.py`, by PID or, for a stream through pipewire-pulse, via its client; `scripts/icon-file.py` gives ColorQuantizer a file for a theme icon). SUPER+N toggles it on the
+  regenerate it after every Control Center change. The media list ("Now playing", its own card, `mediaHost`; as tall as its sources need up to the monitor's bottom edge, then scrolls; it doesn't shrink while open, `panel._fitMediaList`) is everything making sound, one `MediaSourceSlot` per source: MPRIS players, then apps with a live stream and no player. `MediaSource` joins the two (`AudioInfo.appForPlayer`: the desktop entry's Name against `application.name`, else a stream's `media.name` starting with the title; they share no other key), with one fader per source over all of an app's streams. The lead with a cover is a `MediaSourceBanner`, the rest `MediaSourceCard`s, the fader at the same x on both. A wide cover fills the slot (on the banner the whole card, playbar and fader over it); a 1:1 one is a sleeve with a `MediaRecord` that spins while playing and on pause stops and slides half way behind it; no cover is the app's icon, which slides aside for the buttons. Transport (`MediaCoverControls`) sits on the cover, only while it's hovered. A Steam game is named from its process's `SteamAppId` (`scripts/steam-game.py`, by PID or, for a stream through pipewire-pulse, via its client; `scripts/icon-file.py` gives ColorQuantizer a file for a theme icon). SUPER+N toggles it on the
   focused monitor (`quickshell ipc call controlcenter toggle`). The toggle-row popups (HDR, Night Light,
   Stay Awake, Game Focus) and System Update are also its pages (`qs-hdr` etc.) — its own instances with
   `backPopupId` set. `SystemStats` (CPU/RAM/temp) only polls while its main page is open; `VpnStatus` (Proton VPN) while
@@ -574,8 +574,8 @@ drops off the bus; button bindings are `scripts/pen-buttons.py`, run while one i
   `autostart-launch.py` (launches user-selected autostart apps with each app's real "start minimized"
   CLI flag — see its own header comment for why this repo refuses compositor-side window-hiding hacks),
   `weather.py` (IP-geolocated Open-Meteo current/8-hour/7-day forecast incl. per-hour `isDay` for
-  night icons; caches to `~/.config/quickshell/weather-cache.json`, which `Weather.qml` reads on startup
-  — `Weather.qml`'s "This week" range bars all share one week-wide min..max scale so days compare at a
+  night icons; caches to `~/.config/quickshell/weather-cache.json`, which the `Weather` singleton reads on startup
+  — `WeatherSection.qml`'s "This week" range bars all share one week-wide min..max scale so days compare at a
   glance, iOS-style, with a dot for the current temperature on today's bar), `claude-usage.py`, `agy-usage.py`, `save-monitor-config.py` (writes the Display
   widget's changes, including VRR, back into the deployed `~/.config/hypr/monitors.lua`),
   `clipboard-list.py` (cliphist history as JSON, image entries decoded once into a thumbnail cache

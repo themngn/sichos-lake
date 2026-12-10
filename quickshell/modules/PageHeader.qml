@@ -5,7 +5,7 @@ import QtQuick
 // Every page used to hand-roll this row, some with a HeaderIcon and some
 // without -- now one look: no icon (the main page's tile already showed it
 // right before the page opened) and no separator under it, like the hub's
-// own columns.
+// other cards.
 Item {
     id: header
     property string title: ""

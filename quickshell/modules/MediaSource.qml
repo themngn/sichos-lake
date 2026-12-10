@@ -166,7 +166,7 @@ QtObject {
         src._syncedAt = now
         src._wasPlaying = src._playing
     }
-    // Hidden as well, more slowly: a gap can start while the hub is closed. On
+    // Hidden as well, more slowly: a gap can start while the Now playing card is closed. On
     // screen while paused too, for the real position after a pause or a seek.
     property Timer _poll: Timer {
         interval: src.shown ? 1000 : 5000

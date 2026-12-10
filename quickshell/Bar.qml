@@ -171,7 +171,7 @@ PanelWindow {
     // that used to cause it (see that comment). Theme.barIconSpacingScale
     // tunes that gap globally without touching each Component's own value.
     // Center-group Pills (SunsetToggle/HdrToggle/IdleToggle/
-    // TransparencyToggle, Weather, CustomWidget) aren't touched -- they
+    // TransparencyToggle, CustomWidget) aren't touched -- they
     // keep Pill's real default.
     // Extra margin (double every other widget's) on the tray specifically --
     // it reads as a distinct cluster of app icons rather than a single
@@ -320,7 +320,6 @@ PanelWindow {
         parent: barMorph.slot
         anchorItem: weatherButton
         screenName: bar.screen.name
-        weather: weatherPill
     }
     readonly property Item _notificationsCard: NotificationsCard {
         parent: barMorph.slot
@@ -392,17 +391,13 @@ PanelWindow {
         spacing: 4
 
         // The current weather, opening the Weather card.
-        WeatherButton { id: weatherButton; screenName: bar.screen.name; weather: weatherPill }
+        WeatherButton { id: weatherButton; screenName: bar.screen.name }
 
         // The LocalSend shelf, folded (modules/LocalSendIndicator.qml):
         // right of the clock and its weather, hidden unless the shelf is
         // active on this screen.
         LocalSendIndicator { screenName: bar.screen.name }
 
-        // Hidden: WeatherButton shows its icon and temperature and the
-        // Weather card its forecast; it stays as their data source
-        // (weather.py poll + cache).
-        Weather { id: weatherPill; visible: false; screenName: bar.screen.name; popupHost: barMorph.slot }
         // User-local, not part of this repo — see CustomWidget.qml's own
         // comment and CustomWidgets.qml. One entry per
         // ~/.config/quickshell/custom/<id>/main.qml found on this machine,
@@ -473,7 +468,7 @@ PanelWindow {
         // the controls' state, the cards' focus grab and lock, its pages
         // (rendered into the Controls card's slot, which keeps one size
         // across them) and the Now playing card. Its Phone page opens there
-        // too (no phoneHost), from the Notifications card's phone card as well.
+        // too, from the Notifications card's phone card as well.
         NotificationBell {
             id: notificationBell
             screenName: bar.screen.name

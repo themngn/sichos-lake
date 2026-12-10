@@ -6,7 +6,7 @@ import Quickshell
 // on the bar's right): the history as one stack per app, sorted by newest into
 // Messages / Today / Yesterday / Earlier (NotificationHistory, AppStack), and
 // the paired phone's card at the bottom (PhoneCard; its page opens in the
-// Controls card). One fixed size, like the hub's column was; the list scrolls.
+// Controls card). One fixed size; the list scrolls.
 MorphContent {
     id: root
 

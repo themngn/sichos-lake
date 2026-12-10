@@ -25,9 +25,9 @@ MorphContent {
     implicitWidth: menu.contentWidth + 2 * Theme.surfacePadding
     implicitHeight: (menu.detail ? detailColumn.implicitHeight
         : column.implicitHeight + Theme.sectionSpacing + bottomColumn.implicitHeight) + 2 * Theme.surfacePadding
-    // At least as tall as where it's shown (the hub's Controls column), so
-    // bottomColumn sits at the column's bottom edge. Only `height`: the hub
-    // sizes itself from implicitHeight, so this doesn't feed back into it.
+    // At least as tall as where it's shown (the Controls card, sized to its
+    // tallest page), so bottomColumn sits at the card's bottom edge. Only
+    // `height`: the card sizes itself from implicitHeight, so this doesn't feed back into it.
     height: parent ? Math.max(implicitHeight, parent.height) : implicitHeight
 
     // Same pick as NetworkIndicator.deviceOfType: not the hotspot's sichos-ap0.
@@ -424,7 +424,7 @@ MorphContent {
     }
 
     // Everything but the network list, at the bottom of the page: the page
-    // is as tall as its column in the hub (see `height` above), so these
+    // is as tall as the Controls card (see `height` above), so these
     // stay put at the bottom edge however many networks are around.
     Column {
         id: bottomColumn
@@ -539,7 +539,7 @@ MorphContent {
             onBack: menu.closeDetail()
         }
 
-        // The facts as one filled card, like the hub's own cards.
+        // The facts as one filled card, like the Control Center's tiles.
         Rectangle {
             width: parent.width
             height: factsColumn.implicitHeight + 12

@@ -34,16 +34,12 @@ Pill {
     property Item popupHost: null
     // MorphPopup.overlay (Bar.qml): where the footer tooltips are drawn.
     property Item popupOverlay: null
-    // Where the Phone page renders, if not popupHost. Unset since the hub was
-    // split (Bar.qml): the Phone page opens in the Controls card like every
-    // other page of this card, also from the Notifications card's phone card.
-    property Item phoneHost: null
-    // The tallest a card may get (the screen below the bar): the media list
-    // grows its card up to this, then scrolls.
+    // The tallest a card may get (the screen below the bar): the Now playing
+    // card grows up to this, then scrolls.
     property real maxCardHeight: 100000
-    // The Now playing card ("hub-media"): when set, the media list leaves the
-    // main page for its own card in this host (the bar's MorphPopup slot),
-    // hanging from mediaAnchor (Bar.qml's track item left of the clock).
+    // The Now playing card ("hub-media"): the media list's own card in this
+    // host (the bar's MorphPopup slot), hanging from mediaAnchor (Bar.qml's
+    // NowPlayingButton, right of the workspaces).
     property Item mediaHost: null
     property Item mediaAnchor: null
     readonly property bool mediaOpen: ShellState.activePopup === "hub-media" && ShellState.activePopupScreen === root.screenName
@@ -131,9 +127,9 @@ Pill {
         popupAnchor: root
         backPopupId: root.popupId
     }
-    // For the hub's system strip (its update cell; the tile is gone).
+    // For the Controls card's system strip (its update cell; the tile is gone).
     readonly property var updater: upd
-    // System Update's state (the hub strip's update cell) and its "qs-update" page (same embedding as
+    // System Update's state (the system strip's update cell) and its "qs-update" page (same embedding as
     // Bluetooth/Display above). Its own pending-update poll runs here too.
     SystemUpdate {
         id: upd
@@ -206,7 +202,7 @@ Pill {
     // Every card of the split hub: this card's pages plus Notifications,
     // Today, Weather and Now playing (ShellState.hubCardIds). One group with
     // one lock and this one focus grab, so moving between the cards (a click
-    // or hover on their bar items, HubTrigger.qml) never drops the lock or
+    // or hover on their bar items, ShellState.toggleHubCard/hoverHubCard) never drops the lock or
     // hands off between two grabs -- a hand-off is where "closes on a click
     // inside" comes from.
     readonly property var groupIds: root.pageIds.concat(ShellState.hubCardIds)
@@ -251,17 +247,16 @@ Pill {
         return n ? (n.description || n.nickname || n.name || "") : ""
     }
 
-    // --- Now playing card ("hub-media", only with a mediaHost) ---
+    // --- Now playing card ("hub-media") ---
     // Its own card in the bar's MorphPopup, so it morphs to and from the
-    // other cards like any bar popup; mediaSection (the list, built on the
-    // main page) is reparented into mediaHolder. Grows with its sources up
-    // to maxCardHeight like the list did inside the main page, and doesn't
-    // shrink while open (panel._fitMediaList).
+    // other cards like any bar popup; mediaSection (the list) is parented
+    // into mediaHolder. Grows with its sources up to maxCardHeight, and
+    // doesn't shrink while open (panel._fitMediaList).
     readonly property Item _mediaCard: MorphContent {
         id: mediaCard
         parent: root.mediaHost
         anchorItem: root.mediaAnchor || root
-        shown: root.mediaOpen && root.mediaHost !== null
+        shown: root.mediaOpen
         implicitWidth: root.cardWidth + 2 * Theme.surfacePadding
         implicitHeight: mediaHolder.height + 2 * Theme.surfacePadding
         // Swallows clicks on the card's empty areas.
@@ -280,70 +275,55 @@ Pill {
         id: panel
         parent: root.popupHost
         anchorItem: root
-        // Also while the Phone page is open in its own host (see phoneHost).
-        shown: root.popupOpen || (root.phoneHost !== null && root.pageShown("qs-phone"))
-
+        shown: root.popupOpen
 
         implicitWidth: root.cardWidth + 2 * Theme.surfacePadding
-        implicitHeight: panel.mediaChrome + (root.mediaHost ? 0 : panel.mediaListHeight)
-        // At least its host's height (the hub's Controls column), so the
-        // footer sits at the bottom edge. Only `height`: the hub sizes
-        // itself from implicitHeight, so this doesn't feed back into it.
-        // Less the part of the media list still animating in, so the footer
-        // moves with the card's edge instead of jumping past it.
-        height: {
-            const laidOut = implicitHeight - (root.mediaHost ? 0 : panel.mediaListHeight - panel.mediaListShown)
-            return parent ? Math.max(laidOut, parent.height) : laidOut
-        }
+        implicitHeight: panel.pageHeight
+        // At least its host's height (the Controls card, sized to its
+        // tallest page), so the footer sits at the bottom edge. Only
+        // `height`: the card sizes itself from implicitHeight, so this
+        // doesn't feed back into it.
+        height: parent ? Math.max(implicitHeight, parent.height) : implicitHeight
 
-        // The media list's height: room for a banner and two cards at least,
-        // so one or two sources don't resize the hub, and past that as tall as
-        // its sources need, until the card reaches maxCardHeight (then it
-        // scrolls). It only grows while the hub is open -- a source stopping
-        // doesn't pull the controls out from under the pointer -- and settles
-        // to what's playing once it's closed.
-        readonly property int mediaListMin: 203 + 2 * (72 + 6)
-        property real mediaListHeight: panel.mediaListMin
+        // The Now playing card's list height: as tall as its sources need,
+        // until the card reaches maxCardHeight (then it scrolls). It only
+        // grows while that card is open -- a source stopping doesn't move
+        // the card's edge under the pointer -- and settles to what's playing
+        // once it's closed.
+        property real mediaListHeight: 0
         property real mediaListShown: panel.mediaListHeight
         Behavior on mediaListShown {
-            enabled: root.mediaHost ? root.mediaOpen : root.anyOpen
+            enabled: root.mediaOpen
             NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic }
         }
-        // Everything on the page but the list, kept from the last time the page
-        // was visible: Column doesn't lay out while hidden, so its implicitHeight
-        // is stale whenever the card is closed, which is when the list has to be
-        // sized for the card to open big enough. (393: the page's usual
-        // value, until a screen's card has been opened once.) The list's top
-        // rather than the Column's height: that lags the list by a frame.
-        property real mediaChrome: 393
+        // The page's height, kept from the last time it was visible: Column
+        // doesn't lay out while hidden, so its implicitHeight is stale
+        // whenever the card is closed, and the Controls card sizes itself
+        // from it to open. (393: about its usual value, until a screen's
+        // card has been opened once.)
+        property real pageHeight: 393
         Binding {
             target: panel
-            property: "mediaChrome"
+            property: "pageHeight"
             when: panel.visible
             restoreMode: Binding.RestoreNone
-            // With the list in its own card: the page down to the end of the
-            // levels, then the footer.
-            value: root.mediaHost
-                ? belowTiles.y + belowTiles.height + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
-                : mediaSection.parent.y + mediaSection.y + nowPlayingLabel.implicitHeight + 6
-                    + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
+            value: belowTiles.y + belowTiles.height + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
         }
         function _fitMediaList() {
-            // Own card: only its padding and the "Now playing" heading around the list.
-            const chrome = root.mediaHost ? nowPlayingLabel.implicitHeight + 6 + 2 * Theme.surfacePadding : panel.mediaChrome
-            const room = root.maxCardHeight - chrome
-            const open = root.mediaHost ? root.mediaOpen : root.anyOpen
-            const wanted = open ? Math.max(panel.mediaListHeight, mediaStack.height) : mediaStack.height
-            panel.mediaListHeight = Math.max(panel.mediaListMin, Math.min(wanted, room))
+            // Its padding and the "Now playing" heading around the list.
+            const room = root.maxCardHeight - nowPlayingLabel.implicitHeight - 6 - 2 * Theme.surfacePadding
+            // "No apps are playing" when there's nothing, for a card reached
+            // just as the last source stops.
+            const content = mediaStack.count === 0 ? noSources.implicitHeight : mediaStack.height
+            const wanted = root.mediaOpen ? Math.max(panel.mediaListHeight, content) : content
+            panel.mediaListHeight = Math.min(wanted, room)
         }
-        onMediaChromeChanged: panel._fitMediaList()
         Connections {
             target: root
-            function onAnyOpenChanged() { panel._fitMediaList() }
             function onMediaOpenChanged() { panel._fitMediaList() }
-            function onMediaHostChanged() { panel._fitMediaList() }
             function onMaxCardHeightChanged() { panel._fitMediaList() }
         }
+        Component.onCompleted: panel._fitMediaList()
 
         // The tiles' data sources poll only while the card is open.
         Binding { target: NetInfo; property: "active"; value: panel.shown }
@@ -2164,11 +2144,11 @@ Pill {
                     // Everything making sound, as one list: each player and
                     // each app with a stream, one card with its own fader,
                     // the first as a banner when it has a cover. Its height is
-                    // panel.mediaListHeight; more than fit scroll.
+                    // panel.mediaListHeight; more than fit scroll. Shown in
+                    // the Now playing card (mediaHolder), not on this page.
                     Item {
                         id: mediaSection
-                        // In the Now playing card when there is one (mediaHost).
-                        parent: root.mediaHost ? mediaHolder : belowTiles
+                        parent: mediaHolder
                         width: parent ? parent.width : root.cardWidth
                         height: nowPlayingLabel.implicitHeight + 6 + panel.mediaListHeight
                         readonly property int sourceCount: root.players.length + root.streamOnlyNames.length
@@ -2196,6 +2176,7 @@ Pill {
                             }
                         }
                         Text {
+                            id: noSources
                             visible: parent.sourceCount === 0
                             y: nowPlayingLabel.implicitHeight + 6
                             text: "No apps are playing"
@@ -2454,7 +2435,7 @@ Pill {
 
     // --- Phone page ---
     readonly property Item _phoneContent: PhonePage {
-        parent: root.phoneHost || root.popupHost
+        parent: root.popupHost
         anchorItem: root
         shown: ShellState.activePopup === "qs-phone" && ShellState.activePopupScreen === root.screenName
         contentWidth: root.cardWidth
@@ -2472,7 +2453,7 @@ Pill {
 
         implicitWidth: root.cardWidth + 2 * Theme.surfacePadding
         implicitHeight: audioColumn.implicitHeight + 2 * Theme.surfacePadding
-        // Only `height`, as on the Wi-Fi page: doesn't feed back into the hub.
+        // Only `height`, as on the Wi-Fi page: doesn't feed back into the card's size.
         height: parent ? Math.max(implicitHeight, parent.height) : implicitHeight
 
         Item {

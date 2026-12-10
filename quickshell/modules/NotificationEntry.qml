@@ -11,7 +11,7 @@ Rectangle {
     id: entryItem
     // A NotificationHistory entry.
     property var entry: ({})
-    // Set by the hub's AppStack on the top card of a folded app stack: the
+    // Set by the Notifications card's AppStack on the top card of a folded app stack: the
     // ids of every entry in it and their message total. The badge then
     // counts the whole stack (a click on it unfolds the stack), and the
     // close clears all of it -- the stack is one card, no header above it.

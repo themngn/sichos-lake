@@ -116,7 +116,7 @@ Column {
             title: "Storage"
             readonly property real used: page.info ? page.info.disk.used / page.info.disk.total : 0
             subtitle: page.info ? page.bytes(page.info.disk.used) + " of " + page.bytes(page.info.disk.total) + " used" : "…"
-            // Fill bar on the right, like the hub's system strip
+            // Fill bar on the right, like the Controls card's system strip
             Rectangle {
                 width: 120
                 height: 6

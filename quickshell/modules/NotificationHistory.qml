@@ -95,8 +95,8 @@ QtObject {
         adapter.entries = [withId].concat(rest).slice(0, root.maxEntries)
     }
     // Live Notification objects by namespaced notifId, so a history entry
-    // can still reach its notification's own actions (the hub's
-    // click -> the sender's "default" action, e.g. Telegram opening that
+    // can still reach its notification's own actions (the
+    // Notifications card's click -> the sender's "default" action, e.g. Telegram opening that
     // chat) for as long as it's tracked -- see Notifications.qml's grace
     // timer for how long that is. Deliberately not part of the persisted
     // adapter: these are live objects, meaningless after a restart (and
@@ -146,7 +146,7 @@ QtObject {
         }
     }
 
-    // Clicking a history entry (the hub), same as clicking its
+    // Clicking a history entry (the Notifications card), same as clicking its
     // toast: the sender's own "default" action if the notification is still
     // live (e.g. Telegram opens that exact chat). Once it isn't -- past the
     // grace window, or after a restart -- the next best thing: focus the
@@ -166,7 +166,7 @@ QtObject {
     function remove(id) {
         adapter.entries = adapter.entries.filter(e => e.id !== id)
     }
-    // Several at once (the hub's "clear this app"): one write, not one each.
+    // Several at once (the Notifications card's "clear this app"): one write, not one each.
     function removeMany(ids) {
         adapter.entries = adapter.entries.filter(e => ids.indexOf(e.id) === -1)
     }

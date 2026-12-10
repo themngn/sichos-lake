@@ -3,11 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Google Calendar events for the hub (month grid dots, day agenda) and their
+// Google Calendar events for the Today card (month grid dots, day agenda) and their
 // reminders, from scripts/gcal.py (read-only Calendar API, the user's own
 // OAuth client; sign-in = `gcal.py auth` in kitty, see its header).
 //
-// A singleton on purpose: the hub exists once per screen, so a fetch or a
+// A singleton on purpose: the Today card exists once per screen, so a fetch or a
 // reminder timer inside it would run (and notify) once per monitor.
 // Reminders are Google's own popup reminders (per event, or the calendar's
 // defaults), posted with notify-send so they go through Notifications.qml

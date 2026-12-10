@@ -6,8 +6,7 @@ import QtQuick
 // and the card is sized to the tallest of them at once, so moving between
 // pages never resizes it -- only the content cross-fades. The pages are
 // MorphContents nested in here, out of MorphPopup's sight (it only picks
-// among its own direct children), exactly as they were in the hub's
-// Controls column. The system strip (CPU / RAM / GPU / network, System
+// among its own direct children). The system strip (CPU / RAM / GPU / network, System
 // Update) sits under the pages.
 MorphContent {
     id: root

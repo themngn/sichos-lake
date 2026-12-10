@@ -19,10 +19,8 @@ Item {
     readonly property string todayKey: GoogleCalendar.dayKey(ag.today)
     readonly property int rowHeight: 40
     readonly property int headerHeight: 22
-    // At least three rows; more when the weather below is closed and
-    // leaves its space to the agenda (WeatherSection.reserveExtra).
-    property real extra: 0
-    readonly property int rows: 3 + Math.floor(ag.extra / ag.rowHeight)
+    // Three rows (events of the following days top it up).
+    readonly property int rows: 3
     // An empty selected day keeps its heading, with a "No events" row
     // (event: null), above the following days'.
     readonly property var items: {
@@ -31,7 +29,7 @@ Item {
     }
     readonly property string timeFmt: TimeRegion.use24Hour ? "HH:mm" : "h:mm AP"
     readonly property int timeWidth: TimeRegion.use24Hour ? 44 : 64
-    height: 3 * ag.rowHeight + 2 * ag.headerHeight + ag.extra
+    height: 3 * ag.rowHeight + 2 * ag.headerHeight
     onDayChanged: list.positionViewAtBeginning()
 
     function _date(key) {
