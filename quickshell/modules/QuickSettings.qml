@@ -273,6 +273,8 @@ Pill {
     // --- Main page ---
     readonly property Item _popupContent: MorphContent {
         id: panel
+        // ControlsCard sizes itself to this page (see there).
+        objectName: "cc-main"
         parent: root.popupHost
         anchorItem: root
         shown: root.popupOpen
