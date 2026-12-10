@@ -258,9 +258,6 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.screen.name
             controlCenter: controlCenter
-            // Up to just short of the toggle row's expanded footprint (from
-            // leftSwap, not leftSection, which already includes this item).
-            maxWidth: Math.max(80, Math.min(260, toggleHoverZone.x - leftSection.x - leftSwap.width - 56))
         }
         Submap {}
     }
