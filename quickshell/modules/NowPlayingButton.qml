@@ -65,6 +65,10 @@ Pill {
             delegate: Row {
                 id: slot
                 required property var modelData
+                // Centred on its own: while Spotify's slot holds the line it's
+                // a bar height tall, the others 14px, and top-aligned they
+                // jumped up as the Row grew.
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 spacing: 0
                 opacity: modelData.playing ? 1 : 0.4
                 Behavior on opacity { NumberAnimation { duration: 150 } }
