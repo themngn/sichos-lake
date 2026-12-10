@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Widgets
 
 // The selected day's events (GoogleCalendar.agenda: at least three,
-// topped up from the following days), one section per day -- "Today"
+// topped up from the following days, up to a month from today), one section per day -- "Today"
 // holds only today's -- with the time on the left, Google agenda style.
 // Its height is set by its card (TodayCard: the month grid's, beside it)
 // and it lists as many rows as fit, scrolling past them, so a busier day

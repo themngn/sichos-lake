@@ -265,7 +265,7 @@ own files.
   preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page in the Controls card).
   Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and beside it, as tall as the
   grid, the selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, as many
-  rows as fit, topped up from the following days, scrolls; ⟳ refreshes); events come from the
+  rows as fit, topped up from the following days up to a month from today, scrolls; ⟳ refreshes); events come from the
   `GoogleCalendar` singleton, not the per-screen cards, so reminders fire once: `scripts/gcal.py`, read-only
   Calendar API with the user's own Desktop OAuth client, client + refresh token in the keyring
   (`secret-tool … sichos gcal-client`/`gcal-token`), sign-in = `gcal.py auth` in kitty from the agenda's

@@ -41,14 +41,18 @@ QtObject {
     function eventsOn(key) { return root.byDay[key] || [] }
 
     // The agenda: `key`'s events; with fewer than `min`, the next days' are
-    // added (a whole day at a time, each event once) until there are `min`.
+    // added (a whole day at a time, each event once) until there are `min`,
+    // but none past a month from today: further out isn't worth a row yet
+    // (the month grid's dots still show it). `key` itself is always listed.
     // Items: {event, day} -- day = the day it's listed under.
     function agenda(key, min) {
         const out = [], seen = {}
         const [y, m, d] = key.split("-").map(Number)
+        const now = new Date()
+        const limit = root.dayKey(new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()))
         for (let i = 0; i < 120; i++) {
             const k = root.dayKey(new Date(y, m - 1, d + i))
-            if (i > 0 && out.length >= min) break
+            if (i > 0 && (out.length >= min || k > limit)) break
             for (const e of root.eventsOn(k)) {
                 if (seen[e.id]) continue
                 // A multi-day event that started before a following day is
