@@ -248,6 +248,17 @@ PanelWindow {
             verticalCenter: parent.verticalCenter
         }
     }
+    // The bell (Notifications card), between the toggle row and the clock:
+    // the notifications sit next to the calendar they open beside.
+    NotificationBell {
+        id: notificationBell
+        screenName: bar.screen.name
+        anchors {
+            right: clock.left
+            rightMargin: 4
+            verticalCenter: parent.verticalCenter
+        }
+    }
     // Whether any of this row's own popups (every toggle has one) is currently
     // open on THIS screen. Keeps the row
     // revealed while a popup is open even after the pointer leaves the row's
@@ -271,7 +282,7 @@ PanelWindow {
     Item {
         id: toggleHoverZone
         anchors {
-            right: clock.left
+            right: notificationBell.left
             rightMargin: 4
             verticalCenter: parent.verticalCenter
         }
@@ -340,14 +351,14 @@ PanelWindow {
     Row {
         id: toggleRow
         anchors {
-            right: clock.left
+            right: notificationBell.left
             rightMargin: 4
             verticalCenter: parent.verticalCenter
         }
         spacing: 4
         // Row is anchored by its right edge only (above), so as children
         // collapse and its total width shrinks, the row naturally contracts
-        // toward the clock rather than leaving a gap on that side. No
+        // toward the bell and clock rather than leaving a gap on that side. No
         // separate `move: Transition` here -- each pill's own width
         // Behavior already changes smoothly every frame, and Row recomputes
         // every sibling's x live off of that same continuously-changing
@@ -462,18 +473,13 @@ PanelWindow {
             }
         }
 
-        // The split hub's last two bar items, after the configurable
-        // widgets: the bell (Notifications card), then the Control Center's
-        // network / battery icons (Controls card). The Control Center owns
+        // The split hub's last bar item, after the configurable widgets:
+        // the Control Center's network / battery icons (Controls card;
+        // the bell is left of the clock now). The Control Center owns
         // the controls' state, the cards' focus grab and lock, its pages
         // (rendered into the Controls card's slot, which keeps one size
         // across them) and the Now playing card. Its Phone page opens there
         // too, from the Notifications card's phone card as well.
-        NotificationBell {
-            id: notificationBell
-            screenName: bar.screen.name
-            horizontalPadding: 4 * Theme.barIconSpacingScale
-        }
         QuickSettings {
             id: controlCenter
             screenName: bar.screen.name

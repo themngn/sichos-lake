@@ -7,9 +7,9 @@ import Quickshell.Widgets
 // The selected day's events (GoogleCalendar.agenda: at least three,
 // topped up from the following days), one section per day -- "Today"
 // holds only today's -- with the time on the left, Google agenda style.
-// The area has a fixed height (three rows and two day headings) and
-// scrolls past it, so a busier day never resizes the card; picking a day
-// scrolls back to its top. Click = the event in Google Calendar; without
+// Its height is set by its card (TodayCard: the month grid's, beside it)
+// and it lists as many rows as fit, scrolling past them, so a busier day
+// never resizes the card; picking a day scrolls back to its top. Click = the event in Google Calendar; without
 // a sign-in, one row that starts it (kitty, gcal.py auth).
 Item {
     id: ag
@@ -17,10 +17,11 @@ Item {
     // MonthCalendar's, re-read on every open (so "Today" is right after midnight).
     property date today: new Date()
     readonly property string todayKey: GoogleCalendar.dayKey(ag.today)
-    readonly property int rowHeight: 40
-    readonly property int headerHeight: 22
-    // Three rows (events of the following days top it up).
-    readonly property int rows: 3
+    readonly property int rowHeight: 46
+    readonly property int headerHeight: 24
+    // As many rows as fit under two day headings, at least three (events
+    // of the following days top it up).
+    readonly property int rows: Math.max(3, Math.floor((ag.height - 2 * ag.headerHeight) / ag.rowHeight))
     // An empty selected day keeps its heading, with a "No events" row
     // (event: null), above the following days'.
     readonly property var items: {
@@ -28,8 +29,8 @@ Item {
         return a.length > 0 && a[0].day !== ag.day ? [{ event: null, day: ag.day }].concat(a) : a
     }
     readonly property string timeFmt: TimeRegion.use24Hour ? "HH:mm" : "h:mm AP"
-    readonly property int timeWidth: TimeRegion.use24Hour ? 44 : 64
-    height: 3 * ag.rowHeight + 2 * ag.headerHeight
+    readonly property int timeWidth: TimeRegion.use24Hour ? 48 : 70
+    implicitHeight: 3 * ag.rowHeight + 2 * ag.headerHeight
     onDayChanged: list.positionViewAtBeginning()
 
     function _date(key) {
@@ -219,7 +220,7 @@ Item {
                 Text {
                     text: evRow.when[0]
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 2
+                    font.pixelSize: Theme.fontSize - 1
                     font.features: { "tnum": 1 }
                     color: Theme.textMuted
                 }
@@ -227,7 +228,7 @@ Item {
                     visible: text !== ""
                     text: evRow.when[1]
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 3
+                    font.pixelSize: Theme.fontSize - 2
                     font.features: { "tnum": 1 }
                     color: Theme.textDim
                 }
@@ -256,7 +257,7 @@ Item {
                     text: evRow.e ? evRow.e.title : ""
                     elide: Text.ElideRight
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 1
+                    font.pixelSize: Theme.fontSize
                     font.weight: Font.DemiBold
                     color: Theme.text
                 }
@@ -266,7 +267,7 @@ Item {
                     text: evRow.e ? evRow.e.location : ""
                     elide: Text.ElideRight
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 3
+                    font.pixelSize: Theme.fontSize - 2
                     color: Theme.textDim
                 }
             }

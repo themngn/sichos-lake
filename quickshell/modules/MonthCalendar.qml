@@ -5,7 +5,9 @@ import Quickshell.Hyprland
 import Quickshell.Widgets
 
 // Month grid, Monday first, always six rows (so its height never
-// changes from month to month). The month name returns to today.
+// changes from month to month). The month name returns to today. Sized
+// for its own card (TodayCard), beside the agenda: it was smaller while
+// it shared the hub's Today column.
 Column {
     id: cal
     spacing: 6
@@ -52,7 +54,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 30
+        height: 34
         Row {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
@@ -61,7 +63,7 @@ Column {
                 id: monthName
                 text: Qt.locale().standaloneMonthName(cal.viewDate.getMonth())
                 font.family: Theme.uiFontFamily
-                font.pixelSize: Theme.fontSize + 9
+                font.pixelSize: Theme.fontSize + 11
                 font.weight: Font.DemiBold
                 color: monthArea.containsMouse && !cal.isCurrentMonth ? Theme.accentHover : Theme.text
                 MouseArea {
@@ -93,8 +95,8 @@ Column {
                 delegate: Rectangle {
                     id: navButton
                     required property var modelData
-                    width: 26
-                    height: 26
+                    width: 30
+                    height: 30
                     radius: Theme.controlRadius
                     color: navArea.containsMouse ? Theme.hoverFill : "transparent"
                     Text {
@@ -126,12 +128,12 @@ Column {
             delegate: Text {
                 required property string modelData
                 width: parent.cellWidth
-                height: 20
+                height: 24
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: modelData
                 font.family: Theme.uiFontFamily
-                font.pixelSize: Theme.fontSize - 3
+                font.pixelSize: Theme.fontSize - 2
                 font.bold: true
                 color: Theme.textDim
             }
@@ -142,12 +144,12 @@ Column {
                 id: dayCell
                 required property var modelData
                 width: parent.cellWidth
-                height: 32
+                height: 44
                 readonly property bool selected: dayCell.modelData.key === cal.selectedKey
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 34
-                    height: 28
+                    width: 46
+                    height: 40
                     radius: Theme.controlRadius
                     color: dayCell.modelData.isToday ? Theme.activeFill
                         : dayCell.selected ? Theme.selectedFill
@@ -158,15 +160,15 @@ Column {
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 4
-                    spacing: 2
+                    anchors.bottomMargin: 6
+                    spacing: 3
                     Repeater {
                         model: dayCell.modelData.events.slice(0, 3)
                         delegate: Rectangle {
                             required property var modelData
-                            width: 4
-                            height: 4
-                            radius: 2
+                            width: 5
+                            height: 5
+                            radius: 2.5
                             color: dayCell.modelData.isToday ? Theme.activeText
                                 : (modelData.color || Theme.accent)
                             opacity: dayCell.modelData.inMonth ? 1 : 0.4
@@ -177,7 +179,7 @@ Column {
                     anchors.centerIn: parent
                     text: dayCell.modelData.day
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 1
+                    font.pixelSize: Theme.fontSize + 1
                     font.bold: dayCell.modelData.isToday
                     color: dayCell.modelData.isToday ? Theme.activeText
                         : !dayCell.modelData.inMonth ? Qt.rgba(1, 1, 1, 0.22)

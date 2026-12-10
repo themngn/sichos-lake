@@ -1,6 +1,6 @@
 import QtQuick
 
-// The bell on the bar's right, left of the Control Center's icons: opens the
+// The bell between the toggle row and the clock: opens the
 // split hub's Notifications card (NotificationsCard). Shows how many are in
 // the history, and the crossed-out bell while Do Not Disturb is on.
 Pill {

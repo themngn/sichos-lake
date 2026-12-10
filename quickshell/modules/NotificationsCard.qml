@@ -3,7 +3,7 @@ import QtQuick.Effects
 import Quickshell
 
 // The split hub's Notifications card, dropping from the bell (NotificationBell
-// on the bar's right): the history as one stack per app, sorted by newest into
+// left of the clock): the history as one stack per app, sorted by newest into
 // Messages / Today / Yesterday / Earlier (NotificationHistory, AppStack), and
 // the paired phone's card at the bottom (PhoneCard; its page opens in the
 // Controls card). One fixed size; the list scrolls.

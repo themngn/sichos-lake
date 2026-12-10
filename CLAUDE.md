@@ -254,8 +254,8 @@ own files.
   of Spotify's icon there, where it used to replace the workspaces), right of the workspaces; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
   it), Today (`TodayCard.qml`, the clock), Weather (`WeatherCard.qml`, `WeatherButton.qml` right after
   the clock, data from the `Weather` singleton), Notifications (`NotificationsCard.qml`, the bell
-  `NotificationBell.qml` at the right end) and Controls (`ControlsCard.qml`, the Control Center's own
-  network/battery icons after the bell; SUPER+N). Ids: `ShellState.hubCardIds` plus QuickSettings'
+  `NotificationBell.qml` between the toggle row and the clock) and Controls (`ControlsCard.qml`, the
+  Control Center's own network/battery icons at the bar's right end; SUPER+N). Ids: `ShellState.hubCardIds` plus QuickSettings'
   `pageIds`; QuickSettings' `groupIds` makes them one popup group with one lock and one focus grab (a
   hand-off between two grabs is where "closes on a click inside" comes from). Click toggles a card
   (`ShellState.toggleHubCard`); while one is open, hovering another card's item moves the card there
@@ -263,9 +263,9 @@ own files.
   however interleaved, sorted by newest into Messages/Today/Yesterday/Earlier (`AppStack.qml`,
   `NotificationEntry.qml` cards), with the phone card at its bottom (`PhoneCard.qml`, sichlink: wallpaper
   preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page in the Controls card).
-  Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and the
-  selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, three rows,
-  topped up from the following days, fixed height, scrolls; ⟳ refreshes); events come from the
+  Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and beside it, as tall as the
+  grid, the selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, as many
+  rows as fit, topped up from the following days, scrolls; ⟳ refreshes); events come from the
   `GoogleCalendar` singleton, not the per-screen cards, so reminders fire once: `scripts/gcal.py`, read-only
   Calendar API with the user's own Desktop OAuth client, client + refresh token in the keyring
   (`secret-tool … sichos gcal-client`/`gcal-token`), sign-in = `gcal.py auth` in kitty from the agenda's
