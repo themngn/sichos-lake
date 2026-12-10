@@ -262,7 +262,7 @@ own files.
   (`hoverHubCard`), never opening one from closed. Notifications: NotificationHistory as one stack per app,
   however interleaved, sorted by newest into Messages/Today/Yesterday/Earlier (`AppStack.qml`,
   `NotificationEntry.qml` cards).
-  Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and beside it, as tall as the
+  Today: month grid with ISO week numbers and Google Calendar dots (`MonthCalendar.qml`) and beside it, as tall as the
   grid, the selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, as many
   rows as fit, topped up from the following days up to a month from today, scrolls; ⟳ refreshes); events come from the
   `GoogleCalendar` singleton, not the per-screen cards, so reminders fire once: `scripts/gcal.py`, read-only
