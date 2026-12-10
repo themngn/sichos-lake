@@ -90,7 +90,7 @@ ClippingRectangle {
             readonly property real aside: card.source.canSkip ? -43 : -18
             transform: Translate {
                 x: controls.show ? iconBox.aside : 0
-                Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+                Behavior on x { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.InOutCubic } }
             }
             IconImage {
                 anchors.fill: parent
@@ -172,7 +172,7 @@ ClippingRectangle {
             width: parent.width * card.source.progress
             Behavior on width {
                 enabled: card.source.isPlaying && !seekArea.pressed
-                NumberAnimation { duration: 1000; easing.type: Easing.Linear }
+                NumberAnimation { duration: Theme.dur(1000); easing.type: Easing.Linear }
             }
         }
         MouseArea {

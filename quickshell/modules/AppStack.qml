@@ -48,7 +48,7 @@ Column {
                     anchors.centerIn: parent
                     text: "" + stack.entries.length
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 4
+                    font.pixelSize: Theme.fontSize - 3
                     font.bold: true
                     color: Theme.textMuted
                 }

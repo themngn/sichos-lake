@@ -1977,7 +1977,7 @@ PanelWindow {
                 color: Qt.rgba(0, 0, 0, 0.10)
                 Behavior on width {
                     enabled: launcher.visible
-                    NumberAnimation { duration: Theme.openDuration; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.dur(Theme.openDuration); easing.type: Easing.OutCubic }
                 }
 
                 Rectangle { width: 1; height: parent.height; color: Theme.separator }

@@ -7,6 +7,14 @@ Rectangle {
     signal toggled()
     // SettingsRow looks for this to make its whole row toggle the switch
     readonly property bool isSwitch: true
+    // Named by whoever places it (the row's title) where it matters.
+    property string name: ""
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: root.name
+    Accessible.checkable: true
+    Accessible.checked: root.checked
+    Accessible.onToggleAction: root.toggled()
+    Accessible.onPressAction: root.toggled()
 
     implicitWidth: 36
     implicitHeight: 20
@@ -24,7 +32,7 @@ Rectangle {
         // Dark knob on the light accent track while on (Pro look).
         color: root.checked ? Theme.textOnLight : Theme.text
         Behavior on color { ColorAnimation { duration: 120 } }
-        Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.dur(120); easing.type: Easing.OutCubic } }
     }
     MouseArea {
         anchors.fill: parent

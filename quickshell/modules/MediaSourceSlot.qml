@@ -34,8 +34,8 @@ Item {
     // The lead slides over the others while they pass under it.
     z: slot.lead ? 1 : 0
     clip: true
-    Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
-    Behavior on height { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+    Behavior on y { NumberAnimation { duration: Theme.dur(520); easing.type: Easing.OutCubic } }
+    Behavior on height { NumberAnimation { duration: Theme.dur(520); easing.type: Easing.OutCubic } }
 
     // Set by hand: a Binding with `when: slot.lead` kept the card's height for
     // a new lead (its value flips to the banner's in the same change, and that
@@ -76,24 +76,24 @@ Item {
     SequentialAnimation {
         id: riseAnim
         ParallelAnimation {
-            NumberAnimation { target: tilt; property: "angle"; to: -18; duration: 220; easing.type: Easing.OutQuad }
-            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 1.05; duration: 220; easing.type: Easing.OutQuad }
+            NumberAnimation { target: tilt; property: "angle"; to: -18; duration: Theme.dur(220); easing.type: Easing.OutQuad }
+            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 1.05; duration: Theme.dur(220); easing.type: Easing.OutQuad }
         }
         ParallelAnimation {
-            NumberAnimation { target: tilt; property: "angle"; to: 0; duration: 420; easing.type: Easing.OutBack }
-            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { target: tilt; property: "angle"; to: 0; duration: Theme.dur(420); easing.type: Easing.OutBack }
+            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 1; duration: Theme.dur(420); easing.type: Easing.OutCubic }
         }
     }
     SequentialAnimation {
         id: sinkAnim
         ParallelAnimation {
-            NumberAnimation { target: tilt; property: "angle"; to: 18; duration: 220; easing.type: Easing.OutQuad }
-            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 0.9; duration: 220; easing.type: Easing.OutQuad }
+            NumberAnimation { target: tilt; property: "angle"; to: 18; duration: Theme.dur(220); easing.type: Easing.OutQuad }
+            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 0.9; duration: Theme.dur(220); easing.type: Easing.OutQuad }
             NumberAnimation { target: shade; property: "opacity"; to: 0.45; duration: 220; easing.type: Easing.OutQuad }
         }
         ParallelAnimation {
-            NumberAnimation { target: tilt; property: "angle"; to: 0; duration: 420; easing.type: Easing.OutBack }
-            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { target: tilt; property: "angle"; to: 0; duration: Theme.dur(420); easing.type: Easing.OutBack }
+            NumberAnimation { target: depth; properties: "xScale,yScale"; to: 1; duration: Theme.dur(420); easing.type: Easing.OutCubic }
             NumberAnimation { target: shade; property: "opacity"; to: 0; duration: 420; easing.type: Easing.OutCubic }
         }
     }

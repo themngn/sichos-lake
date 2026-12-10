@@ -83,7 +83,7 @@ Item {
                     y: 7
                     text: (cell.modelData.label || "").toUpperCase()
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 4
+                    font.pixelSize: Theme.fontSize - 3
                     font.bold: true
                     font.letterSpacing: 1
                     color: Theme.textDim
@@ -169,7 +169,7 @@ Item {
                     elide: Text.ElideRight
                     text: ss.updateSub
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 4
+                    font.pixelSize: Theme.fontSize - 3
                     color: Theme.textDim
                 }
             }

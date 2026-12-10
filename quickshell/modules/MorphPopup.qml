@@ -181,15 +181,15 @@ PopupWindow {
 
         Behavior on x {
             enabled: host._morph
-            NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic }
         }
         Behavior on width {
             enabled: host._morph
-            NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic }
         }
         Behavior on height {
             enabled: host._morph
-            NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic }
         }
     }
 

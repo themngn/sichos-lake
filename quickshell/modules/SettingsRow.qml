@@ -12,5 +12,7 @@ PageRow {
         if (sr.toggles) return
         for (let i = 0; i < sr.trailing.length; i++)
             if (sr.trailing[i] && sr.trailing[i].isSwitch) { sr.toggles = sr.trailing[i]; break }
+        // The row's title names its switch for assistive technology.
+        if (sr.toggles && sr.toggles.name === "") sr.toggles.name = Qt.binding(() => sr.title)
     }
 }

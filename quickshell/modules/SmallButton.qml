@@ -11,6 +11,9 @@ Rectangle {
     // Dimmed and inert when false (phone offline).
     property bool available: true
     signal clicked()
+    Accessible.role: Accessible.Button
+    Accessible.name: sb.label
+    Accessible.onPressAction: sb.clicked()
     opacity: sb.available ? 1 : 0.4
     width: sbText.implicitWidth + 16
     height: Theme.controlHeight - 2

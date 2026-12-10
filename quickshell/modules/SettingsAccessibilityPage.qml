@@ -116,7 +116,7 @@ Column {
             glyph: "\u{f00b5}"
             active: !LookSettings.animations
             title: "Reduce motion"
-            subtitle: "Turns window and workspace animations off"
+            subtitle: "Nothing slides, grows or spins: windows, workspaces and the shell"
             Switch {
                 checked: !LookSettings.animations
                 onToggled: LookSettings.set("animations", !LookSettings.animations)

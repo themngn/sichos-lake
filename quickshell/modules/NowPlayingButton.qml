@@ -54,6 +54,7 @@ Pill {
     visible: root.active.length > 0
 
     onClicked: ShellState.toggleHubCard("hub-media", root.screenName)
+    accessibleName: "Now playing"
     onHoveredChanged: if (root.hovered) ShellState.hoverHubCard("hub-media", root.screenName)
 
     Row {
@@ -117,7 +118,7 @@ Pill {
                     anchors.verticalCenter: parent.verticalCenter
                     height: Theme.barHeight
                     width: open ? line.implicitWidth + 6 : 0
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
                     clip: true
                     visible: width > 0
                     NowPlaying {

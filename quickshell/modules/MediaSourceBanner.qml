@@ -149,7 +149,7 @@ ClippingRectangle {
             // Glides between the once-a-second position reads while playing.
             Behavior on width {
                 enabled: banner.source.isPlaying && !bannerSeek.pressed
-                NumberAnimation { duration: 1000; easing.type: Easing.Linear }
+                NumberAnimation { duration: Theme.dur(1000); easing.type: Easing.Linear }
             }
         }
         MouseArea {

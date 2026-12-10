@@ -16,7 +16,7 @@ Item {
 
     transform: Translate {
         x: rec.playing ? 0 : rec.tuck
-        Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.InOutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.dur(480); easing.type: Easing.InOutCubic } }
     }
 
     Rectangle {
@@ -57,7 +57,7 @@ Item {
 
     // Started by hand so a stop keeps the angle it reached (`from` and `to`
     // as bindings would chase the running rotation).
-    readonly property bool spinning: rec.playing && rec.visible
+    readonly property bool spinning: rec.playing && rec.visible && !Theme.reduceMotion
     onSpinningChanged: rec._sync()
     Component.onCompleted: rec._sync()
     function _sync() {

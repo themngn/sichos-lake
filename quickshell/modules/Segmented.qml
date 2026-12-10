@@ -45,7 +45,7 @@ Rectangle {
         height: parent.height - 4
         radius: Theme.controlRadius - 2
         color: Theme.accent
-        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
     }
     Row {
         x: 2

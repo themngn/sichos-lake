@@ -14,6 +14,8 @@ Pill {
 
     visible: root._haveWeather
     tooltipText: root._haveWeather ? root.weather.textFor(root.weather.code) : ""
+    accessibleName: root._haveWeather
+        ? "Weather: " + Math.round(root.weather.tempC) + "°, " + root.weather.textFor(root.weather.code) : "Weather"
 
     onClicked: ShellState.toggleHubCard("hub-weather", root.screenName)
     onHoveredChanged: if (root.hovered) ShellState.hoverHubCard("hub-weather", root.screenName)

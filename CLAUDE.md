@@ -285,7 +285,13 @@ own files.
   never gets keyboard focus — so the field sets `ShellState.keySink`/`keySinkScreen` and that screen's
   bar takes exclusive keyboard focus and forwards keys to `keySink.handleKey(event)`. That focus change
   makes Hyprland clear the Control Center's `HyprlandFocusGrab`, which used to close the card the moment
-  a field opened — so its grab is suspended (`typing`) while a keySink on its screen is set. Bluetooth pairing
+  a field opened — so its grab is suspended (`typing`) while a keySink on its screen is set. Opened with SUPER+N
+  (`ShellState.controlCenterKeys`), the Control Center is keyboard-driven the same way: a `KeyNav` is the keySink
+  (arrows move spatially, Tab in reading order, ←/→ step a slider, Enter = click, Shift+Enter = the page, Esc =
+  back/close), and each control on its main page carries a `KeyFocus` (focus ring, accessible name/role, its
+  actions); a click in the card hands it back to the pointer. Keyboard focus on the bar can't coexist with the focus
+  grab (any bar focus mode clears it -- tested), so click-outside doesn't close the card in that mode. Sub-pages and
+  the other hub cards (Notifications, Today, Weather, Now playing) are pointer-only so far. Bluetooth pairing
   goes through `scripts/bt-agent.py` (a BlueZ agent run by the `BluetoothAgent` singleton; nothing
   else registers one here, so code-based pairing used to fail). Quickshell's `WifiNetwork.signalStrength`
   is 0..1, not a percentage. Its main page is laid out like the hub mockup: two even columns of
@@ -643,6 +649,10 @@ Bar popups are hover-driven (`ShellState.activePopup`, one open at a time). A cl
 straight to `visible`, the grab can silently fail to take and the menu never closes — plus a
 hover-leave close as a fallback. Open animation is `SurfaceAppear { target: <card>; shown:
 <window>.visible }` inside the card; closing is deliberately instant.
+Reduce motion (`Theme.reduceMotion`, = Hyprland's animations switch in `look.json`): any animation that
+moves, resizes, scales or rotates takes `duration: Theme.dur(ms)` (0 while it's on); fades, colour changes,
+spinners and carets keep their timing, and a decorative loop adds `&& !Theme.reduceMotion` to its `running`.
+Status colours (`critical`, `urgent`) are fixed hues that `wallpaper.py` doesn't re-tint (`FIXED`).
 
 ### cage patch (multi-monitor SDDM login)
 

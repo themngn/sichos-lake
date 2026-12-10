@@ -76,9 +76,9 @@ SCRIM_C = 0.08       # ... and its chroma cap, so a vivid sky doesn't turn neon 
 # Theme.qml's palette (keep in step with its literals) plus the two
 # hyprlock-only shades (its input field's fill and the now-playing line).
 BASE = {
-    "text": "#eef1ef", "textMuted": "#b6bdba", "textDim": "#949c99",
+    "text": "#eef1ef", "textMuted": "#c8d0cd", "textDim": "#aeb6b3",
     "cardBackground": "#141c1e", "accent": "#8fc4b7", "accentHover": "#a8d6cb",
-    "submap": "#e1ffdf", "success": "#b2cfb8", "critical": "#a9b495", "urgent": "#a5ac97",
+    "submap": "#e1ffdf", "success": "#b2cfb8", "critical": "#f8907f", "urgent": "#f2b966",
     "perfPerformance": "#a9b495", "perfBalanced": "#698b85", "perfPowerSaver": "#b2cfb8",
     "surface": "#1b1f1e", "surfaceRaised": "#252a29",
     "lockField": "#0e1415", "lockDim": "#b4bbaa",
@@ -86,6 +86,9 @@ BASE = {
 # What extract() finds in SoothingGreen.jpg (the default): BASE's accent
 # chroma corresponds to this much wallpaper chroma.
 REF_CHROMA = 0.0232
+# Status colours keep their own hue whatever the wallpaper: a warning must
+# never turn into the accent (Theme.qml's critical/urgent comment).
+FIXED = {"critical", "urgent"}
 
 
 def current():
@@ -182,6 +185,9 @@ def palette(hue, chroma):
     k, dh = new_c / acc_c, hue - acc_h
     out = {}
     for name, hexs in BASE.items():
+        if name in FIXED:
+            out[name] = hexs
+            continue
         L, C, H = to_oklch(hexs)
         cap = 0.035 if L > 0.8 else 0.02 if L < 0.35 else 0.10
         out[name] = from_oklch(L, min(C * k, max(C, cap)), (H + dh) % 360)
@@ -382,7 +388,7 @@ def listing():
     # "colors": the swatch the picker shows under the name.
     items = [{"path": p, "thumb": t,
               "name": "SichOS" if p == DEFAULT else os.path.splitext(os.path.basename(p))[0],
-              "colors": [pal[k] for k in ("accent", "accentHover", "success", "critical", "text")]}
+              "colors": [pal[k] for k in ("accent", "accentHover", "success", "perfPerformance", "text")]}
              for p, t, pal in zip(paths, thumbs, pals)]
     print(json.dumps({"current": cur, "dir": DIR, "follow": follow_colors(), "items": items}))
 

@@ -57,7 +57,7 @@ Rectangle {
     border.color: Theme.controlBorder
     border.width: row.solid || row.selected ? 0 : 1
     scale: area.pressed && row._acts ? 0.98 : 1
-    Behavior on scale { NumberAnimation { duration: 120 } }
+    Behavior on scale { NumberAnimation { duration: Theme.dur(120) } }
 
     MouseArea {
         id: area

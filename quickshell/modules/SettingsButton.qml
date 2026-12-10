@@ -20,7 +20,7 @@ Rectangle {
     color: btn.accent ? (area.containsMouse ? Theme.accentHover : Theme.accent)
         : Theme.settingsTint(area.containsMouse ? Theme.hoverFill : Qt.rgba(1, 1, 1, 0.08))
     scale: area.pressed ? 0.97 : 1
-    Behavior on scale { NumberAnimation { duration: 100 } }
+    Behavior on scale { NumberAnimation { duration: Theme.dur(100) } }
 
     Text {
         id: btnLabel

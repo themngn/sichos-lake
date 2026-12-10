@@ -318,7 +318,7 @@ MorphContent {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "\u{f0140}" // nf-md-chevron_down, turned up while open
                         rotation: page.countriesShown ? 180 : 0
-                        Behavior on rotation { NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic } }
+                        Behavior on rotation { NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic } }
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize - 2
@@ -607,7 +607,7 @@ MorphContent {
                     id: settingsChevron
                     text: "\u{f0140}" // nf-md-chevron_down, turned up while open
                     rotation: page.settingsOpen ? 180 : 0
-                    Behavior on rotation { NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic } }
+                    Behavior on rotation { NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic } }
                     color: Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize - 2
@@ -730,7 +730,7 @@ MorphContent {
         implicitHeight: col.open ? colInner.implicitHeight : 0
         height: implicitHeight
         clip: true
-        Behavior on height { NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic } }
         Column {
             id: colInner
             width: parent.width
@@ -834,7 +834,7 @@ MorphContent {
                 anchors.centerIn: parent
                 text: "\u{f0140}" // nf-md-chevron_down, turned up while expanded
                 rotation: lr.expanded ? 180 : 0
-                Behavior on rotation { NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic } }
+                Behavior on rotation { NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic } }
                 color: lrMoreArea.containsMouse ? Theme.text : Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSize

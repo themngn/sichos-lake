@@ -40,10 +40,14 @@ QtObject {
     // Theme palette derived from colors.toml (sage/spruce theme)
     readonly property color text: _c("text", "#eef1ef")
     // "Pro" look (style studies, 2026-11-29): near-neutral text with only a
-    // trace of the palette hue; textDim stays at or near WCAG AA (4.5:1) on
-    // the glass card even over a white page (blur brightness 0.45).
-    readonly property color textMuted: _c("textMuted", "#b6bdba")
-    readonly property color textDim: _c("textDim", "#949c99")
+    // trace of the palette hue. textDim is at WCAG AA (4.5:1) even in the
+    // worst case -- on a controlFill, on the glass card, over a white page
+    // (blur brightness 0.45): it was 3.4:1 there at #949c99, on 10px
+    // captions. textMuted moved up with it to stay a distinct step
+    // (text : muted : dim ~ 1.38 : 1.32 apart; tight, so size and weight
+    // carry more of the hierarchy than they used to).
+    readonly property color textMuted: _c("textMuted", "#c8d0cd")
+    readonly property color textDim: _c("textDim", "#aeb6b3")
 
     readonly property color background: "#000000"
     readonly property color cardBackground: _c("cardBackground", "#141c1e")
@@ -56,8 +60,14 @@ QtObject {
 
     readonly property color submap: _c("submap", "#e1ffdf")
     readonly property color success: _c("success", "#b2cfb8")
-    readonly property color critical: _c("critical", "#a9b495")
-    readonly property color urgent: _c("urgent", "#a5ac97")
+    // Status colours are real hues, never the palette's: both used to be
+    // pale sage (critical 1.1:1 against the accent), so a dying battery,
+    // a dropped network or an urgent workspace looked like normal state.
+    // wallpaper.py leaves them out of its re-tint (FIXED) for the same
+    // reason. Contrast on the solid card: critical 7.4:1, urgent 9.4:1;
+    // over glass on a white page 5.2 / 6.7.
+    readonly property color critical: _c("critical", "#f8907f")
+    readonly property color urgent: _c("urgent", "#f2b966")
 
     readonly property color perfPerformance: _c("perfPerformance", "#a9b495")
     readonly property color perfBalanced: _c("perfBalanced", "#698b85")
@@ -148,6 +158,12 @@ QtObject {
     readonly property color activeTextMuted: Qt.rgba(0.067, 0.09, 0.086, 0.72)
     readonly property color hoverFill: Qt.rgba(accent.r, accent.g, accent.b, 0.12)
     readonly property color selectedFill: Qt.rgba(accent.r, accent.g, accent.b, 0.20)
+    // Keyboard focus (KeyFocus.qml): a ring just outside the focused
+    // control, in the text colour -- the accent would vanish around an
+    // accent-filled "on" tile.
+    readonly property color focusRing: text
+    readonly property int focusRingWidth: 2
+    readonly property int focusRingGap: 2
     // macOS-menu-bar-style hover highlight behind a clickable bar item: a
     // soft neutral rounded fill, no border.
     readonly property color barItemHover: Qt.rgba(1, 1, 1, 0.12)
@@ -159,9 +175,20 @@ QtObject {
     // here means "fully rounded pill ends" at any bar thickness.
     readonly property int trackRadius: 100
     readonly property int trackHeight: 8
-    // Open animation for popups/menus (SurfaceAppear.qml): fade + scale-up.
+    // Reduce motion (Settings > Accessibility, the same switch as
+    // Hyprland's animations in look.json): every animation that moves,
+    // resizes, scales or rotates something runs through dur(), which is 0
+    // while it's on, so the change lands at once. Fades and colour changes
+    // keep their timing (Apple's HIG: replace motion with fades, not with
+    // nothing), and so do progress spinners and text carets, which carry
+    // meaning; decorative loops (the spinning record, the listening bars,
+    // the PIN bob, the battery blink) check reduceMotion themselves.
+    readonly property bool reduceMotion: !LookSettings.animations
+    function dur(ms) { return reduceMotion ? 0 : ms }
+    // Open animation for popups/menus (SurfaceAppear.qml): fade + scale-up
+    // (just the fade under reduce motion).
     readonly property int openDuration: 160
-    readonly property real openScaleFrom: 0.94
+    readonly property real openScaleFrom: reduceMotion ? 1 : 0.94
     // MorphPopup: how long the bar's shared popup card takes to slide and
     // reshape from one popup into the next.
     readonly property int morphDuration: 220

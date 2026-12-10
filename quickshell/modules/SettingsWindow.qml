@@ -410,7 +410,7 @@ FloatingWindow {
             height: entry.open ? kidCol.implicitHeight : 0
             visible: height > 0
             clip: true
-            Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
             Column {
                 id: kidCol
                 width: parent.width
@@ -498,7 +498,7 @@ FloatingWindow {
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize + 2
             rotation: nav.expanded ? 90 : 0
-            Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on rotation { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
         }
         MouseArea {
             id: navArea

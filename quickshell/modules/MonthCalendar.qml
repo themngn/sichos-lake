@@ -108,6 +108,9 @@ Column {
                     height: 30
                     radius: Theme.controlRadius
                     color: navArea.containsMouse ? Theme.hoverFill : "transparent"
+                    Accessible.role: Accessible.Button
+                    Accessible.name: navButton.modelData.delta < 0 ? "Previous month" : "Next month"
+                    Accessible.onPressAction: cal.shift(navButton.modelData.delta)
                     Text {
                         anchors.centerIn: parent
                         text: navButton.modelData.glyph
@@ -181,6 +184,12 @@ Column {
                     width: parent.cellWidth
                     height: 44
                     readonly property bool selected: dayCell.modelData.key === cal.selectedKey
+                    Accessible.role: Accessible.Button
+                    Accessible.name: dayCell.modelData.key + (dayCell.modelData.isToday ? ", today" : "")
+                        + (dayCell.modelData.events.length ? ", " + dayCell.modelData.events.length
+                            + (dayCell.modelData.events.length === 1 ? " event" : " events") : "")
+                    Accessible.selected: dayCell.selected
+                    Accessible.onPressAction: cal.selectedKey = dayCell.modelData.key
                     Rectangle {
                         anchors.centerIn: parent
                         width: 46

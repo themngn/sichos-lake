@@ -19,6 +19,11 @@ Item {
     // pill's MouseArea kept the hover (and showed its tooltip) instead of the
     // outer pill underneath it.
     property bool interactive: true
+    // Bar widgets are glyphs; their tooltip text is the best name they have.
+    property string accessibleName: root.tooltipText
+    Accessible.role: Accessible.Button
+    Accessible.name: root.accessibleName
+    Accessible.ignored: !root.interactive
 
     signal clicked(var mouse)
     signal wheel(var event)

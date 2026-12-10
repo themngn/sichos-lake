@@ -54,9 +54,9 @@ Column {
             clickable: false
             glyph: "\u{f00b5}"
             active: LookSettings.animations
-            title: "Window animations"
-            subtitle: LookSettings.animations ? "Windows and workspaces slide and fade"
-                : "Off: windows and workspaces change instantly"
+            title: "Animations"
+            subtitle: LookSettings.animations ? "Windows, workspaces and the shell slide and fade"
+                : "Off: things change in place, with fades only"
             Switch {
                 checked: LookSettings.animations
                 onToggled: LookSettings.set("animations", !LookSettings.animations)

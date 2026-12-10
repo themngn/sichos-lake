@@ -209,6 +209,7 @@ Pill {
     readonly property bool groupOpen: ShellState.activePopupScreen === root.screenName
         && root.groupIds.includes(ShellState.activePopup)
     onGroupOpenChanged: {
+        if (!root.groupOpen) ShellState.controlCenterKeys = false
         root.grabbing = false
         if (root.groupOpen) grabTimer.restart()
         // While open, no other bar popup may take over (see
@@ -222,6 +223,41 @@ Pill {
         id: grabTimer
         interval: 50
         onTriggered: root.grabbing = root.groupOpen
+    }
+
+    // Keyboard mode: opened with SUPER+N (ShellState.controlCenterKeys), the
+    // card takes the keyboard -- KeyNav as ShellState.keySink, so the bar
+    // holds exclusive keyboard focus and forwards keys (KeyNav.qml has the
+    // keys). Not on a click-open: the bar's keyboard focus and the focus
+    // grab don't mix (tested 2026-12-11: any keyboard focus on the bar while
+    // the grab covers bar + card clears the grab, which closes the card), so
+    // while in this mode the grab is off -- `typing` -- and a click outside
+    // doesn't close the card; Esc and SUPER+N do. A click inside ends the
+    // mode (panel's PointHandler) and the grab re-arms as for a closed
+    // password field. A page field that takes the keySink (Wi-Fi password)
+    // has it while open; it's claimed back once that lets go.
+    readonly property bool kbMode: root.anyOpen && ShellState.controlCenterKeys
+    property KeyNav keyNav: KeyNav {
+        space: panel
+        active: root.kbMode && ShellState.keySink === root.keyNav
+        // Back from a page to the main page, then closed.
+        onBackRequested: {
+            if (ShellState.activePopup === "quicksettings") ShellState.activePopup = ""
+            else root.openPopup("quicksettings")
+        }
+    }
+    function _claimKeys() {
+        if (root.kbMode && ShellState.keySink === null) {
+            ShellState.keySinkScreen = root.screenName
+            ShellState.keySink = root.keyNav
+        } else if (!root.kbMode && ShellState.keySink === root.keyNav) {
+            ShellState.keySink = null
+        }
+    }
+    onKbModeChanged: root._claimKeys()
+    Connections {
+        target: ShellState
+        function onKeySinkChanged() { Qt.callLater(root._claimKeys) }
     }
     HyprlandFocusGrab {
         windows: [root.QsWindow.window, root.popupHost ? root.popupHost.QsWindow.window : null].filter(w => !!w)
@@ -296,7 +332,7 @@ Pill {
         property real mediaListShown: panel.mediaListHeight
         Behavior on mediaListShown {
             enabled: root.mediaOpen
-            NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic }
         }
         // The page's height, kept from the last time it was visible: Column
         // doesn't lay out while hidden, so its implicitHeight is stale
@@ -342,9 +378,17 @@ Pill {
         // Whether the pointer is on the Control Center column (see the
         // focus grab's onCleared).
         HoverHandler { id: cardHover }
+        // A press anywhere on the card hands it back to the pointer (see kbMode).
+        PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onActiveChanged: if (active && root.kbMode) ShellState.controlCenterKeys = false
+        }
         Binding { target: PowerInfo; property: "active"; value: panel.shown }
         Binding { target: Displays; property: "active"; value: panel.shown }
-        Binding { target: AudioInfo; property: "active"; value: panel.shown || root.audioOpen }
+        // Also for the Now playing card: its faders are these streams'
+        // volumes, which read 0 while untracked -- every source showed 0%
+        // when that card was opened on its own (the hub had it beside this).
+        Binding { target: AudioInfo; property: "active"; value: panel.shown || root.audioOpen || root.mediaOpen }
 
         // Same sysfs node Backlight.qml/BacklightOSD.qml read.
         readonly property bool hasBacklight: blMax.text().length > 0
@@ -1264,7 +1308,7 @@ Pill {
                             radius: 12
                             color: Theme.activeFill
                             Behavior on x {
-                                NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                                NumberAnimation { duration: Theme.dur(320); easing.type: Easing.OutBack; easing.overshoot: 1.1 }
                             }
                         }
                         Row {
@@ -1304,10 +1348,15 @@ Pill {
                                             property: "scale"
                                             from: 0.7
                                             to: 1
-                                            duration: 360
+                                            duration: Theme.dur(360)
                                             easing.type: Easing.OutBack
                                             easing.overshoot: 2
                                         }
+                                    }
+                                    function pick() {
+                                        if (profileSeg.index === profileTrack.currentIndex) return
+                                        profileTrack.pickedIndex = profileSeg.index
+                                        UP.PowerProfiles.profile = profileSeg.modelData.profile
                                     }
                                     MouseArea {
                                         id: profileArea
@@ -1315,11 +1364,15 @@ Pill {
                                         hoverEnabled: true
                                         onContainsMouseChanged: cardTip.hover(profileSeg, containsMouse)
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (profileSeg.index === profileTrack.currentIndex) return
-                                            profileTrack.pickedIndex = profileSeg.index
-                                            UP.PowerProfiles.profile = profileSeg.modelData.profile
-                                        }
+                                        onClicked: profileSeg.pick()
+                                    }
+                                    KeyFocus {
+                                        nav: root.keyNav
+                                        role: Accessible.RadioButton
+                                        name: "Power mode: " + profileSeg.modelData.name
+                                        checkable: true
+                                        checked: profileSeg.current
+                                        activate: () => profileSeg.pick()
                                     }
                                 }
                             }
@@ -1343,12 +1396,14 @@ Pill {
                             visible: panel.editing
                             label: "Reset"
                             onClicked: ControlCenterTiles.reset()
+                            KeyFocus { nav: root.keyNav; name: "Reset tiles"; activate: () => ControlCenterTiles.reset() }
                         }
                         HeaderButton {
                             visible: panel.editing
                             label: "Done"
                             primary: true
                             onClicked: panel.editing = false
+                            KeyFocus { nav: root.keyNav; name: "Done editing tiles"; activate: () => panel.editing = false }
                         }
                         HeaderButton {
                             visible: !panel.editing
@@ -1357,6 +1412,7 @@ Pill {
                             tipText: "Edit tiles"
                             glyph: "\u{f03eb}" // nf-md-pencil
                             onClicked: panel.editing = true
+                            KeyFocus { nav: root.keyNav; name: "Edit tiles"; activate: () => panel.editing = true }
                         }
                     }
                 }
@@ -1372,7 +1428,7 @@ Pill {
                     id: tileGrid
                     width: parent.width
                     height: Math.max(0, ControlCenterTiles.layout.rows * (panel.tileHeight + panel.tileSpacing) - panel.tileSpacing)
-                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on height { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
                     // Over the "Add tiles" section, which a dragged tile
                     // can be pulled across.
                     z: 1
@@ -1403,10 +1459,10 @@ Pill {
                         border.color: Theme.accent
                         border.width: 1
                         opacity: 0.6
-                        Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on x { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
                     }
 
                     Repeater {
@@ -1470,16 +1526,16 @@ Pill {
                             width: tile.cell.w * panel.tileUnit + (tile.cell.w - 1) * panel.tileSpacing
                             height: tile.cell.h * panel.tileHeight + (tile.cell.h - 1) * panel.tileSpacing
                             z: tile.floating ? 10 : tile.resizing ? 5 : 0
-                            Behavior on x { enabled: !tile.floating; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                            Behavior on y { enabled: !tile.floating; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                            Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                            Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            Behavior on x { enabled: !tile.floating; NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                            Behavior on y { enabled: !tile.floating; NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                            Behavior on height { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
 
                             property alias settle: settle
                             ParallelAnimation {
                                 id: settle
-                                NumberAnimation { target: tile; property: "dragX"; to: tile.cellX; duration: 180; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: tile; property: "dragY"; to: tile.cellY; duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: tile; property: "dragX"; to: tile.cellX; duration: Theme.dur(180); easing.type: Easing.OutCubic }
+                                NumberAnimation { target: tile; property: "dragY"; to: tile.cellY; duration: Theme.dur(180); easing.type: Easing.OutCubic }
                             }
 
                             function startDrag(mx, my) {
@@ -1551,7 +1607,7 @@ Pill {
                                 scale: tile.dragging ? 1.03 : tapArea.pressed ? 0.96 : 1
                                 opacity: tile.held && tileGrid.dragOut ? 0.5 : 1
                                 Behavior on opacity { NumberAnimation { duration: 120 } }
-                                Behavior on scale { NumberAnimation { duration: 120 } }
+                                Behavior on scale { NumberAnimation { duration: Theme.dur(120) } }
                                 // Pro look: on = activeFill with dark text; off =
                                 // just a hairline (controlBorder), filled only
                                 // on hover. The accent ring is kept for edit
@@ -1581,6 +1637,19 @@ Pill {
                                         if (mouse.button === Qt.RightButton) { if (tile.info.more) root.openPopup(tile.info.more) }
                                         else panel.tileToggle(tile.tileId)
                                     }
+                                }
+                                // Enter = tap, Shift+Enter = its page (the
+                                // chevron / right-click). Not in edit mode:
+                                // that's pointer-only.
+                                KeyFocus {
+                                    nav: root.keyNav
+                                    keyEnabled: !panel.editing
+                                    name: tile.info.title || tile.info.label || tile.tileId
+                                    description: tile.info.sub || ""
+                                    checkable: !tile.info.opens
+                                    checked: !!tile.info.active
+                                    activate: () => panel.tileToggle(tile.tileId)
+                                    openPage: tile.info.more ? () => root.openPopup(tile.info.more) : null
                                 }
 
                                 // Top row: the whole tile when 1 row tall.
@@ -2118,6 +2187,7 @@ Pill {
                         spacing: 8
 
                         SliderRow {
+                            id: volumeRow
                             width: parent.width
                             maxValue: 1.5
                             rangeFollowsValue: true
@@ -2128,8 +2198,19 @@ Pill {
                             onGlyphClicked: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                             onMoved: (v) => { if (root.sink && root.sink.audio) root.sink.audio.volume = v }
                             onMore: root.openPopup("qs-audio")
+                            // ←/→ 5%, Enter mutes, Shift+Enter = Sound page.
+                            KeyFocus {
+                                nav: root.keyNav
+                                role: Accessible.Slider
+                                name: "Volume"
+                                description: Math.round(volumeRow.value * 100) + "%" + (volumeRow.dim ? ", muted" : "")
+                                adjust: (d) => volumeRow.moved(Math.max(0, Math.min(volumeRow.maxValue, volumeRow.value + d * 0.05)))
+                                activate: () => volumeRow.glyphClicked()
+                                openPage: () => volumeRow.more()
+                            }
                         }
                         SliderRow {
+                            id: brightnessRow
                             width: parent.width
                             // The laptop backlight, else every DDC/CI monitor
                             // as one level (Displays.setDdcBrightness).
@@ -2140,6 +2221,14 @@ Pill {
                                 : Math.max(0, Displays.ddcBrightness)
                             onMoved: (v) => panel.hasBacklight ? panel.setBacklight(v) : Displays.setDdcBrightness(v)
                             onMore: root.openPopup("qs-display")
+                            KeyFocus {
+                                nav: root.keyNav
+                                role: Accessible.Slider
+                                name: "Brightness"
+                                description: Math.round(brightnessRow.value * 100) + "%"
+                                adjust: (d) => brightnessRow.moved(Math.max(0.01, Math.min(1, brightnessRow.value + d * 0.05)))
+                                openPage: () => brightnessRow.more()
+                            }
                         }
                     }
 
@@ -2286,6 +2375,12 @@ Pill {
                             ShellState.activePopup = ""
                             SichosVersion.openDetails()
                         }
+                        KeyFocus {
+                            nav: root.keyNav
+                            name: "SichOS version " + versionChip.label
+                            description: "Opens update status in a terminal"
+                            activate: () => versionChip.clicked()
+                        }
                     }
                 }
 
@@ -2307,11 +2402,21 @@ Pill {
                         Repeater {
                             model: ["micmute", "nightlight", "hdr", "opaque", "gamefocus", "awake", "lid"]
                             delegate: FooterToggle {
+                                id: footerToggle
                                 required property string modelData
                                 tooltip: cardTip
                                 info: panel.tileInfo(modelData)
                                 onToggle: panel.tileToggle(modelData)
                                 onMore: if (info.more) root.openPopup(info.more)
+                                KeyFocus {
+                                    nav: root.keyNav
+                                    name: footerToggle.info.label || footerToggle.modelData
+                                    description: footerToggle.info.sub || ""
+                                    checkable: true
+                                    checked: !!footerToggle.info.active
+                                    activate: () => footerToggle.toggle()
+                                    openPage: footerToggle.info.more ? () => footerToggle.more() : null
+                                }
                             }
                         }
                     }
@@ -2321,6 +2426,7 @@ Pill {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
                         HeaderButton {
+                            id: powerButton
                             round: true
                             tooltip: cardTip
                             tipText: "Power menu"
@@ -2329,6 +2435,7 @@ Pill {
                                 ShellState.activePopup = ""
                                 Quickshell.execDetached(["quickshell", "ipc", "call", "power", "open"])
                             }
+                            KeyFocus { nav: root.keyNav; name: "Power menu"; activate: () => powerButton.clicked() }
                         }
                     }
                 }
@@ -2787,6 +2894,9 @@ Pill {
         property Item tooltip: null
         property string tipText: ""
         signal clicked()
+        Accessible.role: Accessible.Button
+        Accessible.name: hb.label || hb.tipText
+        Accessible.onPressAction: hb.clicked()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: hb.round ? 28 : hb.label !== "" ? hbText.implicitWidth + 18 : Theme.controlHeight
         height: hb.round ? 28 : Theme.controlHeight - 2

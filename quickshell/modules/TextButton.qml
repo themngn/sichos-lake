@@ -11,6 +11,9 @@ Item {
     property string glyph: ""
     property bool active: false
     signal clicked()
+    Accessible.role: Accessible.Button
+    Accessible.name: tb.label
+    Accessible.onPressAction: tb.clicked()
     implicitWidth: tbRow.implicitWidth
     implicitHeight: tbRow.implicitHeight
     Row {

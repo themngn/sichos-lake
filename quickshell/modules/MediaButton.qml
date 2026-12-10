@@ -20,7 +20,7 @@ Item {
             : mbArea.containsMouse && mb.enabledState ? Theme.hoverFill : "transparent"
         scale: mbArea.pressed ? 0.88 : 1
         Behavior on color { ColorAnimation { duration: 120 } }
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.dur(120); easing.type: Easing.OutCubic } }
     }
     Text {
         id: mbGlyph
@@ -40,7 +40,7 @@ Item {
         font.pixelSize: mb.filled ? Theme.fontSize - 1 : mb.big ? Theme.fontSize + 11 : mb.size < 34 ? Theme.fontSize + 3 : Theme.fontSize + 5
         scale: mbArea.pressed ? 0.88 : 1
         Behavior on color { ColorAnimation { duration: 120 } }
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.dur(120); easing.type: Easing.OutCubic } }
         transform: Scale { id: swapScale; origin.x: mbGlyph.width / 2; origin.y: mbGlyph.height / 2 }
     }
     // Play <-> pause: the new glyph fades and grows in instead of
@@ -54,7 +54,7 @@ Item {
     ParallelAnimation {
         id: swapAnim
         NumberAnimation { target: mbGlyph; property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
-        NumberAnimation { target: swapScale; properties: "xScale,yScale"; from: 0.5; to: 1; duration: 220; easing.type: Easing.OutBack }
+        NumberAnimation { target: swapScale; properties: "xScale,yScale"; from: 0.5; to: 1; duration: Theme.dur(220); easing.type: Easing.OutBack }
     }
     MouseArea {
         id: mbArea

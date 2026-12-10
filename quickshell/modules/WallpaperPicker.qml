@@ -279,7 +279,7 @@ PanelWindow {
                 readonly property bool isCurrent: modelData.path === win.current
                 width: isSelected ? list.wideWidth : list.narrowWidth
                 height: list.cardHeight
-                Behavior on width { NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Theme.dur(Theme.morphDuration); easing.type: Easing.OutCubic } }
 
                 ClippingRectangle {
                     anchors.fill: parent

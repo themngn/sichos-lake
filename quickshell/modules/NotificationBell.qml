@@ -11,6 +11,7 @@ Pill {
     readonly property bool cardOpen: ShellState.activePopup === "hub-notifications" && ShellState.activePopupScreen === root.screenName
 
     tooltipText: ShellState.notificationsMuted ? "Notifications · Do Not Disturb" : "Notifications"
+    accessibleName: root.tooltipText + (root.count > 0 ? ", " + root.count : "")
 
     onClicked: ShellState.toggleHubCard("hub-notifications", root.screenName)
     onHoveredChanged: if (root.hovered) ShellState.hoverHubCard("hub-notifications", root.screenName)

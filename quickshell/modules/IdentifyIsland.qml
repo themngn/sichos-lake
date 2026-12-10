@@ -61,8 +61,8 @@ PanelWindow {
         // Springs, not easing curves: size follows with a little give, and
         // the corner radius and both contents key off the live size, so
         // listening -> result -> gone is one continuous morph.
-        Behavior on width { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 } }
-        Behavior on height { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 } }
+        Behavior on width { enabled: !Theme.reduceMotion; SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 } }
+        Behavior on height { enabled: !Theme.reduceMotion; SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 } }
         Behavior on opacity {
             SequentialAnimation {
                 PauseAnimation { duration: win.shown ? 0 : 220 }
@@ -106,7 +106,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         height: 6
                         SequentialAnimation on height {
-                            running: win.phase === "listening"
+                            running: win.phase === "listening" && !Theme.reduceMotion
                             loops: Animation.Infinite
                             NumberAnimation { to: 10 + ((index * 7) % 5) * 3.4; duration: 260 + index * 70; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 6; duration: 300 + index * 55; easing.type: Easing.InOutSine }

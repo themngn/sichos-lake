@@ -87,11 +87,13 @@ Pill {
             color: root.charging ? Theme.success : root.critical ? Theme.critical : Theme.text
 
             property real blinkOpacity: 1
-            opacity: root.critical ? blinkOpacity : 1
+            opacity: root.critical && !Theme.reduceMotion ? blinkOpacity : 1
 
             // Mirrors waybar's @keyframes blink alternating the critical battery color
             SequentialAnimation on blinkOpacity {
-                running: root.critical
+                // Under reduce motion the critical colour and glyph carry it
+                // alone: no blinking (HIG: be cautious with blinking).
+                running: root.critical && !Theme.reduceMotion
                 loops: Animation.Infinite
                 NumberAnimation { from: 1; to: 0.25; duration: 500 }
                 NumberAnimation { from: 0.25; to: 1; duration: 500 }

@@ -857,7 +857,7 @@ Pill {
                         anchors.centerIn: parent
                         text: "\u{f078}" // nf-fa-chevron_down
                         rotation: picker.expanded ? 180 : 0
-                        Behavior on rotation { NumberAnimation { duration: 120 } }
+                        Behavior on rotation { NumberAnimation { duration: Theme.dur(120) } }
                         color: boxHover.containsMouse || picker.expanded ? Theme.text : Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize - 4

@@ -31,7 +31,7 @@ Pill {
     clip: true
     width: root.shown ? root.implicitWidth : 0
     Behavior on width {
-        NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
+        NumberAnimation { duration: Theme.dur(150); easing.type: Easing.OutQuad }
     }
     tooltipText: root.active ? "HDR on" : "HDR off"
 

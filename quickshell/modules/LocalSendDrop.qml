@@ -65,7 +65,7 @@ PanelWindow {
         anchors.top: parent.top
         width: 380
         height: recvCol.implicitHeight + 2 * Theme.surfacePadding
-        Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.dur(140); easing.type: Easing.OutCubic } }
 
         HoverHandler { onHoveredChanged: LocalSend.rhover = hovered }
 
@@ -176,7 +176,7 @@ PanelWindow {
                     radius: parent.radius
                     color: Theme.accent
                     width: recvCard.inc && recvCard.inc.total > 0 ? parent.width * Math.min(1, LocalSend.rreceived / recvCard.inc.total) : 0
-                    Behavior on width { NumberAnimation { duration: 150 } }
+                    Behavior on width { NumberAnimation { duration: Theme.dur(150) } }
                 }
             }
 
@@ -211,7 +211,7 @@ PanelWindow {
         y: recvCard.visible ? recvCard.height + 8 : 0
         width: 380
         height: content.implicitHeight + 2 * Theme.surfacePadding
-        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
 
         HoverHandler { onHoveredChanged: LocalSend.hover = hovered }
 
@@ -496,7 +496,7 @@ PanelWindow {
                         radius: parent.radius
                         color: Theme.accent
                         width: LocalSend.total > 0 ? parent.width * Math.min(1, LocalSend.sent / LocalSend.total) : 0
-                        Behavior on width { NumberAnimation { duration: 150 } }
+                        Behavior on width { NumberAnimation { duration: Theme.dur(150) } }
                     }
                 }
                 Row {

@@ -142,6 +142,8 @@ Rectangle {
                 font.pixelSize: Theme.fontSize - 1
                 color: muteArea.containsMouse ? Theme.text : Theme.textDim
 
+                Accessible.role: Accessible.Button
+                Accessible.name: entryItem.phoneMuted ? "Unmute this app's notifications" : "Mute this app's notifications"
                 MouseArea {
                     id: muteArea
                     anchors.fill: parent
@@ -160,10 +162,19 @@ Rectangle {
                 font.pixelSize: Theme.fontSize - 3
                 color: closeArea.containsMouse ? Theme.text : Theme.textDim
 
+                Accessible.role: Accessible.Button
+                Accessible.name: "Dismiss"
+                Accessible.onPressAction: closeArea.clicked(null)
+                // A 24px target for a ~7px glyph (it was ~18px, under the 20px
+                // floor). It reaches right into the card's padding rather than
+                // left, where the mute bell's own target starts 8px away.
                 MouseArea {
                     id: closeArea
-                    anchors.fill: parent
-                    anchors.margins: -6
+                    anchors.left: parent.left
+                    anchors.leftMargin: -2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 24
+                    height: 24
                     hoverEnabled: true
                     onClicked: entryItem.stacked ? NotificationHistory.removeMany(entryItem.stackIds)
                         : NotificationHistory.remove(entryItem.entry.id)
@@ -229,9 +240,12 @@ Rectangle {
         }
 
         Text {
-            text: Qt.formatDateTime(new Date(entryItem.expanded
-                ? entryItem.entry.bodies[0].time
-                : entryItem.entry.time), "MMM d, HH:mm")
+            // Just the time for today's: they sit under "Today" (or are
+            // messages from the last hours), so the date only repeated it.
+            text: {
+                const t = new Date(entryItem.expanded ? entryItem.entry.bodies[0].time : entryItem.entry.time)
+                return Qt.formatDateTime(t, t.toDateString() === new Date().toDateString() ? "HH:mm" : "MMM d, HH:mm")
+            }
             font.family: Theme.uiFontFamily
             font.pixelSize: Theme.fontSize - 3
             color: Theme.textDim

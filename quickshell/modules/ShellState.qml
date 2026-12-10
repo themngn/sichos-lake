@@ -49,6 +49,9 @@ QtObject {
     // and passes every key to keySink.handleKey(event) (Bar.qml).
     property var keySink: null
     property string keySinkScreen: ""
+    // The Control Center was opened with SUPER+N: QuickSettings takes the
+    // keyboard (a KeyNav as keySink) until it closes or is clicked in.
+    property bool controlCenterKeys: false
 
     // The split hub's own cards (Bar.qml), each dropping from its own bar
     // item; the Controls card is the Control Center's "quicksettings"/"qs-*"
@@ -112,6 +115,9 @@ QtObject {
             }
             const mon = Hyprland.focusedMonitor
             if (!mon) return
+            // Opened from the keyboard, so it's driven from the keyboard
+            // (QuickSettings' kbMode) until the pointer clicks in it.
+            root.controlCenterKeys = true
             root.activePopupScreen = mon.name
             root.activePopup = "quicksettings"
         }

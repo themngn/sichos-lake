@@ -148,7 +148,7 @@ Column {
                             // Rain chance only once it's worth noticing.
                             text: hourCell.modelData.precipProb >= 20 ? hourCell.modelData.precipProb + "%" : " "
                             font.family: Theme.uiFontFamily
-                            font.pixelSize: Theme.fontSize - 4
+                            font.pixelSize: Theme.fontSize - 3
                             color: Theme.accentHover
                         }
                     }

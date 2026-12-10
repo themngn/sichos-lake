@@ -125,6 +125,21 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         model: ag.items
         section.property: "day"
+        // Fewer events than rows: say where the list stops (a month out,
+        // GoogleCalendar.agenda), so the space under it reads as "nothing
+        // else", not as still loading.
+        footer: Text {
+            readonly property date limit: new Date(ag.today.getFullYear(), ag.today.getMonth() + 1, ag.today.getDate())
+            visible: GoogleCalendar.connected && ag.items.length > 0 && ag.items.length < ag.rows
+            width: ListView.view ? ListView.view.width : 0
+            height: visible ? implicitHeight + 14 : 0
+            topPadding: 14
+            leftPadding: ag.timeWidth
+            text: "Nothing else until " + Qt.formatDate(limit, "d MMM")
+            font.family: Theme.uiFontFamily
+            font.pixelSize: Theme.fontSize - 2
+            color: Theme.textDim
+        }
         // Day heading with visual distance cues instead of more words:
         // a gap rule above it when days are skipped (dotted = later the
         // same week, solid = a later week), and a small "in 8d" chip --
@@ -183,7 +198,7 @@ Item {
                         anchors.centerIn: parent
                         text: parent.label
                         font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 4
+                        font.pixelSize: Theme.fontSize - 3
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                         color: sec.n < 7 ? Theme.text : Theme.textDim

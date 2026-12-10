@@ -371,7 +371,7 @@ Scope {
                         // the Column owns y).
                         transform: Translate { id: bob }
                         SequentialAnimation {
-                            running: lockCover.wanted
+                            running: lockCover.wanted && !Theme.reduceMotion
                             loops: Animation.Infinite
                             onRunningChanged: if (!running) bob.y = 0
                             NumberAnimation { target: bob; property: "y"; from: 0; to: -4; duration: 450; easing.type: Easing.InOutSine }
@@ -402,7 +402,7 @@ Scope {
                                 border.width: 1
                                 border.color: lockCover.opening ? Theme.success : Theme.textMuted
                                 scale: on ? 1 : 0.8
-                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+                                Behavior on scale { NumberAnimation { duration: Theme.dur(120); easing.type: Easing.OutBack } }
                             }
                         }
                     }
@@ -421,13 +421,13 @@ Scope {
         SequentialAnimation {
             id: openAnim
             // Pop: the open lock overshoots a little and settles.
-            NumberAnimation { target: lockIcon; property: "scale"; from: 1; to: 1.25; duration: 90; easing.type: Easing.OutQuad }
-            NumberAnimation { target: lockIcon; property: "scale"; to: 1; duration: 110; easing.type: Easing.OutBack }
+            NumberAnimation { target: lockIcon; property: "scale"; from: 1; to: 1.25; duration: Theme.dur(90); easing.type: Easing.OutQuad }
+            NumberAnimation { target: lockIcon; property: "scale"; to: 1; duration: Theme.dur(110); easing.type: Easing.OutBack }
             // Then the cover lifts away like a curtain. Same curve as the
             // phone window's own slides (easeOutQuint).
             ParallelAnimation {
                 NumberAnimation {
-                    target: coverCard; property: "y"; to: -lockCover.height; duration: 320
+                    target: coverCard; property: "y"; to: -lockCover.height; duration: Theme.dur(320)
                     easing.type: Easing.BezierSpline; easing.bezierCurve: [0.23, 1, 0.32, 1, 1, 1]
                 }
                 NumberAnimation { target: coverCard; property: "opacity"; to: 0; duration: 320; easing.type: Easing.InQuad }
@@ -697,7 +697,7 @@ Scope {
             color: hot ? Theme.accent : Theme.surfaceRaised
             border.width: 1.5
             border.color: hot ? Theme.accentHover : Theme.surfaceBorder
-            Behavior on width { NumberAnimation { duration: 120 } }
+            Behavior on width { NumberAnimation { duration: Theme.dur(120) } }
             Behavior on color { ColorAnimation { duration: 120 } }
             Rectangle {
                 anchors.centerIn: parent

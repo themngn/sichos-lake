@@ -305,7 +305,7 @@ Item {
                 text: monRect.modelData.model
                 color: Theme.textMuted
                 font.family: Theme.uiFontFamily
-                font.pixelSize: Theme.fontSize - 4
+                font.pixelSize: Theme.fontSize - 3
                 elide: Text.ElideRight
             }
             Text {
@@ -316,7 +316,7 @@ Item {
                 text: monRect.modelData.name
                 color: monRect.selected ? Theme.text : Theme.textMuted
                 font.family: Theme.uiFontFamily
-                font.pixelSize: Theme.fontSize - 4
+                font.pixelSize: Theme.fontSize - 3
                 elide: Text.ElideRight
             }
             Row {
@@ -330,14 +330,14 @@ Item {
                     text: "VRR"
                     color: Theme.accent
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 4
+                    font.pixelSize: Theme.fontSize - 3
                 }
                 Text {
                     visible: monRect.modelData.hdrCapable
                     text: "HDR"
                     color: Theme.accent
                     font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 4
+                    font.pixelSize: Theme.fontSize - 3
                 }
             }
 
@@ -355,7 +355,7 @@ Item {
                 text: monRect.modelData.disabled ? monRect.modelData.offText : "This screen"
                 color: Theme.textDim
                 font.family: Theme.uiFontFamily
-                font.pixelSize: Theme.fontSize - 4
+                font.pixelSize: Theme.fontSize - 3
             }
         }
     }

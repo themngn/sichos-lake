@@ -394,7 +394,7 @@ PanelWindow {
                         NumberAnimation { property: "opacity"; to: 0; duration: Theme.openDuration }
                     }
                     displaced: Transition {
-                        NumberAnimation { property: "y"; duration: Theme.openDuration; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "y"; duration: Theme.dur(Theme.openDuration); easing.type: Easing.OutCubic }
                     }
 
                     delegate: Item {

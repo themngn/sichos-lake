@@ -51,7 +51,7 @@ Canvas {
         target: mg
         property: "shift"
         to: 0
-        duration: SystemStats.sampleInterval
+        duration: Theme.dur(SystemStats.sampleInterval)
     }
 
     onPaint: {
