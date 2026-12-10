@@ -237,12 +237,17 @@ Pill {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: (modelData.name.startsWith("special:") ? modelData.name.substring(8) : modelData.name) + ":"
+                        // An empty workspace is just its number, a step dimmer
+                        // than ones with windows (no colon: nothing follows it).
+                        readonly property bool empty: wsItem.windows.length === 0
+                        text: (modelData.name.startsWith("special:") ? modelData.name.substring(8) : modelData.name)
+                            + (empty ? "" : ":")
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
                         color: modelData.focused ? Theme.text
                              : modelData.urgent ? Theme.urgent
-                             : wsMouse.containsMouse ? Theme.text : Theme.textMuted
+                             : wsMouse.containsMouse ? Theme.text
+                             : empty ? Theme.textDim : Theme.textMuted
                     }
 
                     Row {
