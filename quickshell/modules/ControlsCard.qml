@@ -9,8 +9,9 @@ import QtQuick
 // tallest page at all times: the Pen tablet page alone is ~700px, and
 // sizing to it left a gap under the main page's sliders. The pages are
 // MorphContents nested in here, out of MorphPopup's sight (it only picks
-// among its own direct children). The system strip (CPU / RAM / GPU / network, System
-// Update) sits under the pages.
+// among its own direct children). Under the pages, on every one of them:
+// the paired phone's card (PhoneCard; moved here from the Notifications
+// card), then the system strip (CPU / RAM / GPU / network, System Update).
 MorphContent {
     id: root
 
@@ -28,8 +29,9 @@ MorphContent {
     readonly property var _pages: Array.from(slotItem.children).filter(c => !!c)
     implicitWidth: Math.max(0, ...root._pages.map(c => c.implicitWidth))
     readonly property Item _main: root._pages.find(c => c.objectName === "cc-main") || null
+    readonly property real _below: phone.height + Theme.sectionSpacing + strip.height
     implicitHeight: Math.min(root.maxHeight, Math.max(root._main ? root._main.implicitHeight : 0,
-        ...root._pages.filter(c => c.shown).map(c => c.implicitHeight)) + strip.height)
+        ...root._pages.filter(c => c.shown).map(c => c.implicitHeight)) + root._below)
 
     // Swallows clicks on the card's empty areas.
     MouseArea { anchors.fill: parent }
@@ -37,8 +39,16 @@ MorphContent {
     Item {
         id: slotItem
         width: parent.width
-        height: parent.height - strip.height
+        height: parent.height - root._below
         clip: true
+    }
+    PhoneCard {
+        id: phone
+        anchors.bottom: strip.top
+        anchors.bottomMargin: Theme.sectionSpacing
+        x: Theme.surfacePadding
+        width: parent.width - 2 * Theme.surfacePadding
+        screenName: root.screenName
     }
     SystemStrip {
         id: strip

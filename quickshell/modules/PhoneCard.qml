@@ -4,11 +4,11 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
 
-// The paired phone (sichlink), above the notifications' bottom edge: a
+// The paired phone (sichlink), in the Controls card above its system strip: a
 // small phone with its own wallpaper, its name, lock / battery state and
 // what's running (mirror, drive, display), and the actions -- Mirror,
 // Files, then Unlock while locked or Display. The card (or its chevron)
-// opens the Phone page in this column. Not paired / no daemon: its state
+// opens the Phone page in that card. Not paired / no daemon: its state
 // and a way to the page.
 Rectangle {
     id: pc

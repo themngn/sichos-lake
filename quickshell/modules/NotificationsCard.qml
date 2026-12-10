@@ -4,9 +4,8 @@ import Quickshell
 
 // The split hub's Notifications card, dropping from the bell (NotificationBell
 // left of the clock): the history as one stack per app, sorted by newest into
-// Messages / Today / Yesterday / Earlier (NotificationHistory, AppStack), and
-// the paired phone's card at the bottom (PhoneCard; its page opens in the
-// Controls card). One fixed size; the list scrolls.
+// Messages / Today / Yesterday / Earlier (NotificationHistory, AppStack).
+// One fixed size; the list scrolls. (The phone card is in the Controls card.)
 MorphContent {
     id: root
 
@@ -23,7 +22,7 @@ MorphContent {
     // Swallows clicks on the card's empty areas.
     MouseArea { anchors.fill: parent }
 
-    // --- Notifications (and the phone card under them) ---
+    // --- Notifications ---
     Item {
         id: notifColumn
         x: Theme.surfacePadding
@@ -86,7 +85,7 @@ MorphContent {
         Column {
             visible: notifColumn.count === 0
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (phoneCard.y - height) / 2
+            y: (parent.height - height) / 2
             spacing: 8
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -109,8 +108,8 @@ MorphContent {
             id: notifList
             anchors.top: notifHeader.bottom
             anchors.topMargin: 6
-            anchors.bottom: notifDivider.top
-            anchors.bottomMargin: Theme.sectionSpacing
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.surfacePadding
             width: parent.width
             clip: true
             spacing: 6
@@ -185,23 +184,6 @@ MorphContent {
                     GradientStop { position: 1; color: notifList.fadeBottom ? "transparent" : "white" }
                 }
             }
-        }
-        // Between the notifications and the phone card.
-        Rectangle {
-            id: notifDivider
-            visible: notifList.visible
-            anchors.bottom: phoneCard.top
-            anchors.bottomMargin: Theme.sectionSpacing
-            width: parent.width
-            height: 1
-            color: Theme.separator
-        }
-        PhoneCard {
-            id: phoneCard
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Theme.surfacePadding
-            width: parent.width
-            screenName: root.screenName
         }
     }
 
