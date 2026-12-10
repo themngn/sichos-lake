@@ -14,7 +14,7 @@ Pill {
     property var controlCenter: null
 
     // Set false to drop the badges and go by the dimming alone.
-    property bool badges: true
+    property bool badges: false
 
     // [{ icon, playing }], icon "" = none found (a music note stands in).
     readonly property var active: {
