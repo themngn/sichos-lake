@@ -10,7 +10,7 @@ import Quickshell.Services.Notifications
 // quickshell-native rather than external processes. One toast per
 // notification, stacked newest-at-bottom in arrival order — no folding of
 // same-app/summary runs into a single collapsible entry (that's
-// NotificationHistory.qml/Hub.qml's job for the persisted
+// NotificationHistory.qml/NotificationsCard.qml's job for the persisted
 // history; a burst of live toasts is short-lived enough that stacking them
 // plainly reads better than a dropdown affordance on a fast-changing list).
 //

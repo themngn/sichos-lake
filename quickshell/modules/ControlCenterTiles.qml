@@ -20,8 +20,8 @@ QtObject {
     // Not tiles anymore (a saved layout that still lists them just drops
     // them): "hotspot" and "dns" moved into the Wi-Fi page (WifiMenu.qml),
     // "version" into the footer's version chip, "stats" and "update" into
-    // the hub's system strip, "phone" into the phone card under the hub's
-    // notifications (Hub.qml); "hdr", "nightlight", "opaque", "micmute",
+    // the Controls card's system strip, "phone" into the phone card in the
+    // Notifications card (PhoneCard.qml); "hdr", "nightlight", "opaque", "micmute",
     // "gamefocus", "awake" and "lid" into icon switches in the footer
     // (QuickSettings.qml).
     readonly property int columns: 4
@@ -30,7 +30,7 @@ QtObject {
     // tile (its old per-radio buttons just repeated Wi-Fi/Bluetooth's).
     readonly property var fixedSize: ["airplane"]
     // Every tile is shown at one size now, half the card wide and one row
-    // tall (the hub's Controls column: two even columns of name + status
+    // tall (the Controls card: two even columns of name + status
     // tiles, no mix of sizes). Saved sizes (w/h) are still read and kept
     // in control-center.json, just not used -- so the old per-tile sizes
     // come back if this is ever reverted. Edit mode still adds, removes

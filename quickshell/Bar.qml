@@ -211,6 +211,7 @@ PanelWindow {
 
     // Left section
     Row {
+        id: leftSection
         anchors {
             left: parent.left
             leftMargin: 8
@@ -259,8 +260,6 @@ PanelWindow {
     ClockWidget {
         id: clock
         screenName: bar.screen.name
-        hub: hub
-        weather: weatherPill
         anchors {
             horizontalCenter: parent.horizontalCenter
             verticalCenter: parent.verticalCenter
@@ -307,6 +306,24 @@ PanelWindow {
     // Once any pill has grown enough to be hovered directly, its own
     // MouseArea (real, geometry-accurate, unlike the fixed bootstrap zone
     // above) keeps the whole row revealed -- see toggleHoverZone's comment.
+    // What's playing, opening the Now playing card. Left of the toggle row's
+    // whole expanded footprint (toggleHoverZone), not next to the collapsed
+    // row: inside it, hovering the item would reveal the row and push the
+    // item out from under the pointer. So there's a gap the row's width while
+    // it's collapsed.
+    NowPlayingButton {
+        id: mediaButton
+        anchors {
+            right: toggleHoverZone.left
+            rightMargin: 4
+            verticalCenter: parent.verticalCenter
+        }
+        screenName: bar.screen.name
+        controlCenter: controlCenter
+        // Up to just short of the left section.
+        maxWidth: Math.max(80, Math.min(260, toggleHoverZone.x - 4 - leftSection.width - 48))
+    }
+
     readonly property bool anyToggleHovered: idleToggle.hovered
         || micMuteToggle.hovered || notificationMuteToggle.hovered
     readonly property bool toggleRowRevealed: toggleRowHover.hovered || bar.toggleRowPopupOpen || bar.anyToggleHovered
@@ -318,34 +335,42 @@ PanelWindow {
         bar: bar
     }
 
-    // Notifications, calendar, weather and the Control Center in one card
-    // under the clock (opened by the clock, the Control Center pill and
-    // SUPER+N). Lives in the morph card like the hover popups.
-    readonly property Item _hub: Hub {
-        id: hub
+    // The split hub: separate cards, each hanging from its own bar item, one
+    // at a time in the morph card (moving between them slides and reshapes
+    // it). Now playing (left of the clock; QuickSettings' own "hub-media"
+    // card), Today (the clock), Weather (after the clock), Notifications
+    // (the bell) and Controls (the Control Center's icons at the right end;
+    // SUPER+N). One popup group with one focus grab and lock, owned by
+    // QuickSettings (groupIds); while a card is open, hovering another
+    // card's item moves it there (ShellState.hoverHubCard).
+    // The cards' 4px gap under the bar (MorphPopup), and the same above the
+    // monitor's bottom edge.
+    readonly property real hubMaxHeight: bar.screen.height - Theme.barHeight - 8
+    readonly property Item _todayCard: TodayCard {
         parent: barMorph.slot
         anchorItem: clock
         screenName: bar.screen.name
-        weather: weatherPill
-        barWindow: bar
-        updater: controlCenter.updater
-        // The card's 4px gap under the bar (MorphPopup), and the same above
-        // the monitor's bottom edge.
-        maxHeight: bar.screen.height - Theme.barHeight - 8
     }
-    // The Control Center, rendered into the hub's Controls column so its
-    // pages swap inside the hub's fixed frame. No bar icon of its own
-    // anymore (nor a bell: the hub's notifications column replaced the
-    // drawer) -- the clock is the one way in, plus SUPER+N. Hidden rather
-    // than dropped: it owns the controls' state, focus grab and pages.
-    QuickSettings {
-        id: controlCenter
-        visible: false
+    readonly property Item _weatherCard: WeatherCard {
+        parent: barMorph.slot
+        anchorItem: weatherButton
         screenName: bar.screen.name
-        popupHost: hub.controlsSlot
-        popupOverlay: barMorph.overlay
-        phoneHost: hub.phoneSlot
-        maxCardHeight: hub.maxHeight
+        weather: weatherPill
+    }
+    readonly property Item _notificationsCard: NotificationsCard {
+        parent: barMorph.slot
+        anchorItem: notificationBell
+        screenName: bar.screen.name
+        maxHeight: bar.hubMaxHeight
+    }
+    // The Control Center's pages, in one fixed-size card.
+    readonly property Item _controlsCard: ControlsCard {
+        id: controlsCard
+        parent: barMorph.slot
+        anchorItem: controlCenter
+        screenName: bar.screen.name
+        updater: controlCenter.updater
+        maxHeight: bar.hubMaxHeight
     }
 
     Row {
@@ -401,13 +426,16 @@ PanelWindow {
         }
         spacing: 4
 
+        // The current weather, opening the Weather card.
+        WeatherButton { id: weatherButton; screenName: bar.screen.name; weather: weatherPill }
+
         // The LocalSend shelf, folded (modules/LocalSendIndicator.qml):
-        // first right of the clock, hidden unless the shelf is active on
-        // this screen.
+        // right of the clock and its weather, hidden unless the shelf is
+        // active on this screen.
         LocalSendIndicator { screenName: bar.screen.name }
 
-        // Hidden: the clock shows its icon and temperature (one date + weather
-        // pill) and the hub its forecast; it stays as their data source
+        // Hidden: WeatherButton shows its icon and temperature and the
+        // Weather card its forecast; it stays as their data source
         // (weather.py poll + cache).
         Weather { id: weatherPill; visible: false; screenName: bar.screen.name; popupHost: barMorph.slot }
         // User-local, not part of this repo — see CustomWidget.qml's own
@@ -472,6 +500,29 @@ PanelWindow {
                 width: item && item.visible ? item.implicitWidth : 0
                 sourceComponent: bar.componentFor(modelData)
             }
+        }
+
+        // The split hub's last two bar items, after the configurable
+        // widgets: the bell (Notifications card), then the Control Center's
+        // network / battery icons (Controls card). The Control Center owns
+        // the controls' state, the cards' focus grab and lock, its pages
+        // (rendered into the Controls card's slot, which keeps one size
+        // across them) and the Now playing card. Its Phone page opens there
+        // too (no phoneHost), from the Notifications card's phone card as well.
+        NotificationBell {
+            id: notificationBell
+            screenName: bar.screen.name
+            horizontalPadding: 4 * Theme.barIconSpacingScale
+        }
+        QuickSettings {
+            id: controlCenter
+            screenName: bar.screen.name
+            horizontalPadding: 4 * Theme.barIconSpacingScale
+            popupHost: controlsCard.slot
+            popupOverlay: barMorph.overlay
+            mediaHost: barMorph.slot
+            mediaAnchor: mediaButton
+            maxCardHeight: bar.hubMaxHeight
         }
     }
 }

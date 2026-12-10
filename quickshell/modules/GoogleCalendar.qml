@@ -64,7 +64,7 @@ QtObject {
     function refresh() {
         if (!root._proc.running) root._proc.running = true
     }
-    // Hub open: refresh if the last answer is more than 2 minutes old.
+    // Today card open: refresh if the last answer is more than 2 minutes old.
     function refreshIfStale() {
         if (Date.now() - root._lastRun > 120000) root.refresh()
     }

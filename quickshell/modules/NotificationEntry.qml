@@ -4,7 +4,7 @@ import Quickshell
 // One notification-history entry as a card, laid out exactly like the live
 // toast (Notifications.qml) -- icon + bold summary + close in the header,
 // body, then time -- so a notification looks the same before and after it
-// lands in history. Used by the hub's notifications column (Hub.qml);
+// lands in history. Used by the Notifications card (NotificationsCard.qml);
 // `activated` is a click on the card (the caller runs
 // NotificationHistory.activate and closes itself).
 Rectangle {

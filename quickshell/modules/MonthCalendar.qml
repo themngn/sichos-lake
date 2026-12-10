@@ -1,0 +1,196 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Widgets
+
+// Month grid, Monday first, always six rows (so its height never
+// changes from month to month). The month name returns to today.
+Column {
+    id: cal
+    spacing: 6
+
+    property date today: new Date()
+    property date viewDate: new Date()
+    // The agenda's day (GoogleCalendar.dayKey); clicking a day picks it.
+    property string selectedKey: GoogleCalendar.dayKey(new Date())
+    // Bound to its card's `shown` (TodayCard): back to the current month (and today) on
+    // every open, and fresh events if the last fetch is a while ago.
+    property bool open: false
+    onOpenChanged: {
+        if (!cal.open) return
+        cal.today = new Date()
+        cal.viewDate = new Date()
+        cal.selectedKey = GoogleCalendar.dayKey(cal.today)
+        GoogleCalendar.refreshIfStale()
+    }
+    function shift(delta) {
+        cal.viewDate = new Date(cal.viewDate.getFullYear(), cal.viewDate.getMonth() + delta, 1)
+    }
+    readonly property bool isCurrentMonth: cal.viewDate.getFullYear() === cal.today.getFullYear()
+        && cal.viewDate.getMonth() === cal.today.getMonth()
+    // 42 cells: {day, key, inMonth, weekend, isToday, events}
+    readonly property var cells: {
+        const y = cal.viewDate.getFullYear(), m = cal.viewDate.getMonth()
+        const lead = (new Date(y, m, 1).getDay() + 6) % 7
+        const out = []
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(y, m, 1 - lead + i)
+            const key = GoogleCalendar.dayKey(d)
+            out.push({
+                day: d.getDate(),
+                key: key,
+                events: GoogleCalendar.eventsOn(key),
+                inMonth: d.getMonth() === m,
+                weekend: i % 7 >= 5,
+                isToday: d.getFullYear() === cal.today.getFullYear() && d.getMonth() === cal.today.getMonth()
+                    && d.getDate() === cal.today.getDate()
+            })
+        }
+        return out
+    }
+
+    Item {
+        width: parent.width
+        height: 30
+        Row {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            Text {
+                id: monthName
+                text: Qt.locale().standaloneMonthName(cal.viewDate.getMonth())
+                font.family: Theme.uiFontFamily
+                font.pixelSize: Theme.fontSize + 9
+                font.weight: Font.DemiBold
+                color: monthArea.containsMouse && !cal.isCurrentMonth ? Theme.accentHover : Theme.text
+                MouseArea {
+                    id: monthArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: cal.isCurrentMonth ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: {
+                        cal.today = new Date()
+                        cal.viewDate = new Date()
+                        cal.selectedKey = GoogleCalendar.dayKey(cal.today)
+                    }
+                }
+            }
+            Text {
+                anchors.baseline: monthName.baseline
+                text: cal.viewDate.getFullYear()
+                font.family: Theme.uiFontFamily
+                font.pixelSize: Theme.fontSize - 1
+                color: Theme.textDim
+            }
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Repeater {
+                model: [{ glyph: "\u{f0141}", delta: -1 }, { glyph: "\u{f0142}", delta: 1 }] // chevron_left / _right
+                delegate: Rectangle {
+                    id: navButton
+                    required property var modelData
+                    width: 26
+                    height: 26
+                    radius: Theme.controlRadius
+                    color: navArea.containsMouse ? Theme.hoverFill : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: navButton.modelData.glyph
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize + 3
+                        color: Theme.textMuted
+                    }
+                    MouseArea {
+                        id: navArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: cal.shift(navButton.modelData.delta)
+                    }
+                }
+            }
+        }
+    }
+
+    Grid {
+        columns: 7
+        rowSpacing: 2
+        readonly property real cellWidth: Math.floor(cal.width / 7)
+
+        Repeater {
+            model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+            delegate: Text {
+                required property string modelData
+                width: parent.cellWidth
+                height: 20
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: modelData
+                font.family: Theme.uiFontFamily
+                font.pixelSize: Theme.fontSize - 3
+                font.bold: true
+                color: Theme.textDim
+            }
+        }
+        Repeater {
+            model: cal.cells
+            delegate: Item {
+                id: dayCell
+                required property var modelData
+                width: parent.cellWidth
+                height: 32
+                readonly property bool selected: dayCell.modelData.key === cal.selectedKey
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 34
+                    height: 28
+                    radius: Theme.controlRadius
+                    color: dayCell.modelData.isToday ? Theme.activeFill
+                        : dayCell.selected ? Theme.selectedFill
+                        : dayArea.containsMouse ? Theme.hoverFill : "transparent"
+                }
+                // Up to three dots, one per event, in the event's colour
+                // (on today's accent cell, plain text colour).
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 4
+                    spacing: 2
+                    Repeater {
+                        model: dayCell.modelData.events.slice(0, 3)
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 4
+                            height: 4
+                            radius: 2
+                            color: dayCell.modelData.isToday ? Theme.activeText
+                                : (modelData.color || Theme.accent)
+                            opacity: dayCell.modelData.inMonth ? 1 : 0.4
+                        }
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: dayCell.modelData.day
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize - 1
+                    font.bold: dayCell.modelData.isToday
+                    color: dayCell.modelData.isToday ? Theme.activeText
+                        : !dayCell.modelData.inMonth ? Qt.rgba(1, 1, 1, 0.22)
+                        : dayCell.modelData.weekend ? Theme.textMuted : Theme.text
+                }
+                MouseArea {
+                    id: dayArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: cal.selectedKey = dayCell.modelData.key
+                }
+            }
+        }
+    }
+}

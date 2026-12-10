@@ -137,7 +137,7 @@ it before "fixing" something that looks odd but is deliberately worked around.
   id; root.activePopupScreen = screen } }` to the *deployed* `ShellState.qml` only, then
   `quickshell ipc call dbgpopup open bluetooth DP-2` + `grim -g "x,y wxh" out.png` (popup ids are the
   modules' `popupId` strings: hdr, ai-model-usage, idle, gamefocus, mic, bluetooth, display,
-  system-update, sunset, quicksettings (= the hub) and its pages qs-*). An IPC-opened hover popup with no
+  system-update, sunset, quicksettings (= the Controls card) and its pages qs-*, and the split hub's cards hub-today, hub-weather, hub-notifications, hub-media). An IPC-opened hover popup with no
   pointer over it closes after ~300ms (the hover close check), so grab within ~0.25s; the Control Center
   doesn't (it closes only on a click outside). Restore the deployed file from the repo afterwards and confirm with
   `quickshell ipc show` that `dbgpopup` is gone.
@@ -236,7 +236,7 @@ own files.
   `BarSettings.orderedIds()` picks which widgets render and in what order via a `Loader`/`Component`
   switch (`componentFor(id)`), so reordering/hiding a widget is a settings change, not a `Bar.qml` edit.
   The toggle row is fixed and outside that system. `QuickSettings.qml` (the "Control Center") used to be one of those widgets
-  (now hidden, shown in the hub -- see below), standing in for Network/Bluetooth/Volume/Backlight/PowerProfile/Battery/Display/Phone (disabled by
+  (now fixed at the bar's right end as the Controls card's bar item -- see below), standing in for Network/Bluetooth/Volume/Backlight/PowerProfile/Battery/Display/Phone (disabled by
   default, still available individually), and also repeats the toggle row's switches as tiles (same
   state calls, the row itself stays). Its bar icons are those widgets instantiated with
   `Pill.interactive: false` (`enabled: false` isn't enough: Qt 6 still delivers hover to disabled
@@ -247,30 +247,38 @@ own files.
   and pinned to the column's bottom edge (the page takes its host's full height, sized from
   implicitHeight so it doesn't feed back) the Hotspot row (switch + chevron to `qs-hotspot`, whose
   back arrow returns to Wi-Fi), DNS (Default / Mullvad Base) and Network settings; neither is a
-  tile anymore. **It lives inside the hub** (`Hub.qml`): one
-  fixed card under the clock with three columns -- notifications (NotificationHistory as one stack per app,
-  however interleaved, sorted by newest into Messages/Today/Yesterday/Earlier, `NotificationEntry.qml`
-  cards; it replaced the bell + drawer) with the phone card at its bottom (sichlink: wallpaper
-  preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page *in that column* --
-  QuickSettings' `phoneHost` = `hub.phoneSlot`, its main page staying up beside it), Today (month
-  grid with Google Calendar dots, the selected day's agenda -- one section per day, time on the left, at least
-  three events, topped up from the following days, fixed height, scrolls; ⟳ refreshes -- and weather from the bar's hidden `Weather` pill; events come from the
-  `GoogleCalendar` singleton, not the per-screen hub, so reminders fire once: `scripts/gcal.py`, read-only
+  tile anymore. **It is one card of the split hub**: separate cards, each in the bar's one MorphPopup and
+  hanging from its own bar item, one open at a time, so moving between them slides and reshapes the one
+  card -- Now playing (`NowPlayingButton.qml`, the lead source's title left of the toggle row's hover
+  zone; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
+  it), Today (`TodayCard.qml`, the clock), Weather (`WeatherCard.qml`, `WeatherButton.qml` right after
+  the clock, data from the bar's hidden `Weather` pill), Notifications (`NotificationsCard.qml`, the bell
+  `NotificationBell.qml` at the right end) and Controls (`ControlsCard.qml`, the Control Center's own
+  network/battery icons after the bell; SUPER+N). Ids: `ShellState.hubCardIds` plus QuickSettings'
+  `pageIds`; QuickSettings' `groupIds` makes them one popup group with one lock and one focus grab (a
+  hand-off between two grabs is where "closes on a click inside" comes from). Click toggles a card
+  (`ShellState.toggleHubCard`); while one is open, hovering another card's item moves the card there
+  (`hoverHubCard`), never opening one from closed. Notifications: NotificationHistory as one stack per app,
+  however interleaved, sorted by newest into Messages/Today/Yesterday/Earlier (`AppStack.qml`,
+  `NotificationEntry.qml` cards), with the phone card at its bottom (`PhoneCard.qml`, sichlink: wallpaper
+  preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page in the Controls card,
+  no `phoneHost` anymore). Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and the
+  selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, three rows,
+  topped up from the following days, fixed height, scrolls; ⟳ refreshes); events come from the
+  `GoogleCalendar` singleton, not the per-screen cards, so reminders fire once: `scripts/gcal.py`, read-only
   Calendar API with the user's own Desktop OAuth client, client + refresh token in the keyring
   (`secret-tool … sichos gcal-client`/`gcal-token`), sign-in = `gcal.py auth` in kitty from the agenda's
   "Connect" row, cache `~/.cache/sichos/gcal.json`; reminders are Google's popup reminders via
-  notify-send, fired keys in `~/.local/state/sichos/gcal-notified.json` so a hot-reload doesn't repeat them) and
-  Controls; under the first two a system strip (`SystemStats` CPU/RAM/GPU/network with
-  `MiniGraph.qml` sparklines -> btop, and System Update's state via `QuickSettings.updater` ->
-  `qs-update`). The Phone, System, Updates and Version tiles are gone (version = the footer chip:
-  hash + first `SichosVersion.flags`, click = `openDetails()`). Bar.qml passes QuickSettings `hub.controlsSlot` as its popupHost, so its main
-  page and every page above render in that column and cross-fade there; the card is sized to the
-  tallest of them (and whatever the media list needs) and never morphs between pages. The hub is open whenever any QuickSettings page
-  is (`quicksettings`/`qs-*`); the clock (which also shows the weather icon + temperature -- the
-  separate Weather pill is hidden, kept as the data source) and SUPER+N open it. QuickSettings is no
-  longer a Bar Widgets entry: Bar.qml instantiates it hidden (no bar icon) just to feed the hub.
-  `hub` is the hub's own popup id only if no QuickSettings is present. It opens on
-  click only and closes only on a click outside (HyprlandFocusGrab); while open,
+  notify-send, fired keys in `~/.local/state/sichos/gcal-notified.json` so a hot-reload doesn't repeat them.
+  Weather: `WeatherSection.qml`, opened with its details out and sized for them. Controls: under its pages
+  the system strip (`SystemStrip.qml`, `SystemStats` CPU/RAM/GPU/network with `MiniGraph.qml` sparklines
+  -> btop, and System Update's state via `QuickSettings.updater` -> `qs-update`; three cells a row at this
+  width). The Phone, System, Updates and Version tiles are gone (version = the footer chip:
+  hash + first `SichosVersion.flags`, click = `openDetails()`). Bar.qml passes QuickSettings
+  `controlsCard.slot` as its popupHost, so its main page and every page above render in that card and
+  cross-fade there; the card is sized to the tallest of them and never morphs between pages (the Display
+  page's monitor map is capped at 220px for that reason: stacked monitors made it the tallest page by far).
+  The cards close on a click outside (HyprlandFocusGrab); while one is open,
   `ShellState.popupLockGroup` reverts any other popup's attempt to take over on hover.
   Text entry in a bar popup (Wi-Fi password, Bluetooth PIN) can't use a TextInput — a popup surface
   never gets keyboard focus — so the field sets `ShellState.keySink`/`keySinkScreen` and that screen's
@@ -296,7 +304,7 @@ own files.
   tile 2+ wide shows the band, "Wi-Fi 5 GHz", from `NetInfo`, so the SSID keeps the status line).
   `~/Documents/sichos/control-center-tiles.html` is a sheet of every tile at every size, rendered
   offscreen from the deployed config by `~/Documents/sichos/tiles-gen/gen.sh` (deploy first) --
-  regenerate it after every Control Center change. The media list ("Now playing"; room for a banner and two cards at least, past that it grows the hub up to the monitor's bottom edge, then scrolls; it doesn't shrink while the hub is open, `panel._fitMediaList`) is everything making sound, one `MediaSourceSlot` per source: MPRIS players, then apps with a live stream and no player. `MediaSource` joins the two (`AudioInfo.appForPlayer`: the desktop entry's Name against `application.name`, else a stream's `media.name` starting with the title; they share no other key), with one fader per source over all of an app's streams. The lead with a cover is a `MediaSourceBanner`, the rest `MediaSourceCard`s, the fader at the same x on both. A wide cover fills the slot (on the banner the whole card, playbar and fader over it); a 1:1 one is a sleeve with a `MediaRecord` that spins while playing and on pause stops and slides half way behind it; no cover is the app's icon, which slides aside for the buttons. Transport (`MediaCoverControls`) sits on the cover, only while it's hovered. A Steam game is named from its process's `SteamAppId` (`scripts/steam-game.py`, by PID or, for a stream through pipewire-pulse, via its client; `scripts/icon-file.py` gives ColorQuantizer a file for a theme icon). SUPER+N toggles it on the
+  regenerate it after every Control Center change. The media list ("Now playing", its own card with a mediaHost; room for a banner and two cards at least, past that it grows its card up to the monitor's bottom edge, then scrolls; it doesn't shrink while open, `panel._fitMediaList`) is everything making sound, one `MediaSourceSlot` per source: MPRIS players, then apps with a live stream and no player. `MediaSource` joins the two (`AudioInfo.appForPlayer`: the desktop entry's Name against `application.name`, else a stream's `media.name` starting with the title; they share no other key), with one fader per source over all of an app's streams. The lead with a cover is a `MediaSourceBanner`, the rest `MediaSourceCard`s, the fader at the same x on both. A wide cover fills the slot (on the banner the whole card, playbar and fader over it); a 1:1 one is a sleeve with a `MediaRecord` that spins while playing and on pause stops and slides half way behind it; no cover is the app's icon, which slides aside for the buttons. Transport (`MediaCoverControls`) sits on the cover, only while it's hovered. A Steam game is named from its process's `SteamAppId` (`scripts/steam-game.py`, by PID or, for a stream through pipewire-pulse, via its client; `scripts/icon-file.py` gives ColorQuantizer a file for a theme icon). SUPER+N toggles it on the
   focused monitor (`quickshell ipc call controlcenter toggle`). The toggle-row popups (HDR, Night Light,
   Stay Awake, Game Focus) and System Update are also its pages (`qs-hdr` etc.) — its own instances with
   `backPopupId` set. `SystemStats` (CPU/RAM/temp) only polls while its main page is open; `VpnStatus` (Proton VPN) while
@@ -588,10 +596,10 @@ drops off the bus; button bindings are `scripts/pen-buttons.py`, run while one i
   shared by notification id so closing or hovering a toast on one screen applies to all; `NotificationHistory.qml` (singleton) is the persisted history in
   `~/.config/quickshell/notification-history.json`, with its own folding of consecutive repeats, plus
   a non-persisted registry of live `Notification` objects so a history entry can still invoke its
-  sender's actions; the hub's notifications column (`Hub.qml` + `NotificationEntry.qml`) shows it -- the
-  bell + drawer are gone. Clicking a toast or hub entry
+  sender's actions; the split hub's Notifications card (`NotificationsCard.qml` + `NotificationEntry.qml`, from the bell) shows it -- the
+  old drawer is gone. Clicking a toast or card entry
   runs the notification's `default` action, else `NotificationHistory.focusOrLaunchApp()`. Phone notifications (sichlink) get a
-  `PhoneBadge.qml` on their icon, recognised by their app icon path under `~/.cache/sichlink/notification-icons/`. A hub entry of one has a bell button that mutes/unmutes its app (`Sichlink.muteApp` → the phone's own list, also
+  `PhoneBadge.qml` on their icon, recognised by their app icon path under `~/.cache/sichlink/notification-icons/`. A card entry of one has a bell button that mutes/unmutes its app (`Sichlink.muteApp` → the phone's own list, also
   edited in the sichlink app's "Choose apps" and the Phone page).
 
 #### UI style

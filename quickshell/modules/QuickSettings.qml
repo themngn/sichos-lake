@@ -21,8 +21,8 @@ import Quickshell.Services.UPower as UP
 // The bar icons are the standalone widgets themselves, `interactive: false`
 // so their own MouseAreas (tooltips, clicks) stay out of the way and this
 // pill's MouseArea gets all input -- no second copy of their icon/ink-size
-// logic. Every page renders into popupHost, which Bar.qml sets to the hub's
-// Controls column (Hub.qml), so pages cross-fade inside that fixed column:
+// logic. Every page renders into popupHost, which Bar.qml sets to the Controls
+// card's slot (ControlsCard.qml), so pages cross-fade inside that fixed card:
 // Bluetooth and Display are hidden instances of BluetoothIndicator/
 // DisplaySettings with their own popupIds (their header's back arrow
 // returns here); Sound (output/input devices, mic level) is this file's own
@@ -34,13 +34,19 @@ Pill {
     property Item popupHost: null
     // MorphPopup.overlay (Bar.qml): where the footer tooltips are drawn.
     property Item popupOverlay: null
-    // Where the Phone page renders, if not popupHost: the hub's
-    // notifications column (Bar.qml), so it opens there from the hub's phone
-    // card while this card's main page stays up beside it.
+    // Where the Phone page renders, if not popupHost. Unset since the hub was
+    // split (Bar.qml): the Phone page opens in the Controls card like every
+    // other page of this card, also from the Notifications card's phone card.
     property Item phoneHost: null
-    // The tallest the hub's card may get (Hub.maxHeight): the media list
-    // grows the card up to this, then scrolls.
+    // The tallest a card may get (the screen below the bar): the media list
+    // grows its card up to this, then scrolls.
     property real maxCardHeight: 100000
+    // The Now playing card ("hub-media"): when set, the media list leaves the
+    // main page for its own card in this host (the bar's MorphPopup slot),
+    // hanging from mediaAnchor (Bar.qml's track item left of the clock).
+    property Item mediaHost: null
+    property Item mediaAnchor: null
+    readonly property bool mediaOpen: ShellState.activePopup === "hub-media" && ShellState.activePopupScreen === root.screenName
 
     readonly property real cardWidth: 360
 
@@ -144,12 +150,16 @@ Pill {
     onClicked: (mouse) => {
         if (mouse.button === Qt.RightButton) {
             if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
-        } else if (!root.popupOpen) {
-            // Open only; closing is a click outside (see the focus grab).
-            root.openPopup(root.popupId)
+        } else {
+            // Opens or closes the Controls card, like the other hub cards'
+            // bar items (a click outside closes it too, see the focus grab).
+            ShellState.toggleHubCard(root.popupId, root.screenName)
         }
     }
     onWheel: (event) => vol.wheel(event)
+    // While another card of the split hub is open, hovering these icons
+    // moves it here (ShellState.hoverHubCard; opening still takes a click).
+    onHoveredChanged: if (root.hovered) ShellState.hoverHubCard("quicksettings", root.screenName)
 
     function openPopup(id) {
         ShellState.activePopup = id
@@ -193,20 +203,29 @@ Pill {
     readonly property bool typing: ShellState.keySink !== null && ShellState.keySinkScreen === root.screenName
     readonly property var pageIds: ["quicksettings", "qs-audio", "qs-wifi", "qs-bluetooth", "qs-display",
         "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-tablet", "qs-music", "qs-display-color"]
-    onAnyOpenChanged: {
+    // Every card of the split hub: this card's pages plus Notifications,
+    // Today, Weather and Now playing (ShellState.hubCardIds). One group with
+    // one lock and this one focus grab, so moving between the cards (a click
+    // or hover on their bar items, HubTrigger.qml) never drops the lock or
+    // hands off between two grabs -- a hand-off is where "closes on a click
+    // inside" comes from.
+    readonly property var groupIds: root.pageIds.concat(ShellState.hubCardIds)
+    readonly property bool groupOpen: ShellState.activePopupScreen === root.screenName
+        && root.groupIds.includes(ShellState.activePopup)
+    onGroupOpenChanged: {
         root.grabbing = false
-        if (root.anyOpen) grabTimer.restart()
+        if (root.groupOpen) grabTimer.restart()
         // While open, no other bar popup may take over (see
         // ShellState.popupLockGroup). Released only once no screen's card
         // is open -- moving it to another screen flips two instances'
-        // anyOpen in either order.
-        if (root.anyOpen) ShellState.lockPopups(root.pageIds, ShellState.activePopup, root.screenName)
-        else if (!root.pageIds.includes(ShellState.activePopup)) ShellState.popupLockGroup = []
+        // groupOpen in either order.
+        if (root.groupOpen) ShellState.lockPopups(root.groupIds, ShellState.activePopup, root.screenName)
+        else if (!root.groupIds.includes(ShellState.activePopup)) ShellState.popupLockGroup = []
     }
     Timer {
         id: grabTimer
         interval: 50
-        onTriggered: root.grabbing = root.anyOpen
+        onTriggered: root.grabbing = root.groupOpen
     }
     HyprlandFocusGrab {
         windows: [root.QsWindow.window, root.popupHost ? root.popupHost.QsWindow.window : null].filter(w => !!w)
@@ -219,17 +238,41 @@ Pill {
         // switches cleared the grab (every one of them closed the card,
         // reported 2026-10-31) though it landed inside -- re-armed instead.
         onCleared: {
-            if (cardHover.hovered && root.anyOpen) {
+            if (cardHover.hovered && root.groupOpen) {
                 root.grabbing = false
                 grabTimer.restart()
                 return
             }
-            if (root.anyOpen && !root.typing && !ShellState.popupRemapping) ShellState.activePopup = ""
+            if (root.groupOpen && !root.typing && !ShellState.popupRemapping) ShellState.activePopup = ""
         }
     }
 
     function nodeName(n) {
         return n ? (n.description || n.nickname || n.name || "") : ""
+    }
+
+    // --- Now playing card ("hub-media", only with a mediaHost) ---
+    // Its own card in the bar's MorphPopup, so it morphs to and from the
+    // other cards like any bar popup; mediaSection (the list, built on the
+    // main page) is reparented into mediaHolder. Grows with its sources up
+    // to maxCardHeight like the list did inside the main page, and doesn't
+    // shrink while open (panel._fitMediaList).
+    readonly property Item _mediaCard: MorphContent {
+        id: mediaCard
+        parent: root.mediaHost
+        anchorItem: root.mediaAnchor || root
+        shown: root.mediaOpen && root.mediaHost !== null
+        implicitWidth: root.cardWidth + 2 * Theme.surfacePadding
+        implicitHeight: mediaHolder.height + 2 * Theme.surfacePadding
+        // Swallows clicks on the card's empty areas.
+        MouseArea { anchors.fill: parent }
+        Item {
+            id: mediaHolder
+            x: Theme.surfacePadding
+            y: Theme.surfacePadding
+            width: root.cardWidth
+            height: nowPlayingLabel.implicitHeight + 6 + panel.mediaListShown
+        }
     }
 
     // --- Main page ---
@@ -242,14 +285,14 @@ Pill {
 
 
         implicitWidth: root.cardWidth + 2 * Theme.surfacePadding
-        implicitHeight: panel.mediaChrome + panel.mediaListHeight
+        implicitHeight: panel.mediaChrome + (root.mediaHost ? 0 : panel.mediaListHeight)
         // At least its host's height (the hub's Controls column), so the
         // footer sits at the bottom edge. Only `height`: the hub sizes
         // itself from implicitHeight, so this doesn't feed back into it.
         // Less the part of the media list still animating in, so the footer
         // moves with the card's edge instead of jumping past it.
         height: {
-            const laidOut = implicitHeight - (panel.mediaListHeight - panel.mediaListShown)
+            const laidOut = implicitHeight - (root.mediaHost ? 0 : panel.mediaListHeight - panel.mediaListShown)
             return parent ? Math.max(laidOut, parent.height) : laidOut
         }
 
@@ -263,7 +306,7 @@ Pill {
         property real mediaListHeight: panel.mediaListMin
         property real mediaListShown: panel.mediaListHeight
         Behavior on mediaListShown {
-            enabled: root.anyOpen
+            enabled: root.mediaHost ? root.mediaOpen : root.anyOpen
             NumberAnimation { duration: Theme.morphDuration; easing.type: Easing.OutCubic }
         }
         // Everything on the page but the list, kept from the last time the page
@@ -278,18 +321,27 @@ Pill {
             property: "mediaChrome"
             when: panel.visible
             restoreMode: Binding.RestoreNone
-            value: mediaSection.parent.y + mediaSection.y + nowPlayingLabel.implicitHeight + 6
-                + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
+            // With the list in its own card: the page down to the end of the
+            // levels, then the footer.
+            value: root.mediaHost
+                ? belowTiles.y + belowTiles.height + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
+                : mediaSection.parent.y + mediaSection.y + nowPlayingLabel.implicitHeight + 6
+                    + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
         }
         function _fitMediaList() {
-            const room = root.maxCardHeight - panel.mediaChrome
-            const wanted = root.anyOpen ? Math.max(panel.mediaListHeight, mediaStack.height) : mediaStack.height
+            // Own card: only its padding and the "Now playing" heading around the list.
+            const chrome = root.mediaHost ? nowPlayingLabel.implicitHeight + 6 + 2 * Theme.surfacePadding : panel.mediaChrome
+            const room = root.maxCardHeight - chrome
+            const open = root.mediaHost ? root.mediaOpen : root.anyOpen
+            const wanted = open ? Math.max(panel.mediaListHeight, mediaStack.height) : mediaStack.height
             panel.mediaListHeight = Math.max(panel.mediaListMin, Math.min(wanted, room))
         }
         onMediaChromeChanged: panel._fitMediaList()
         Connections {
             target: root
             function onAnyOpenChanged() { panel._fitMediaList() }
+            function onMediaOpenChanged() { panel._fitMediaList() }
+            function onMediaHostChanged() { panel._fitMediaList() }
             function onMaxCardHeightChanged() { panel._fitMediaList() }
         }
 
@@ -2073,6 +2125,7 @@ Pill {
 
                 // Everything below the tiles; hidden while editing them.
                 Column {
+                    id: belowTiles
                     visible: !panel.editing
                     width: parent.width
                     spacing: Theme.sectionSpacing
@@ -2114,7 +2167,9 @@ Pill {
                     // panel.mediaListHeight; more than fit scroll.
                     Item {
                         id: mediaSection
-                        width: parent.width
+                        // In the Now playing card when there is one (mediaHost).
+                        parent: root.mediaHost ? mediaHolder : belowTiles
+                        width: parent ? parent.width : root.cardWidth
                         height: nowPlayingLabel.implicitHeight + 6 + panel.mediaListHeight
                         readonly property int sourceCount: root.players.length + root.streamOnlyNames.length
 
@@ -2207,8 +2262,8 @@ Pill {
                 width: root.cardWidth
                 spacing: Theme.sectionSpacing
 
-                // surfacePadding under the line, not sectionSpacing: the hub's
-                // system strip (Hub.qml) leaves that much under its own line,
+                // surfacePadding under the line, not sectionSpacing: the Controls card's
+                // system strip (SystemStrip.qml) leaves that much under its own line,
                 // and the two lines continue each other across the card.
                 Item {
                     width: parent.width

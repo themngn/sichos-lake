@@ -50,6 +50,37 @@ QtObject {
     property var keySink: null
     property string keySinkScreen: ""
 
+    // The split hub's own cards (Bar.qml), each dropping from its own bar
+    // item; the Controls card is the Control Center's "quicksettings"/"qs-*"
+    // pages. QuickSettings.groupIds puts both in one popup group.
+    readonly property var hubCardIds: ["hub-notifications", "hub-today", "hub-weather", "hub-media"]
+    // A hub card's bar item clicked: open its card on that screen, or close
+    // it if it's the one open. Click-only to open, like the clock always was:
+    // these cards get worked in, so passing over the bar shouldn't throw one
+    // open.
+    function toggleHubCard(id, screen) {
+        if (root.activePopupScreen === screen && root._isCard(id, root.activePopup)) {
+            root.activePopup = ""
+            return
+        }
+        root.activePopupScreen = screen
+        root.activePopup = id
+    }
+    // A hub card's bar item hovered: while another card of the group is open
+    // on that screen, move the card there (MorphPopup slides and reshapes
+    // it), as the bar's hover popups do. Never opens one from closed.
+    function hoverHubCard(id, screen) {
+        if (root.activePopupScreen !== screen || root.activePopup === "") return
+        if (!root.popupLockGroup.includes(root.activePopup) || !root.popupLockGroup.includes(id)) return
+        if (root._isCard(id, root.activePopup)) return
+        root.activePopup = id
+    }
+    // Whether `popup` is showing `id`'s card: the Controls card is every
+    // Control Center page, not just its main one.
+    function _isCard(id, popup) {
+        if (id === "quicksettings") return popup === "quicksettings" || popup.startsWith("qs-")
+        return popup === id
+    }
     property var popupLockGroup: []
     property string _lockedPopup: ""
     property string _lockedScreen: ""

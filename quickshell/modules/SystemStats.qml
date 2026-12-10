@@ -4,16 +4,15 @@ import Quickshell
 import Quickshell.Io
 
 // CPU / RAM / temperature (plus GPU, fan, swap, network, disk and uptime)
-// for the hub's system strip (Hub.qml). Polls /proc and the hwmon/drm sensors
-// only while the hub is open (on any screen) -- nothing runs the rest of the
+// for the Controls card's system strip (SystemStrip.qml). Polls /proc and the hwmon/drm sensors
+// only while the Controls card is open (on any screen) -- nothing runs the rest of the
 // time. Keeps the last `historyLength` samples for the strip's graphs.
 QtObject {
     id: root
 
-    // While the hub is open on any of its pages: its system strip shows
-    // these whichever Controls page is up.
-    readonly property bool active: ShellState.activePopup === "quicksettings" || ShellState.activePopup === "hub"
-        || ShellState.activePopup.startsWith("qs-")
+    // While the Controls card is open on any of its pages: its system strip
+    // (bottom of ControlsCard) shows these whichever page is up.
+    readonly property bool active: ShellState.activePopup === "quicksettings" || ShellState.activePopup.startsWith("qs-")
     readonly property int historyLength: 40
     // How often it samples; MiniGraph scrolls one step over this long.
     readonly property int sampleInterval: 1500

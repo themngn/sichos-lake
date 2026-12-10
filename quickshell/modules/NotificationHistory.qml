@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-// Past notifications shown in the hub's notifications column
-// (Hub.qml). Independent of the live toasts in
+// Past notifications shown in the Notifications card
+// (NotificationsCard.qml). Independent of the live toasts in
 // Notifications.qml — a toast expiring on its own timeout, or the user
 // dismissing/clicking it away, doesn't erase its record here; those are
 // still things worth being able to scroll back to, so only Clear All (or

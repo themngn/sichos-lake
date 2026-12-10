@@ -325,6 +325,11 @@ Pill {
                 MonitorArrangement {
                     id: layoutBox
                     width: popup.contentWidth
+                    // Same cap as Settings > Displays. Uncapped, monitors
+                    // stacked vertically made the map ~420px tall and this
+                    // page 937px, which sizes the whole Controls card (it
+                    // keeps one size across its pages, ControlsCard.qml).
+                    maxHeight: 220
                     screenName: root.screenName
                     selected: popup.selectedMonitor
                     hdrCapability: popup.hdrCapability
