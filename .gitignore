@@ -16,3 +16,6 @@ id_ed25519.pub
 *credentials*
 *secret*
 *.token
+
+# Claude Code session state (worktrees, local settings)
+.claude/
