@@ -249,8 +249,8 @@ own files.
   back arrow returns to Wi-Fi), DNS (Default / Mullvad Base) and Network settings; neither is a
   tile anymore. **It is one card of the split hub**: separate cards, each in the bar's one MorphPopup and
   hanging from its own bar item, one open at a time, so moving between them slides and reshapes the one
-  card -- Now playing (`NowPlayingButton.qml`, the lead source's title left of the toggle row's hover
-  zone; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
+  card -- Now playing (`NowPlayingButton.qml`, the lead source's title, first in the bar left of the
+  workspaces; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
   it), Today (`TodayCard.qml`, the clock), Weather (`WeatherCard.qml`, `WeatherButton.qml` right after
   the clock, data from the bar's hidden `Weather` pill), Notifications (`NotificationsCard.qml`, the bell
   `NotificationBell.qml` at the right end) and Controls (`ControlsCard.qml`, the Control Center's own

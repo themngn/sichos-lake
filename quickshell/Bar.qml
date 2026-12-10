@@ -219,6 +219,18 @@ PanelWindow {
         }
         spacing: 4
 
+        // What's playing, opening the Now playing card: first in the bar,
+        // left of the workspaces. Row skips it while nothing plays.
+        NowPlayingButton {
+            id: mediaButton
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.screen.name
+            controlCenter: controlCenter
+            // Up to just short of the toggle row's expanded footprint (from
+            // leftSwap, not leftSection, which already includes this item).
+            maxWidth: Math.max(80, Math.min(260, toggleHoverZone.x - leftSection.x - leftSwap.width - 56))
+        }
+
         // Workspaces, swapped for the Spotify "now playing" line for a few
         // seconds after a track change (NowPlayingState.visible). Cross-fade,
         // with the slot's width easing between the two so Submap beside it
@@ -306,24 +318,6 @@ PanelWindow {
     // Once any pill has grown enough to be hovered directly, its own
     // MouseArea (real, geometry-accurate, unlike the fixed bootstrap zone
     // above) keeps the whole row revealed -- see toggleHoverZone's comment.
-    // What's playing, opening the Now playing card. Left of the toggle row's
-    // whole expanded footprint (toggleHoverZone), not next to the collapsed
-    // row: inside it, hovering the item would reveal the row and push the
-    // item out from under the pointer. So there's a gap the row's width while
-    // it's collapsed.
-    NowPlayingButton {
-        id: mediaButton
-        anchors {
-            right: toggleHoverZone.left
-            rightMargin: 4
-            verticalCenter: parent.verticalCenter
-        }
-        screenName: bar.screen.name
-        controlCenter: controlCenter
-        // Up to just short of the left section.
-        maxWidth: Math.max(80, Math.min(260, toggleHoverZone.x - 4 - leftSection.width - 48))
-    }
-
     readonly property bool anyToggleHovered: idleToggle.hovered
         || micMuteToggle.hovered || notificationMuteToggle.hovered
     readonly property bool toggleRowRevealed: toggleRowHover.hovered || bar.toggleRowPopupOpen || bar.anyToggleHovered
