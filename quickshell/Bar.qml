@@ -219,18 +219,6 @@ PanelWindow {
         }
         spacing: 4
 
-        // What's playing, opening the Now playing card: first in the bar,
-        // left of the workspaces. Row skips it while nothing plays.
-        NowPlayingButton {
-            id: mediaButton
-            anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.screen.name
-            controlCenter: controlCenter
-            // Up to just short of the toggle row's expanded footprint (from
-            // leftSwap, not leftSection, which already includes this item).
-            maxWidth: Math.max(80, Math.min(260, toggleHoverZone.x - leftSection.x - leftSwap.width - 56))
-        }
-
         // Workspaces, swapped for the Spotify "now playing" line for a few
         // seconds after a track change (NowPlayingState.visible). Cross-fade,
         // with the slot's width easing between the two so Submap beside it
@@ -262,6 +250,17 @@ PanelWindow {
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
             }
+        }
+        // What's playing, opening the Now playing card: right after the
+        // workspaces, before Submap. Row skips it while nothing plays.
+        NowPlayingButton {
+            id: mediaButton
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.screen.name
+            controlCenter: controlCenter
+            // Up to just short of the toggle row's expanded footprint (from
+            // leftSwap, not leftSection, which already includes this item).
+            maxWidth: Math.max(80, Math.min(260, toggleHoverZone.x - leftSection.x - leftSwap.width - 56))
         }
         Submap {}
     }
