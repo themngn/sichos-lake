@@ -41,3 +41,12 @@ eval "$(oh-my-posh init zsh --config "$HOME/.config/prompt.toml")"
 # a future fzf update reorganizes those file paths. Gives CTRL-T (paste
 # selected file), CTRL-R (search shell history), ALT-C (cd into selected dir).
 source <(fzf --zsh)
+
+# AWS CLI v2 tab completion. aws_completer is bash-style, so it goes through
+# zsh's bashcompinit shim; ez-compinit (antidote) queues the resulting
+# compdef until compinit runs, so this is safe after `antidote load`. Only
+# where the CLI is installed (by hand into ~/.local/bin, not a package).
+if [[ -x "$HOME/.local/bin/aws_completer" ]]; then
+    autoload -Uz bashcompinit && bashcompinit
+    complete -C "$HOME/.local/bin/aws_completer" aws
+fi

@@ -234,3 +234,11 @@ hl.on("window.title", function(w)
     hl.dispatch(hl.dsp.window.resize({ window = target, x = 1280, y = 720 }))
     hl.dispatch(hl.dsp.window.center({ window = target }))
 end)
+
+-- Steam Remote Play client: open on the HDR laptop panel so it picks an HDR colorspace.
+-- On a machine without an eDP-1 the rule just doesn't match a monitor.
+hl.window_rule({
+    name    = "steam-stream-on-edp",
+    match   = { class = "^streaming_client$" },
+    monitor = "eDP-1",
+})
