@@ -5,30 +5,35 @@ import Quickshell
 // playing card lists (QuickSettings' "hub-media" card, which it opens), in
 // its order -- MPRIS players with something loaded, and apps with a live
 // stream and no player (a game, a call). Each carries a play or pause badge;
-// a paused player is also dimmed. Hidden while there's no source.
+// a paused player is also dimmed. Hidden while there's no source. For a few
+// seconds after a Spotify track change (NowPlayingState.visible) the typed
+// "artist: title" line slides out right after Spotify's icon, pushing the
+// icons after it along -- it used to replace the workspaces instead.
 Pill {
     id: root
     property string screenName: ""
     // The Control Center (Bar.qml), whose sorted players / stream-only apps
     // the card lists, in the same order here.
     property var controlCenter: null
+    // Longest the Spotify line may get (Bar.qml: short of the clock).
+    property real lineMaxWidth: 400
 
     // Set false to drop the badges and go by the dimming alone.
     property bool badges: false
 
-    // [{ icon, playing }], icon "" = none found (a music note stands in).
+    // [{ icon, playing, spotify }], icon "" = none found (a music note stands in).
     readonly property var active: {
         const cc = root.controlCenter
         if (!cc) return []
         const out = []
         for (const p of cc.players) {
             const g = AudioInfo.appForPlayer(p)
-            out.push({ icon: root._playerIcon(p, g), playing: p.isPlaying })
+            out.push({ icon: root._playerIcon(p, g), playing: p.isPlaying, spotify: p === NowPlayingState.spotify })
         }
         for (const name of cc.streamOnlyNames) {
             const g = AudioInfo.outputGroups.find(a => a.name === name)
             // Only live streams get here (AudioInfo.outputStreams).
-            out.push({ icon: g ? g.icon : "", playing: true })
+            out.push({ icon: g ? g.icon : "", playing: true, spotify: false })
         }
         return out
     }
@@ -57,43 +62,66 @@ Pill {
         spacing: root.badges ? 7 : 4
         Repeater {
             model: ScriptModel { values: root.active }
-            delegate: Item {
+            delegate: Row {
+                id: slot
                 required property var modelData
-                width: 14
-                height: 14
+                spacing: 0
                 opacity: modelData.playing ? 1 : 0.4
                 Behavior on opacity { NumberAnimation { duration: 150 } }
-                Image {
-                    anchors.fill: parent
-                    visible: modelData.icon !== ""
-                    source: modelData.icon
-                    sourceSize: Qt.size(28, 28)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                }
-                BarIcon {
-                    anchors.centerIn: parent
-                    visible: modelData.icon === ""
-                    glyph: "\u{f075a}" // nf-md-music_note
-                    // Ink height per 1000 units, from HeaderIcon's measured table (58 at 100px).
-                    pixelSize: Theme.barIconInkHeight * 1000 / 580
-                }
-                // Bottom-right badge on a bar-coloured disc, so it reads over
-                // the icon's own artwork.
-                Rectangle {
-                    visible: root.badges
-                    x: parent.width - width / 2 - 1
-                    y: parent.height - height / 2 - 1
-                    width: 9
-                    height: 9
-                    radius: width / 2
-                    color: Theme.background
-                    Text {
+                Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14
+                    height: 14
+                    Image {
+                        anchors.fill: parent
+                        visible: modelData.icon !== ""
+                        source: modelData.icon
+                        sourceSize: Qt.size(28, 28)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                    BarIcon {
                         anchors.centerIn: parent
-                        text: modelData.playing ? "\u{f040a}" : "\u{f03e4}" // nf-md-play / nf-md-pause
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 8
-                        color: modelData.playing ? Theme.accent : Theme.text
+                        visible: modelData.icon === ""
+                        glyph: "\u{f075a}" // nf-md-music_note
+                        // Ink height per 1000 units, from HeaderIcon's measured table (58 at 100px).
+                        pixelSize: Theme.barIconInkHeight * 1000 / 580
+                    }
+                    // Bottom-right badge on a bar-coloured disc, so it reads over
+                    // the icon's own artwork.
+                    Rectangle {
+                        visible: root.badges
+                        x: parent.width - width / 2 - 1
+                        y: parent.height - height / 2 - 1
+                        width: 9
+                        height: 9
+                        radius: width / 2
+                        color: Theme.background
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.playing ? "\u{f040a}" : "\u{f03e4}" // nf-md-play / nf-md-pause
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 8
+                            color: modelData.playing ? Theme.accent : Theme.text
+                        }
+                    }
+                }
+                // The Spotify line, sliding out of the icon: its slot's width
+                // eases open as the text types in, and shut again after.
+                Item {
+                    readonly property bool open: slot.modelData.spotify && NowPlayingState.visible
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.barHeight
+                    width: open ? line.implicitWidth + 6 : 0
+                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    clip: true
+                    visible: width > 0
+                    NowPlaying {
+                        id: line
+                        x: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        showIcon: false
+                        maxWidth: root.lineMaxWidth
                     }
                 }
             }

@@ -250,7 +250,8 @@ own files.
   tile anymore. **It is one card of the split hub**: separate cards, each in the bar's one MorphPopup and
   hanging from its own bar item, one open at a time, so moving between them slides and reshapes the one
   card -- Now playing (`NowPlayingButton.qml`, an icon per source, paused ones dimmed (play/pause
-  badges behind `badges`, off), right of the workspaces; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
+  badges behind `badges`, off; after a Spotify track change `NowPlaying.qml`'s typed line slides out
+  of Spotify's icon there, where it used to replace the workspaces), right of the workspaces; QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into
   it), Today (`TodayCard.qml`, the clock), Weather (`WeatherCard.qml`, `WeatherButton.qml` right after
   the clock, data from the bar's hidden `Weather` pill), Notifications (`NotificationsCard.qml`, the bell
   `NotificationBell.qml` at the right end) and Controls (`ControlsCard.qml`, the Control Center's own

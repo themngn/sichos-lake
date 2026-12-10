@@ -1,8 +1,8 @@
 import QtQuick
 
 // "Now Playing" toast for Spotify: for a few seconds after a track change
-// (or a resume) it takes the place of the workspaces in the bar's left
-// section -- Bar.qml swaps the two -- and types "artist: title" in. It used
+// (or a resume) it slides out of Spotify's icon in the bar's Now playing item
+// (NowPlayingButton, right of the workspaces) and types "artist: title" in. It used
 // to be its own full-width Overlay window covering the whole bar with a
 // 128px cover poking out below; now it's one line, no cover, and the clock,
 // toggles and right-side widgets stay visible. All the state (Spotify
@@ -14,6 +14,8 @@ Item {
     // Longest the line may get before it elides, set by Bar.qml so it never
     // runs into the clock/toggle row in the middle.
     property real maxWidth: 400
+    // Off when it sits right after Spotify's own icon (NowPlayingButton).
+    property bool showIcon: true
 
     readonly property string fullText: NowPlayingState.shownPrefix + NowPlayingState.shownAnimated
 
@@ -36,6 +38,7 @@ Item {
         // shared bar icon height so it matches the right-side icons.
         Text {
             id: icon
+            visible: root.showIcon
             anchors.verticalCenter: parent.verticalCenter
             text: ""
             font.family: Theme.fontFamily
@@ -50,7 +53,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             // Width follows the typed text (so the slot grows as it types)
             // up to maxWidth, then elides.
-            width: Math.min(implicitWidth, Math.max(0, root.maxWidth - icon.width - row.spacing))
+            width: Math.min(implicitWidth, Math.max(0, root.maxWidth - (icon.visible ? icon.width + row.spacing : 0)))
             elide: Text.ElideRight
             // Artist muted, title bold in full text colour, the ": " between
             // them dim. Split by position (NowPlayingState.shownArtist is the
