@@ -487,7 +487,7 @@ PanelWindow {
             popupHost: controlsCard.slot
             popupOverlay: barMorph.overlay
             mediaHost: barMorph.slot
-            mediaAnchor: mediaButton
+            mediaAnchor: mediaButton.cardAnchor
             maxCardHeight: bar.hubMaxHeight
         }
     }

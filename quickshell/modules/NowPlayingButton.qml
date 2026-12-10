@@ -54,6 +54,17 @@ Pill {
     visible: root.active.length > 0
 
     onClicked: ShellState.toggleHubCard("hub-media", root.screenName)
+    // What the Now playing card hangs from: the button without the Spotify
+    // line. The whole button grows as the line slides out, and the card,
+    // centred under its anchor, slid sideways with it on every track change.
+    // The left edge stays put, so this anchor's centre does too.
+    property real _lineWidth: 0
+    readonly property Item cardAnchor: Item {
+        parent: root
+        x: 0
+        width: root.width - root._lineWidth
+        height: root.height
+    }
     accessibleName: "Now playing"
     onHoveredChanged: if (root.hovered) ShellState.hoverHubCard("hub-media", root.screenName)
 
@@ -119,6 +130,8 @@ Pill {
                     height: Theme.barHeight
                     width: open ? line.implicitWidth + 6 : 0
                     Behavior on width { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+                    onWidthChanged: if (slot.modelData.spotify) root._lineWidth = width
+                    Component.onDestruction: if (slot.modelData.spotify) root._lineWidth = 0
                     clip: true
                     visible: width > 0
                     NowPlaying {
