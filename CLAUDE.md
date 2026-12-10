@@ -261,8 +261,7 @@ own files.
   (`ShellState.toggleHubCard`); while one is open, hovering another card's item moves the card there
   (`hoverHubCard`), never opening one from closed. Notifications: NotificationHistory as one stack per app,
   however interleaved, sorted by newest into Messages/Today/Yesterday/Earlier (`AppStack.qml`,
-  `NotificationEntry.qml` cards), with the phone card at its bottom (`PhoneCard.qml`, sichlink: wallpaper
-  preview, lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page in the Controls card).
+  `NotificationEntry.qml` cards).
   Today: month grid with Google Calendar dots (`MonthCalendar.qml`) and beside it, as tall as the
   grid, the selected day's agenda (`AgendaSection.qml` -- one section per day, time on the left, as many
   rows as fit, topped up from the following days up to a month from today, scrolls; ⟳ refreshes); events come from the
@@ -271,14 +270,15 @@ own files.
   (`secret-tool … sichos gcal-client`/`gcal-token`), sign-in = `gcal.py auth` in kitty from the agenda's
   "Connect" row, cache `~/.cache/sichos/gcal.json`; reminders are Google's popup reminders via
   notify-send, fired keys in `~/.local/state/sichos/gcal-notified.json` so a hot-reload doesn't repeat them.
-  Weather: `WeatherSection.qml`, opened with its details out and sized for them. Controls: under its pages
-  the system strip (`SystemStrip.qml`, `SystemStats` CPU/RAM/GPU/network with `MiniGraph.qml` sparklines
+  Weather: `WeatherSection.qml`, always unfolded. Controls: the main page's height (a taller page grows
+  it while open), and under every page the phone card (`PhoneCard.qml`, sichlink: wallpaper preview,
+  lock/battery, Mirror/Files/Unlock-or-Display; it opens the Phone page) and then the system strip (`SystemStrip.qml`, `SystemStats` CPU/RAM/GPU/network with `MiniGraph.qml` sparklines
   -> btop, and System Update's state via `QuickSettings.updater` -> `qs-update`; three cells a row at this
   width). The Phone, System, Updates and Version tiles are gone (version = the footer chip:
   hash + first `SichosVersion.flags`, click = `openDetails()`). Bar.qml passes QuickSettings
   `controlsCard.slot` as its popupHost, so its main page and every page above render in that card and
-  cross-fade there; the card is sized to the tallest of them and never morphs between pages (the Display
-  page's monitor map is capped at 220px for that reason: stacked monitors made it the tallest page by far).
+  cross-fade there; the card keeps the main page's height across the pages that fit in it (the Display
+  page's monitor map is capped at 220px: stacked monitors made it the tallest page by far).
   The cards close on a click outside (HyprlandFocusGrab); while one is open,
   `ShellState.popupLockGroup` reverts any other popup's attempt to take over on hover.
   Text entry in a bar popup (Wi-Fi password, Bluetooth PIN) can't use a TextInput — a popup surface
