@@ -61,7 +61,7 @@ PanelWindow {
     }
     color: launcher.activeWorkspaceHasWindows ? Theme.backdrop : "transparent"
 
-    property string mode: "root" // "root" | "apps" | "controls" | "session" | "autostart" | "settings" | "settings-bar" | "settings-plugins" | "settings-timeregion" | "picklist:<field>" | "folder:<id>" | "folderpick" | "newfoldername" | "pluginsource" | "pluginaddtype" | "pluginfolderpick"
+    property string mode: "root" // "root" | "apps" | "controls" | "session" | "autostart" | "settings" | "settings-bar" | "settings-plugins" | "settings-timeregion" | "picklist:<field>" | "folder:<id>" | "folderpick" | "newfoldername" | "pluginsource" | "pluginaddtype" | "pluginfolderpick" | "ytcodec"
     property string query: ""
     property int selectedIndex: 0
     // Which list to return to when backing out of Add to Folder.
@@ -155,8 +155,31 @@ PanelWindow {
     // options (YtDownload, scripts/yt-download.py) and the detail pane a
     // preview. Enter on the first row works before the probe answers --
     // yt-dlp doesn't need it -- and the height rows join once it has.
-    readonly property string ytUrl: launcher.mode === "root" && YtDownload.isVideoUrl(launcher.query) ? YtDownload.normalize(launcher.query) : ""
-    onYtUrlChanged: if (launcher.ytUrl) YtDownload.probe(launcher.ytUrl)
+    readonly property string ytUrl: (launcher.mode === "root" || launcher.mode === "ytcodec") && YtDownload.isVideoUrl(launcher.query)
+        ? YtDownload.normalize(launcher.query) : ""
+    // The highlight starts on Best Quality (row 2), so paste + Enter still
+    // gets the video. callLater: the search field's onTextChanged resets
+    // selectedIndex to 0 right after this runs. A different link (or none)
+    // while choosing a format goes back to the first list.
+    onYtUrlChanged: {
+        if (launcher.mode === "ytcodec") launcher.mode = "root"
+        if (!launcher.ytUrl) return
+        YtDownload.probe(launcher.ytUrl)
+        Qt.callLater(() => { if (launcher.ytUrl && launcher.ytItems.length > 1 && launcher.ytItems[1].type === "ytdl") launcher.selectedIndex = 1 })
+    }
+    // Enter on a quality (or Audio) opens "ytcodec": the formats on offer
+    // for it. The query stays the link; Esc comes back to the same row.
+    property string ytPick: ""
+    property int ytReturnIndex: 0
+    readonly property var ytCodecNames: ({ avc1: "H.264", vp9: "VP9", av01: "AV1" })
+    readonly property var ytCodecNotes: ({ avc1: "Plays everywhere, biggest file",
+                                           vp9: "Smaller, plays in most players and browsers",
+                                           av01: "Smallest; hardware decoding needs a 2020+ GPU" })
+    function ytQualityLabel(h, info) {
+        const fams = info && info.codecs ? info.codecs[h] || [] : []
+        const fps = Math.max(0, ...fams.map(c => c.fps || 0))
+        return h + "p" + (fps > 30 ? Math.round(fps) : "")
+    }
     Binding {
         target: YtDownload
         property: "watching"
@@ -181,47 +204,89 @@ PanelWindow {
         const url = launcher.ytUrl
         if (!url) return []
         const info = YtDownload.infos[url] || null
-        const loading = !info
         const ok = info && !info.error
-        const base = { type: "ytdl", url: url, info: info, loading: loading,
-                       videoTitle: ok ? info.title : loading ? "Reading the video…" : "Couldn't read this video",
-                       thumb: ok ? info.thumb : "" }
-        // A row's line under its name: the job's progress while there is
-        // one, else what you'd get.
-        // Best started before the probe answered ran as "best": still its job.
-        function row(preset, name, sub, extra) {
-            const job = YtDownload.jobFor(url, preset) || (extra && extra.best ? YtDownload.jobFor(url, "best") : null)
-            let status = sub
-            if (job && job.status === "running")
-                status = "Downloading " + Math.floor(job.percent) + "%" + (job.speed && !/Unknown/.test(job.speed) ? "  ·  " + job.speed : "")
-                    + (job.eta && !/Unknown/.test(job.eta) ? "  ·  " + (/^\d/.test(job.eta) ? job.eta + " left" : job.eta) : "")
-            else if (job && job.status === "done") status = "Downloaded  ·  Enter opens it"
-            else if (job && job.status === "failed") status = "Failed: " + job.error
-            return Object.assign({}, base, { preset: preset, name: name, sub: status, job: job }, extra || {})
-        }
+        const base = launcher.ytBase(url, info)
+        const row = (preset, name, sub, extra) => launcher.ytRow(base, preset, name, sub, extra)
         const items = []
         if (info && info.error) {
             items.push({ type: "notice", name: "Couldn't read this video", sub: info.error, icon: "\uf071" })
         } else {
             const heights = ok ? info.heights.filter(h => h >= 360 || h === info.heights[0]) : []
             const top = heights.length ? heights[0] : 0
+            // Audio first, then the video rows, so the two don't mix. The
+            // height rows arrive with the probe, below Best, so nothing is
+            // ever inserted above a row you've already arrowed to while it
+            // was loading.
+            const a = ok && info.audio ? info.audio : {}
+            items.push(row("audio", "Audio Only", "MP3  ·  M4A  ·  Opus" + (a.m4a ? "  ·  ~" + launcher.formatBytes(a.m4a) : ""),
+                           { more: true, pick: "audio", quality: "Audio" }))
             // Best = the top height's own preset, so its size estimate and
             // the file match; plain "best" only until the probe answers.
+            // The one row that downloads straight away.
             items.push(row(top ? String(top) : "best", "Download Best Quality",
-                           top ? top + "p  ·  MP4" + (info.sizes[top] ? "  ·  ~" + launcher.formatBytes(info.sizes[top]) : "") : "MP4",
+                           top ? launcher.ytQualityLabel(top, info) + "  ·  MP4" + (info.sizes[top] ? "  ·  ~" + launcher.formatBytes(info.sizes[top]) : "") : "MP4",
                            { quality: top ? top + "p" : "Best available", best: true }))
-            // Audio second, not last: the height rows arrive with the probe,
-            // and nothing may be inserted above a row you've already
-            // arrowed to while it was loading.
-            items.push(row("audio", "Download Audio Only",
-                           "MP3" + (ok && info.audioSize ? "  ·  ~" + launcher.formatBytes(info.audioSize) : ""), { quality: "Audio, MP3" }))
-            for (const h of heights.slice(1).filter(h => [2160, 1440, 1080, 720, 480, 360].includes(h)))
-                items.push(row(String(h), "Download " + h + "p",
-                               "MP4" + (h <= 1080 ? "  ·  H.264" : "  ·  AV1") + (info.sizes[h] ? "  ·  ~" + launcher.formatBytes(info.sizes[h]) : ""),
-                               { quality: h + "p" }))
+            // Each quality lists its codecs and their size range.
+            for (const h of heights.filter(h => [2160, 1440, 1080, 720, 480, 360].includes(h))) {
+                const fams = (info.codecs || {})[h] || []
+                const known = fams.map(c => c.size).filter(n => n > 0)
+                const range = known.length === 0 ? ""
+                    : "  ·  ~" + (Math.min(...known) === Math.max(...known) ? launcher.formatBytes(known[0])
+                                  : launcher.formatBytes(Math.min(...known)) + " – " + launcher.formatBytes(Math.max(...known)))
+                items.push(row(String(h), launcher.ytQualityLabel(h, info),
+                               fams.map(c => launcher.ytCodecNames[c.id] || c.id).join("  ·  ") + range,
+                               { more: true, pick: String(h), quality: h + "p" }))
+            }
         }
         items.push(Object.assign({}, base, { type: "ytdl-open", name: "Open in Browser", sub: url }))
         return items
+    }
+    // The formats for the quality picked (ytPick).
+    readonly property var ytCodecItems: {
+        const url = launcher.ytUrl
+        if (!url || launcher.mode !== "ytcodec") return []
+        const info = YtDownload.infos[url] || null
+        const ok = info && !info.error
+        const base = launcher.ytBase(url, info)
+        const row = (preset, name, sub, extra) => launcher.ytRow(base, preset, name, sub, extra)
+        const size = n => n ? "  ·  ~" + launcher.formatBytes(n) : ""
+        if (launcher.ytPick === "audio") {
+            const a = ok && info.audio ? info.audio : {}
+            return [row("audio:mp3", "MP3", "Re-encoded, plays everywhere" + size(a.mp3), { quality: "Audio, MP3" }),
+                    row("audio:m4a", "M4A (AAC)", "YouTube's own stream, no quality loss" + size(a.m4a), { quality: "Audio, M4A" }),
+                    row("audio:opus", "Opus", "YouTube's best audio stream, no quality loss" + size(a.opus), { quality: "Audio, Opus" })]
+        }
+        const h = launcher.ytPick
+        const fams = ok && info.codecs ? info.codecs[h] || [] : []
+        return fams.map(c => row(h + ":" + c.id, launcher.ytCodecNames[c.id] || c.id,
+                                 "MP4" + size(c.size) + "  ·  " + (launcher.ytCodecNotes[c.id] || ""),
+                                 { quality: launcher.ytQualityLabel(h, info) + ", " + (launcher.ytCodecNames[c.id] || c.id) }))
+    }
+    function ytBase(url, info) {
+        const ok = info && !info.error
+        return { type: "ytdl", url: url, info: info, loading: !info,
+                 videoTitle: ok ? info.title : !info ? "Reading the video…" : "Couldn't read this video",
+                 thumb: ok ? info.thumb : "" }
+    }
+    // A row's line under its name: its download's progress while there is
+    // one, else what you'd get. A quality row follows any download of its
+    // own (`pick:` codec) presets; Best one started as "best" before the
+    // probe answered.
+    function ytRow(base, preset, name, sub, extra) {
+        const url = base.url
+        let job = YtDownload.jobFor(url, preset)
+        if (!job && extra && extra.best) job = YtDownload.jobFor(url, "best")
+        if (!job && extra && extra.more) {
+            const mine = YtDownload.jobs.filter(j => j.url === url && j.preset.indexOf(extra.pick + ":") === 0)
+            job = mine.find(j => j.status === "running") || null
+        }
+        let status = sub
+        if (job && job.status === "running")
+            status = "Downloading " + Math.floor(job.percent) + "%" + (job.speed && !/Unknown/.test(job.speed) ? "  ·  " + job.speed : "")
+                + (job.eta && !/Unknown/.test(job.eta) ? "  ·  " + (/^\d/.test(job.eta) ? job.eta + " left" : job.eta) : "")
+        else if (job && job.status === "done") status = "Downloaded  ·  Enter opens it"
+        else if (job && job.status === "failed") status = "Failed: " + job.error
+        return Object.assign({}, base, { preset: preset, name: name, sub: status, job: job }, extra || {})
     }
     // The few Suggested shows; the rest are one Tab away.
     readonly property var suggestedControlIds: ["wifi", "bluetooth", "idle", "silence", "nightlight"]
@@ -746,6 +811,7 @@ PanelWindow {
     }
     readonly property var filtered: {
         const q = launcher.query.toLowerCase()
+        if (launcher.mode === "ytcodec") return launcher.ytCodecItems
         if (!q) return launcher.currentItems
         // A picklist gets its own scoped, local filter — a plain
         // sub-search of just that list, not the global cross-category one
@@ -890,6 +956,7 @@ PanelWindow {
         if (m.indexOf("picklist:") === 0) return "Menu > Settings > Date, Time & Language > " + launcher.pickListLabel(m.slice(9))
         if (m === "folder:phone") return "Menu > " + launcher.phoneName
         if (m === "folder:games") return "Menu > Games"
+        if (m === "ytcodec") return "Menu > " + (launcher.ytPick === "audio" ? "Audio" : launcher.ytQualityLabel(launcher.ytPick, YtDownload.infos[launcher.ytUrl]))
         if (m.indexOf("folder:") === 0) return "Menu > Apps > " + launcher.folderName(m.slice(7))
         return "Menu"
     }
@@ -954,7 +1021,10 @@ PanelWindow {
         else launcher.openFull()
     }
     function goBack() {
-        if (launcher.mode === "newfoldername") {
+        if (launcher.mode === "ytcodec") {
+            launcher.mode = "root"
+            launcher.selectedIndex = launcher.ytReturnIndex
+        } else if (launcher.mode === "newfoldername") {
             launcher.mode = "folderpick"
             launcher.query = ""
             launcher.selectedIndex = 0
@@ -1067,6 +1137,18 @@ PanelWindow {
         if (item.type === "calc") {
             Quickshell.execDetached(["wl-copy", item.value])
             launcher.close()
+            return
+        }
+        if (item.type === "ytdl" && item.more) {
+            launcher.ytPick = item.pick
+            launcher.ytReturnIndex = launcher.selectedIndex
+            launcher.mode = "ytcodec"
+            // On the codec Best would pick for this height.
+            const fams = item.info && item.info.codecs ? (item.info.codecs[item.pick] || []).map(c => c.id) : []
+            const h = parseInt(item.pick)
+            const pref = h <= 1080 ? ["avc1", "av01", "vp9"] : ["av01", "vp9", "avc1"]
+            const def = pref.find(f => fams.includes(f))
+            launcher.selectedIndex = def ? fams.indexOf(def) : 0
             return
         }
         if (item.type === "ytdl") {
@@ -1267,7 +1349,7 @@ PanelWindow {
         if (item.type === "choice") return "\uf0e7"
         if (item.type === "calc") return "\uf1ec"
         if (item.type === "websearch") return "\uf0ac"
-        if (item.type === "ytdl") return item.preset === "audio" ? "\uf001" : "\uf019"
+        if (item.type === "ytdl") return item.preset.indexOf("audio") === 0 ? "\uf001" : item.more ? "\uf03d" : "\uf019"
         if (item.type === "ytdl-open") return "\u{f05c3}"
         if (item.type === "power")
             return ({ lock: "\uf023", logout: "", suspend: "", reboot: "", shutdown: "" })[item.id] || ""
@@ -1360,6 +1442,8 @@ PanelWindow {
         else if (t === "calc") acts = [{ id: "activate", label: "Copy Result", key: "↵" }]
             .concat(item.random ? [{ id: "reroll", label: "Roll Again", key: "" }] : [])
         else if (t === "websearch") acts = [{ id: "activate", label: "Search", key: "↵" }]
+        else if (t === "ytdl" && item.more) acts = [{ id: "activate", label: "Choose Format", key: "↵" },
+            { id: "yt-browser", label: "Open in Browser", key: "" }, { id: "yt-copy", label: "Copy Link", key: "" }]
         else if (t === "ytdl") {
             const j = item.job
             acts = j && j.status === "done" ? [{ id: "activate", label: "Open", key: "↵" }, { id: "yt-folder", label: "Show in Folder", key: "" }]
@@ -2064,7 +2148,7 @@ PanelWindow {
 
                                 // Something further in: a folder or a directory.
                                 Text {
-                                    visible: row.modelData.type === "folder" || row.modelData.type === "plugin-dir"
+                                    visible: row.modelData.type === "folder" || row.modelData.type === "plugin-dir" || !!row.modelData.more
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: ""
                                     color: row.selected ? Theme.text : Theme.textDim

@@ -4,7 +4,8 @@
   yt-download.py probe <url>          one JSON line: title, channel, duration,
                                       views, a local thumbnail, the heights on
                                       offer with a size estimate for each
-  yt-download.py get <url> <preset>   download; preset = best | audio | <height>
+  yt-download.py get <url> <preset>   download; preset = best | audio[:mp3|m4a|opus]
+                                      | <height>[:avc1|vp9|av01]
   yt-download.py status               every job as one JSON list
 
 `get` is started detached (Quickshell.execDetached) so a shell reload doesn't
@@ -14,8 +15,9 @@ with `status` while the launcher is open -- the notification server has no
 progress bars, and replacing a toast every second would flood the history.
 Start, finish and failure are notifications.
 
-Files go to the XDG Downloads folder as "<title> [<id>].<ext>" (the id keeps
-two videos of the same name apart and makes a repeat download a no-op).
+Files go to the XDG Downloads folder as "<title> [<id>] 1080p AV1.mp4" (the id
+keeps two videos of the same name apart, the quality two downloads of one
+video, and a repeat download is a no-op).
 """
 import hashlib
 import json
@@ -93,45 +95,120 @@ def probe(url):
     fmts = info.get("formats") or []
     audio = [f for f in fmts if f.get("vcodec") == "none" and f.get("acodec") not in (None, "none")]
     m4a = max((size_of(f) for f in audio if f.get("ext") == "m4a"), default=0)
+    opus = max((size_of(f) for f in audio if (f.get("acodec") or "").startswith("opus")), default=0)
     any_audio = max((size_of(f) for f in audio), default=0)
     video = [f for f in fmts if f.get("vcodec") not in (None, "none") and f.get("height")]
     heights = sorted({f["height"] for f in video if f["height"] >= 144}, reverse=True)
-    # The same pick `get` makes (see FORMAT below): H.264 up to 1080p, the
-    # mp4 (AV1) stream above it -- the size shown is that stream + m4a audio.
-    sizes = {}
+    # Per height, every codec family on offer: its size (the biggest stream
+    # of that family with a known size -- the HLS duplicates have none --
+    # plus the m4a audio `get` merges in) and frame rate.
+    codecs, sizes = {}, {}
     for h in heights:
         at = [f for f in video if f["height"] == h]
-        want = [f for f in at if (f.get("vcodec") or "").startswith("avc1")] if h <= 1080 else [f for f in at if f.get("ext") == "mp4"]
-        v = max((size_of(f) for f in (want or at)), default=0)
-        if v:
-            sizes[str(h)] = v + (m4a or any_audio)
+        fams = []
+        for fam in CODECS:
+            mine = [f for f in at if codec_family(f) == fam]
+            if not mine:
+                continue
+            v = max((size_of(f) for f in mine), default=0)
+            fams.append({"id": fam, "size": v + (m4a or any_audio) if v else 0,
+                         "fps": max((f.get("fps") or 0 for f in mine), default=0)})
+        if fams:
+            codecs[str(h)] = fams
+        d = default_codec(h, [c["id"] for c in fams])
+        size = next((c["size"] for c in fams if c["id"] == d), 0)
+        if size:
+            sizes[str(h)] = size
+    duration = info.get("duration") or 0
     print(json.dumps({
         "url": url,
         "id": info.get("id"),
         "title": info.get("title") or "",
         "channel": info.get("channel") or info.get("uploader") or "",
-        "duration": info.get("duration") or 0,
+        "duration": duration,
         "views": info.get("view_count") or 0,
         "uploaded": info.get("upload_date") or "",
         "thumb": fetch_thumbnail(info),
         "heights": heights,
         "sizes": sizes,
+        "codecs": codecs,
+        # MP3 is re-encoded at yt-dlp's default VBR (~130 kbit/s); M4A and
+        # Opus are YouTube's own streams, copied as they are.
+        "audio": {"mp3": int(duration * 130000 / 8) if duration else any_audio, "m4a": m4a, "opus": opus},
         "audioSize": any_audio,
         "isLive": bool(info.get("is_live")),
     }))
 
 
+# Codec families YouTube serves, best-supported first, as `vcodec` prefixes
+# (VP9 shows up as both "vp9" and "vp09.00...").
+CODECS = ["avc1", "vp9", "av01"]
+CODEC_NAMES = {"avc1": "H.264", "vp9": "VP9", "av01": "AV1"}
+CODEC_RE = {"avc1": "^avc1", "vp9": "^vp0?9", "av01": "^av01"}
+
+
+def codec_family(f):
+    v = (f.get("vcodec") or "").lower()
+    for fam in CODECS:
+        if re.match(CODEC_RE[fam], v):
+            return fam
+    return None
+
+
+def default_codec(height, available):
+    # H.264 where it exists (up to 1080p on YouTube: plays everywhere),
+    # else AV1 (fits MP4, smaller than VP9), else whatever there is.
+    for fam in (["avc1", "av01", "vp9"] if height <= 1080 else ["av01", "vp9", "avc1"]):
+        if fam in available:
+            return fam
+    return available[0] if available else None
+
+
+def parse_preset(preset):
+    """best | audio[:mp3|m4a|opus] | <height>[:<codec family>]"""
+    kind, _, sub = preset.partition(":")
+    if kind == "audio":
+        return "audio", sub or "mp3"
+    if kind == "best":
+        return "best", None
+    return int(kind), sub or None
+
+
 def format_args(preset):
-    if preset == "audio":
+    h, sub = parse_preset(preset)
+    if h == "audio":
+        if sub == "m4a":
+            return ["-f", "ba[ext=m4a]/ba", "--embed-metadata"]
+        if sub == "opus":
+            # Remuxed out of its WebM into .opus -- no re-encode.
+            return ["-f", "ba[acodec=opus]/ba", "-x", "--audio-format", "opus", "--embed-metadata"]
         return ["-t", "mp3", "--embed-metadata"]
-    cap = "" if preset == "best" else "[height<=%d]" % int(preset)
+    if h == "best":
+        return ["-f", "bv*+ba/b", "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4", "--embed-metadata"]
+    mp4 = ["--merge-output-format", "mp4", "--embed-metadata"]
+    if sub:
+        # Exactly this height and codec, m4a audio (AAC) where there is one.
+        v = "bv*[height=%d][vcodec~='%s']" % (h, CODEC_RE[sub])
+        return ["-f", "%s+ba[ext=m4a]/%s+ba" % (v, v)] + mp4
+    cap = "[height<=%d]" % h
     sel = ["-f", "bv*%s+ba/b%s/b" % (cap, cap)]
-    if preset != "best" and int(preset) <= 1080:
+    if h <= 1080:
         # -t mp4 sorts H.264/AAC first (plays everywhere), but it ranks the
         # codec above resolution, so it can't be used where no H.264 exists
         # (1440p/2160p would quietly fall back to 1080p).
         return sel + ["-t", "mp4", "--embed-metadata"]
-    return sel + ["-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4", "--embed-metadata"]
+    return sel + ["-S", "res,ext:mp4:m4a"] + mp4
+
+
+def describe(preset):
+    """The notification's wording and the file name's quality suffix."""
+    h, sub = parse_preset(preset)
+    if h == "audio":
+        return "audio (%s)" % sub.upper(), ""
+    if h == "best":
+        return "best quality", " %(height)sp"
+    codec = CODEC_NAMES.get(sub, "")
+    return ("%dp %s" % (h, codec)).strip(), (" %dp %s" % (h, codec)).rstrip()
 
 
 def notify(*args, wait=False):
@@ -166,10 +243,10 @@ def get(url, preset, title, thumb):
     write_json(path, job)
     out = downloads_dir()
     os.makedirs(out, exist_ok=True)
-    label = "audio" if preset == "audio" else ("best quality" if preset == "best" else preset + "p")
+    label, suffix = describe(preset)
     notify("-i", thumb or "folder-download", "Downloading " + label, title or url)
     cmd = (["yt-dlp", "--no-playlist", "--newline", "--no-colors", "--no-simulate",
-            "-P", out, "-o", "%(title).180B [%(id)s].%(ext)s",
+            "-P", out, "-o", "%(title).170B [%(id)s]" + suffix + ".%(ext)s",
             "--progress-template", "download:PROG %(progress._percent_str)s %(progress._speed_str)s | %(progress._eta_str)s | %(info.format_id)s",
             "--print", "after_move:FILE %(filepath)s"]
            + format_args(preset) + [url])

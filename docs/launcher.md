@@ -19,12 +19,15 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   is a sum (`calculate()`, a small parser, never eval; Enter copies) or `rand 1 30` (`randomFor()`,
   inclusive, stable until the query changes), and a web search row last. A YouTube video link (watch, youtu.be,
   shorts, live, music.youtube.com) pasted into Suggested replaces the results with a downloader
-  (`ytItems`, `YtDownload` singleton, `scripts/yt-download.py`): Download Best Quality, each of
-  1440p/1080p/... the video offers (H.264 up to 1080p via `-t mp4`, the AV1 mp4 stream above it,
-  each with a size estimate), Audio Only (MP3) and Open in Browser, while the detail pane previews the
-  video (thumbnail, length, channel, views). Enter on the first row works before the `probe`
+  (`ytItems`, `YtDownload` singleton, `scripts/yt-download.py`): Audio Only, Download Best Quality
+  (highlighted first; downloads straight away -- H.264 up to 1080p via `-t mp4`, AV1 above it), each
+  quality the video offers (2160p60, 1080p, ...) with its codecs and size range on the row, and Open in
+  Browser, while the detail pane previews the video (thumbnail, length, channel, views). Enter on a
+  quality or Audio opens `ytcodec` (`ytCodecItems`, the query stays the link, Esc returns to the row):
+  H.264 / VP9 / AV1 at that height with sizes, or MP3 / M4A / Opus (the last two copied, not
+  re-encoded); presets are `<height>:<avc1|vp9|av01>` and `audio:<fmt>`. Enter on Best works before the `probe`
   (`yt-dlp -J`, ~2s, once per URL) answers. A download runs detached (`get`), so a shell reload
-  doesn't cut it off, into `~/Downloads` as "title [id].ext"; progress is a JSON file per job under
+  doesn't cut it off, into `~/Downloads` as "title [id] 1080p AV1.mp4"; progress is a JSON file per job under
   `$XDG_RUNTIME_DIR/sichos-ytdl/jobs/`, polled with `status` only while the launcher shows the link,
   and shown on the row and as a bar on the thumbnail; start/done/failure are notifications (done
   offers Open / Show in Folder). A finished row's Enter opens the file. Settings > Date, Time &
