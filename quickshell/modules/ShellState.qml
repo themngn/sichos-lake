@@ -56,7 +56,16 @@ QtObject {
     // The split hub's own cards (Bar.qml), each dropping from its own bar
     // item; the Controls card is the Control Center's "quicksettings"/"qs-*"
     // pages. QuickSettings.groupIds puts both in one popup group.
-    readonly property var hubCardIds: ["hub-notifications", "hub-today", "hub-weather", "hub-media"]
+    readonly property var hubCardIds: ["hub-notifications", "hub-today", "hub-weather", "hub-media"].concat(root.customHubCardIds)
+    // Popup ids of custom widgets (CustomWidget, e.g. alert-widget) that act
+    // as hub cards: click to open, hover moves an open card there, closes on
+    // a click outside. A widget adds its own id once it loads -- outside
+    // this group QuickSettings' popup lock reverted it whenever a hub card
+    // (Weather, Today...) was open, a click included.
+    property var customHubCardIds: []
+    function addCustomHubCard(id) {
+        if (!root.customHubCardIds.includes(id)) root.customHubCardIds = root.customHubCardIds.concat([id])
+    }
     // A hub card's bar item clicked: open its card on that screen, or close
     // it if it's the one open. Click-only to open, like the clock always was:
     // these cards get worked in, so passing over the bar shouldn't throw one
