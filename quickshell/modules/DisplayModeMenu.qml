@@ -7,8 +7,10 @@ import Quickshell.Hyprland
 // SUPER+P: the four ways to use a laptop panel with external monitors
 // (DisplayMode), as Windows' Win+P offers them. Opens on the focused monitor
 // with the current mode highlighted; SUPER+P again or the arrows move on,
-// Enter or a click applies, Esc or a click outside closes. Nothing changes
-// until then, so stepping past "Built-in only" doesn't blank a screen.
+// and the highlighted mode applies once they've been left alone for a second
+// (as Win+P does) -- each step restarts that, so stepping past "Built-in
+// only" doesn't blank a screen. Enter or a click applies at once, Esc or a
+// click outside closes without changing anything.
 PanelWindow {
     id: menu
     // Blurred behind by the "sichos-glass" layer rule (hypr/window_rules.lua).
@@ -33,11 +35,26 @@ PanelWindow {
     function step(d) {
         const n = DisplayMode.modes.length
         menu.selected = (menu.selected + d + n) % n
+        settle.restart()
     }
     function apply(i) {
         // Closed first: the screen it's on may be about to switch off
         menu.visible = false
         DisplayMode.set(DisplayMode.modes[i].value)
+    }
+    // Opening alone starts nothing -- only a step does, so SUPER+P to look
+    // and then Esc stays harmless
+    onVisibleChanged: if (!menu.visible) settle.stop()
+    Timer {
+        id: settle
+        interval: 1000
+        onTriggered: {
+            if (!menu.visible) return
+            // Stepped all the way round back to the mode it's in: just
+            // close, re-applying it would flicker the outputs for nothing
+            if (DisplayMode.modes[menu.selected].value === DisplayMode.mode) menu.visible = false
+            else menu.apply(menu.selected)
+        }
     }
 
     IpcHandler {
