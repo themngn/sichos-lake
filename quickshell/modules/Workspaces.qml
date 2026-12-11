@@ -6,6 +6,12 @@ import Quickshell.Io
 Pill {
     id: root
     horizontalPadding: 0
+    // This bar's monitor. Every bar lists the whole pool (ids are global:
+    // SUPER+N reaches any of them), so what's per-bar is only the emphasis:
+    // workspaces shown or parked on *other* monitors are dimmed, and the one
+    // showing on this monitor is underlined (accent while it has focus).
+    property string screenName: ""
+    readonly property bool monitorFocused: !!Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === root.screenName
 
     // Cosmetic-only placeholder pills for the dynamic workspace pool
     // (hypr/workspaces.lua, workspaces.md) so pool workspace ids are
@@ -178,6 +184,13 @@ Pill {
         onTriggered: if (!kittyCliProc.running) kittyCliProc.running = true
     }
 
+    // Windows on workspace `id`, re-read on every window event (see
+    // windowEpoch). Shared with WorkspaceMapPopup, which shows the same icons.
+    function windowsOn(id) {
+        const epoch = root.windowEpoch
+        return Hyprland.toplevels.values.filter(t => t.workspace && t.workspace.id === id)
+    }
+
     // Special workspaces sort after normal ones, id-ascending within each group
     readonly property var sortedWorkspaces: {
         const list = Hyprland.workspaces.values.slice()
@@ -217,15 +230,22 @@ Pill {
                 id: wsItem
                 required property var modelData
 
-                readonly property var windows: {
-                    const epoch = root.windowEpoch // forces recompute on every window event
-                    const result = []
-                    const toplevels = Hyprland.toplevels.values
-                    for (const t of toplevels) {
-                        if (t.workspace && t.workspace.id === modelData.id) result.push(t)
-                    }
-                    return result
-                }
+                readonly property var windows: root.windowsOn(modelData.id)
+                // `active` = the workspace its monitor is showing. A hidden
+                // one with windows stays pinned to its monitor (workspaces.lua's
+                // "Background Workflow"); a hidden empty one is free pool, on no
+                // monitor in effect. Special workspaces float over a monitor
+                // and keep their old look.
+                readonly property bool special: modelData.name.startsWith("special:")
+                readonly property bool shownNow: !modelData.placeholder && !special && modelData.active === true
+                readonly property string monitorName: (!modelData.placeholder && !special && modelData.monitor) ? modelData.monitor.name : ""
+                readonly property bool onOtherMonitor: monitorName !== "" && monitorName !== root.screenName
+                    && (shownNow || windows.length > 0)
+                readonly property bool shownHere: shownNow && monitorName === root.screenName
+                // Other monitors' workspaces and empty ones (free pool, or shown
+                // empty elsewhere) share one dim look, so only what's on this
+                // monitor and has windows -- or is showing here -- stands out.
+                readonly property bool dimmed: onOtherMonitor || (!special && !shownHere && windows.length === 0)
 
                 width: content.implicitWidth + 12
                 height: Theme.barHeight
@@ -234,19 +254,25 @@ Pill {
                     id: content
                     anchors.centerIn: parent
                     spacing: 4
+                    // Hover brings a dimmed one back up, so what's being
+                    // pointed at is always readable.
+                    opacity: wsItem.dimmed && !wsMouse.containsMouse ? 0.25 : 1
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        // An empty workspace is just its number, a step dimmer
-                        // than ones with windows (no colon: nothing follows it).
+                        // An empty workspace is just its number (no colon:
+                        // nothing follows it). Dimmed ones all take one colour,
+                        // so their dimness matches whatever their state.
                         readonly property bool empty: wsItem.windows.length === 0
                         text: (modelData.name.startsWith("special:") ? modelData.name.substring(8) : modelData.name)
                             + (empty ? "" : ":")
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
-                        color: modelData.focused ? Theme.text
+                        color: wsItem.shownHere || modelData.focused ? Theme.text
                              : modelData.urgent ? Theme.urgent
                              : wsMouse.containsMouse ? Theme.text
+                             : wsItem.dimmed ? Theme.textMuted
                              : empty ? Theme.textDim : Theme.textMuted
                     }
 
@@ -289,7 +315,20 @@ Pill {
                     }
                 }
 
-
+                // "Showing now" mark: under this monitor's own workspace
+                // (accent while this monitor has focus, muted otherwise) and,
+                // fainter, under what the other monitors are showing.
+                Rectangle {
+                    visible: wsItem.shownNow && wsItem.monitorName !== ""
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 1
+                    width: content.implicitWidth
+                    height: 2
+                    radius: 1
+                    color: !wsItem.shownHere ? Theme.track
+                         : root.monitorFocused ? Theme.accent : Theme.textMuted
+                }
 
                 // What's on it, one window title per line (the icons alone
                 // don't tell two browser windows apart).

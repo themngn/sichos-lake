@@ -219,9 +219,19 @@ PanelWindow {
         }
         spacing: 4
 
+        // Hover opens the which-workspace-is-on-which-monitor card
+        // (WorkspaceMapPopup).
+        WorkspaceMapButton {
+            id: workspaceMapButton
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.screen.name
+            strip: workspaces
+            popupHost: barMorph.slot
+        }
         Workspaces {
             id: workspaces
             anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.screen.name
         }
         // What's playing, opening the Now playing card: right after the
         // workspaces, before Submap. Row skips it while nothing plays.
@@ -232,7 +242,7 @@ PanelWindow {
             controlCenter: controlCenter
             // The Spotify line after a track change, up to just short of the
             // clock, which sits at true center.
-            lineMaxWidth: Math.max(120, clock.x - leftSection.x - workspaces.width - 8 - 48)
+            lineMaxWidth: Math.max(120, clock.x - leftSection.x - workspaceMapButton.width - workspaces.width - 12 - 48)
         }
         Submap {}
     }

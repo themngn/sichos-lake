@@ -5,7 +5,14 @@ rules as there: keep this in step with the code.
 
 ## Bar layout (`Bar.qml`)
 
-- **Left**: workspaces/submap, then Now playing (`NowPlayingButton.qml`, see the hub below).
+- **Left**: a monitors icon (`WorkspaceMapButton.qml`), the workspaces/submap, then Now playing
+  (`NowPlayingButton.qml`, see the hub below). Every bar lists the whole pool (ids are global), but
+  workspaces shown or parked on *other* monitors are dimmed (to 25%, full opacity on hover), and the one showing on
+  this bar's monitor is underlined (accent while that monitor has focus; a faint line under what the other
+  monitors show). Empty ones (free pool ids, or one shown empty elsewhere) get the same dim look. Hovering the icon opens `WorkspaceMapPopup.qml`
+  (popupId `workspaces`): the monitors drawn to scale with what each shows and what's parked on it, then the
+  free pool. Clicking switches to that workspace. The bar shows an icon, not a miniature of the arrangement
+  (an unusual layout would read as noise in the bar).
 - **Center**: the clock, at true screen center. To its left is a toggle row (`*Toggle.qml`, all built on
   `Pill.qml`: Idle (Stay Awake), MicMute, NotificationMute (Do Not Disturb); Night Light/HDR/Game
   Focus/Transparency/Bar Solo were dropped from it -- they're Control Center switches only; their
