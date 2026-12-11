@@ -23,7 +23,7 @@ TITLE="SichOS Phone"
 GAP=6
 
 # Which phone: USB if plugged in (no Wi-Fi in the video path), else the one
-# the sichlink daemon (~/Work/sichlink) connects over wireless debugging --
+# the sichlink daemon (~/Work/sichos/sichlink) connects over wireless debugging --
 # on demand only: `open` asks for it, PhoneMirrorState holds it while the
 # mirror runs (`sichlink adb-hold`), and it's dropped after. It has to be
 # pinned: one phone often shows up as several adb
@@ -486,7 +486,7 @@ expand)
     # press or 1px swipe changes no pixels and a 1px window resize on this
     # side didn't help either; what works is the sichlink app's NUDGE
     # broadcast -- an invisible 1x1 overlay at alpha 1/255 for a moment
-    # (~/Work/sichlink Nudge.kt; video every time in testing). It's sent
+    # (~/Work/sichos/sichlink Nudge.kt; video every time in testing). It's sent
     # once the window has been up a second, so scrcpy is streaming by then.
     # Harmless without the app (the broadcast just finds no receiver).
     fresh=; [ -e "$FRESH" ] && fresh=1 && rm -f "$FRESH"

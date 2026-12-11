@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// State of the sichlink phone-link daemon (~/Work/sichlink: `sichlink daemon`,
+// State of the sichlink phone-link daemon (~/Work/sichos/sichlink: `sichlink daemon`,
 // a systemd --user unit) for the Control Center's Phone tile and its
 // "qs-phone" page (PhonePage.qml). `sichlink watch` streams the daemon's
 // status as one JSON line per change, so nothing is polled while the daemon

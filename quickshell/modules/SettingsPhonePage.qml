@@ -33,7 +33,7 @@ Column {
             active: Sichlink.running
             busy: Sichlink.busy
             title: "Phone Link"
-            subtitle: !Sichlink.installed ? "Not installed (see ~/Work/sichlink); the mirror still works over USB"
+            subtitle: !Sichlink.installed ? "Not installed (see ~/Work/sichos/sichlink); the mirror still works over USB"
                 : Sichlink.busy ? Sichlink.stateText
                 : !Sichlink.running ? "Off · the mirror still works over USB"
                 : Sichlink.devices.length === 0 ? "Searching… open the sichlink app on the phone, on the same Wi-Fi"

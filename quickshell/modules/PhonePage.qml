@@ -88,7 +88,7 @@ MorphContent {
             visible: !page.phone
             width: parent.width
             wrapMode: Text.WordWrap
-            text: !Sichlink.installed ? "Phone Link isn't installed (see ~/Work/sichlink). The mirror works over USB."
+            text: !Sichlink.installed ? "Phone Link isn't installed (see ~/Work/sichos/sichlink). The mirror works over USB."
                 : Sichlink.busy ? Sichlink.stateText
                 : !Sichlink.running ? "Phone Link is off. The mirror works over USB."
                 : Sichlink.devices.length === 0 ? "Searching… Open the sichlink app on the phone, on the same Wi-Fi."
