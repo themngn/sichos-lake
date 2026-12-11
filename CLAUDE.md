@@ -109,7 +109,7 @@ area you're changing, and keep it in step with the code the same way as this fil
   id; root.activePopupScreen = screen } }` to the *deployed* `ShellState.qml` only, then
   `quickshell ipc call dbgpopup open bluetooth DP-2` + `grim -g "x,y wxh" out.png` (popup ids are the
   modules' `popupId` strings: hdr, ai-model-usage, idle, gamefocus, mic, bluetooth, display,
-  system-update, sunset, quicksettings (= the Controls card) and its pages qs-*, and the split hub's cards hub-today, hub-weather, hub-notifications, hub-media). An IPC-opened hover popup with no
+  system-update, sunset, workspaces (the layout chip's map card), quicksettings (= the Controls card) and its pages qs-*, and the split hub's cards hub-today, hub-weather, hub-notifications, hub-media). An IPC-opened hover popup with no
   pointer over it closes after ~300ms (the hover close check), so grab within ~0.25s; the Control Center
   doesn't (it closes only on a click outside). Restore the deployed file from the repo afterwards and confirm with
   `quickshell ipc show` that `dbgpopup` is gone.
