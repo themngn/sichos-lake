@@ -636,6 +636,12 @@ else
     else
         echo "    snapper 'root' config already exists"
     fi
+    # snapperd answers only the users/groups a config names ("No
+    # permissions." otherwise, even for `list`), so without this the Settings
+    # app's Snapshots page could only ask for a password on every visit.
+    # wheel = the people who can sudo anyway; SYNC_ACL also lets them read
+    # /.snapshots, for its Browse button.
+    sudo snapper -c root set-config ALLOW_GROUPS=wheel SYNC_ACL=yes
     if [ -z "$(sudo snapper -c root list --columns number 2>/dev/null | tail -n +3)" ]; then
         sudo snapper -c root create --description "install.sh: initial snapshot"
         echo "    took initial snapshot"

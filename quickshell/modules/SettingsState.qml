@@ -159,6 +159,8 @@ Singleton {
             { id: "updates-firmware", name: "Firmware", glyph: "\u{f061a}", pending: false,
               keywords: "bios uefi fwupd firmware" }
           ] },
+        { id: "snapshots", group: "System", name: "Snapshots", glyph: "\u{f006f}", pending: false,
+          keywords: "backup restore btrfs snapper timeline rollback undo system restore point" },
         { id: "storage", group: "System", name: "Storage & Drives", glyph: "\u{f02ca}", pending: false,
           keywords: "disk space usb removable drives eject mount free full" },
         { id: "about", group: "System", name: "About this System", glyph: "\u{f02fd}", pending: false,

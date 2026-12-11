@@ -52,7 +52,12 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   (`scripts/system-status.py`: firewalld/sshd/fail2ban state -- firewalld's queries are polkit-gated and prompt
   from the session, so its rules are read only on request -- portal permissions, History & Recents with clear
   actions), Date, Time & Language (TimeRegion; names/samples/picker rows are **`LocaleNames`**, moved out of
-  Launcher.qml, which forwards to it), Updates (incl. fwupd firmware), Storage & Drives (df/lsblk, udisksctl), About.
+  Launcher.qml, which forwards to it), Updates (incl. fwupd firmware), Snapshots (`system-status.py snapshots` + plain `snapper` calls on
+  the root config: the timeline and its keep counts, take/keep/delete/browse; snapperd answers only users its
+  `ALLOW_GROUPS` names -- install.sh sets `wheel` + `SYNC_ACL`, the page offers the same once via pkexec -- and
+  `set-config` stays root-only even then, so settings go through pkexec, −/+ clicks batched into one prompt;
+  restoring is Btrfs Assistant's, no `snapper rollback` on Fedora's layout), Storage & Drives (df/lsblk,
+  udisksctl), About.
   Polling singletons get a `settingsShown`/`active` the page binds (Hotspot, VpnStatus, Sichlink, AudioInfo,
   NetInfo, PowerInfo), and the Loader only builds a page while the window is open. Hyprland-side settings it adds
   go in JSON the Lua reads, never edits to deployed `.lua` files, each applied live with `hyprctl eval`, the

@@ -7,6 +7,7 @@
   system-status.py revoke <table> <id> <app>
   system-status.py firmware               JSON: {devices: [...], updates: [...]} from fwupd
   system-status.py storage                JSON: {mounts: [...], removable: [...]}
+  system-status.py snapshots              JSON: snapper's root config, its timeline settings and snapshots
 
 Nothing here needs root: systemctl is-active,
 `flatpak permissions` (the user's own permission store) and fwupdmgr's
@@ -145,6 +146,57 @@ def storage():
     return {"mounts": mounts, "removable": removable}
 
 
+# What the Snapshots page shows of the root config's settings
+SNAP_KEYS = ("TIMELINE_CREATE", "TIMELINE_CLEANUP", "TIMELINE_LIMIT_HOURLY", "TIMELINE_LIMIT_DAILY",
+             "TIMELINE_LIMIT_WEEKLY", "TIMELINE_LIMIT_MONTHLY", "TIMELINE_LIMIT_YEARLY",
+             "ALLOW_USERS", "ALLOW_GROUPS")
+
+
+def snapshots():
+    # snapperd answers a user only if the config's ALLOW_USERS/ALLOW_GROUPS
+    # name them (install.sh sets ALLOW_GROUPS=wheel; the page offers the same
+    # through pkexec on a machine installed before that) -- otherwise every
+    # call, `--help` included, just prints "No permissions." and fails.
+    # list-configs is the one call that answers anyone.
+    out = {"btrfs": run(["findmnt", "-no", "FSTYPE", "/"])[1] == "btrfs",
+           "installed": False, "configured": False, "allowed": False,
+           "timer": enabled("snapper-timeline.timer"), "config": {}, "snapshots": []}
+    code, lc = run(["snapper", "--jsonout", "list-configs"])
+    if code == 127:
+        return out
+    out["installed"] = True
+    try:
+        configs = json.loads(lc).get("configs", [])
+    except ValueError:
+        configs = []
+    out["configured"] = any(c.get("config") == "root" for c in configs)
+    if not out["configured"]:
+        return out
+    # --columns leaves out used-space, which needs btrfs quotas (slow, and
+    # off on a default Fedora install)
+    code, ls = run(["snapper", "--jsonout", "-c", "root", "list", "--columns",
+                    "number,type,pre-number,date,cleanup,description,userdata"], timeout=20)
+    if code != 0:
+        return out
+    out["allowed"] = True
+    try:
+        rows = json.loads(ls).get("root", [])
+    except ValueError:
+        rows = []
+    out["snapshots"] = [{"number": r.get("number"), "type": r.get("type", ""),
+                         "pre": r.get("pre-number"), "date": r.get("date", ""),
+                         "cleanup": r.get("cleanup", ""), "description": r.get("description", ""),
+                         "userdata": r.get("userdata") or {}}
+                        for r in rows if r.get("number")]  # 0 is "current", the live system
+    _, gc = run(["snapper", "--jsonout", "-c", "root", "get-config"])
+    try:
+        cfg = json.loads(gc)
+    except ValueError:
+        cfg = {}
+    out["config"] = {k: cfg.get(k, "") for k in SNAP_KEYS} if isinstance(cfg, dict) else {}
+    return out
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["security"]:
@@ -159,5 +211,7 @@ if __name__ == "__main__":
         print(json.dumps(firmware()))
     elif a == ["storage"]:
         print(json.dumps(storage()))
+    elif a == ["snapshots"]:
+        print(json.dumps(snapshots()))
     else:
         sys.exit(__doc__)

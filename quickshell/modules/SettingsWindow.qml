@@ -337,6 +337,7 @@ FloatingWindow {
         case "wallpaper": return wallpaperPage
         case "privacy": return privacyPage
         case "storage": return storagePage
+        case "snapshots": return snapshotsPage
         case "shortcuts": return shortcutsPage
         case "vpn": return vpnPage
         case "phone": return phonePage
@@ -363,6 +364,7 @@ FloatingWindow {
     Component { id: wallpaperPage; SettingsWallpaperPage {} }
     Component { id: privacyPage; SettingsPrivacyPage {} }
     Component { id: storagePage; SettingsStoragePage {} }
+    Component { id: snapshotsPage; SettingsSnapshotsPage {} }
     Component { id: shortcutsPage; SettingsShortcutsPage {} }
     Component { id: vpnPage; SettingsVpnPage {} }
     Component { id: phonePage; SettingsPhonePage {} }
