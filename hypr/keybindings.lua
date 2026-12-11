@@ -451,7 +451,7 @@ local function restoreWorkspaces(snapshot, attempt)
         -- meanwhile is left to workspaces.lua's pool logic instead of
         -- being recreated empty here.
         if m and saved.active and hl.get_workspace(tostring(saved.active)) then
-            m:set_workspace({ workspace = tostring(saved.active) })
+            m:set_workspace(tostring(saved.active)) -- a bare selector string (or workspace object), not a table: see workspaces.lua
         end
     end
 end
