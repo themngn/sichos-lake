@@ -625,6 +625,9 @@ local hqfPath = "$HOME/.config/quickshell/HyprQuickFrame"
 hl.bind("Print",         hl.dsp.exec_cmd("quickshell -p " .. hqfPath .. " -n")) -- decides region/window/save/copy on the fly
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("env HQF_MODE=window quickshell -p " .. hqfPath .. " -n"))
 hl.bind("CTRL + Print",  hl.dsp.exec_cmd("env HQF_ACTION=temp quickshell -p " .. hqfPath .. " -n")) -- clipboard-only
+-- Text grab: drag a region, its text (tesseract OCR) goes to the clipboard.
+-- Same key as Windows' Text Extractor.
+hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/text-grab.py"))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))

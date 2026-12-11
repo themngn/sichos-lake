@@ -376,6 +376,7 @@ Column {
         ShortcutRow { glyph: "\u{f0100}"; title: "Region or window, then save, copy or edit"; keys: "Print" }
         ShortcutRow { glyph: "\u{f056e}"; title: "Pick a window"; keys: "SHIFT+Print" }
         ShortcutRow { glyph: "\u{f0147}"; title: "Copy only, no file"; keys: "CTRL+Print" }
+        ShortcutRow { glyph: "\u{f0284}"; title: "Text grab: copy the text in an area"; keys: "SUPER+SHIFT+T" }
         SectionLabel { text: "Saved to"; topPadding: 12 }
         SettingsRow {
             clickable: false

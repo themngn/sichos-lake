@@ -115,7 +115,7 @@ Singleton {
             { id: "clipboard", name: "Clipboard & Emoji", glyph: "\u{f0147}", pending: false,
               keywords: "clipboard history cliphist clear emoji skin tone" },
             { id: "screenshots", name: "Screenshots", glyph: "\u{f0100}", pending: false,
-              keywords: "screenshot print screen folder hyprquickframe" }
+              keywords: "screenshot print screen folder hyprquickframe text grab ocr extract copy text" }
           ] },
         { id: "windows", group: "Apps & Windows", name: "Windows & Workspaces", glyph: "\u{f056e}", pending: false,
           keywords: "tiling windows",

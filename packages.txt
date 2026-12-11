@@ -77,6 +77,12 @@ tree
 ImageMagick               # HyprQuickFrame (github.com/Ronin-CK/HyprQuickFrame) dependency
 wl-clipboard              # HyprQuickFrame dependency
 libnotify                 # HyprQuickFrame dependency (capture notifications)
+tesseract                 # text grab, SUPER+SHIFT+T (quickshell/scripts/text-grab.py)
+tesseract-langpack-eng    # text-grab.py reads every installed langpack
+tesseract-langpack-ukr
+hunspell                  # text-grab.py settles eng/ukr look-alike readings by dictionary
+hunspell-en-US
+hunspell-uk
 
 ## Dark theme
 adw-gtk3-theme            # adw-gtk3-dark: GTK_THEME (env.lua) + gsettings gtk-theme (autostart.lua)

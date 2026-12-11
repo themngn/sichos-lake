@@ -48,7 +48,7 @@ Column {
             ["SUPER+SHIFT+B", "Bar on this monitor only / everywhere"], ["CTRL+SUPER+I", "Keep awake on / off"],
             ["SUPER+CTRL+SHIFT+R", "Restart the shell"], ["Power key", "Power menu"],
             ["Print", "Screenshot: region or window"], ["SHIFT+Print", "Screenshot a window"],
-            ["CTRL+Print", "Screenshot to the clipboard"] ] },
+            ["CTRL+Print", "Screenshot to the clipboard"], ["SUPER+SHIFT+T", "Text grab: copy the text in an area"] ] },
         { name: "Media", items: [
             ["SUPER+Z", "Play / pause"], ["SUPER+SHIFT+M", "Music Search: identify the song that's playing"], ["Media keys", "Volume, mute, microphone, brightness, track"] ] },
         { name: "In Settings", items: [
