@@ -1,0 +1,192 @@
+# Bar, split hub and Control Center
+
+Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the change checklists). Same
+rules as there: keep this in step with the code.
+
+## Bar layout (`Bar.qml`)
+
+- **Left**: workspaces/submap, then Now playing (`NowPlayingButton.qml`, see the hub below).
+- **Center**: the clock, at true screen center. To its left is a toggle row (`*Toggle.qml`, all built on
+  `Pill.qml`: Idle (Stay Awake), MicMute, NotificationMute (Do Not Disturb); Night Light/HDR/Game
+  Focus/Transparency/Bar Solo were dropped from it -- they're Control Center switches only; their
+  `*Toggle.qml` files are currently unused). The row collapses to zero width and is revealed on hover. A
+  new toggle must be added to `anyToggleHovered`, and to `toggleRowPopupOpen` if it has a popup, or the
+  row will collapse out from under it.
+- **Right**: data-driven -- `BarSettings.orderedIds()` picks which widgets render and in what order via a
+  `Loader`/`Component` switch (`componentFor(id)`), so reordering/hiding a widget is a settings change,
+  not a `Bar.qml` edit. The toggle row is fixed and outside that system. `QuickSettings.qml` (the
+  "Control Center") used to be one of those widgets; it's now fixed at the bar's right end as the
+  Controls card's bar item, standing in for Network/Bluetooth/Volume/Backlight/PowerProfile/Battery/
+  Display/Phone (disabled by default, still available individually). Its bar icons are those widgets
+  instantiated with `Pill.interactive: false` (`enabled: false` isn't enough: Qt 6 still delivers hover
+  to disabled items, so a nested pill swallows the outer one's hover).
+
+## Bar hover popups don't own windows
+
+The toggle row's popups, the hub, the right-side widgets with hover popups (AI usage, Bluetooth, System
+Update, Display) and custom widgets that opt in (alert-widget) all render a `MorphContent` into the bar's
+one `MorphPopup` card. Each widget assigns its content to a property (not a child -- `Pill`'s default
+property would lay it out inside the pill), sets `parent: root.popupHost` (passed down from `Bar.qml`;
+`CustomWidget` forwards `popupHost`/`screenName` to the loaded widget) and drives `shown`. While one is
+open, hovering another slides/reshapes that card into the next popup instead of swapping windows.
+Content inside it must not use `<popup>.visible`/`.screen` (it's an Item now -- use `shown`), and
+coordinates map into the shared surface (`mapToItem(null, …)`). Click menus (tray, language, workspace)
+still use their own windows. A new toggle-row popup also needs its popupId in `toggleRowPopupOpen`.
+
+Text entry in a bar popup (Wi-Fi password, Bluetooth PIN) can't use a TextInput -- a popup surface never
+gets keyboard focus -- so the field sets `ShellState.keySink`/`keySinkScreen` and that screen's bar takes
+exclusive keyboard focus and forwards keys to `keySink.handleKey(event)`. That focus change makes
+Hyprland clear the Control Center's `HyprlandFocusGrab`, which used to close the card the moment a field
+opened -- so its grab is suspended (`typing`) while a keySink on its screen is set.
+
+## The split hub
+
+Separate cards, each in the bar's one MorphPopup and hanging from its own bar item, one open at a time,
+so moving between them slides and reshapes the one card:
+
+- **Now playing** -- `NowPlayingButton.qml`, an icon per source, paused ones dimmed (play/pause badges
+  behind `badges`, off; after a Spotify track change `NowPlaying.qml`'s typed line slides out of
+  Spotify's icon there, where it used to replace the workspaces), right of the workspaces;
+  QuickSettings' own `hub-media` card, `mediaHost`/`mediaAnchor`, the media list reparented into it
+  (see "Media list" below).
+- **Today** -- `TodayCard.qml`, the clock. Month grid with ISO week numbers and Google Calendar dots
+  (`MonthCalendar.qml`) and beside it, as tall as the grid, the selected day's agenda
+  (`AgendaSection.qml` -- one section per day, time on the left, as many rows as fit, topped up from the
+  following days up to a month from today, scrolls; ⟳ refreshes). Events come from the `GoogleCalendar`
+  singleton, not the per-screen cards, so reminders fire once: `scripts/gcal.py`, read-only Calendar API
+  with the user's own Desktop OAuth client, client + refresh token in the keyring (`secret-tool … sichos gcal-client`/`gcal-token`),
+  sign-in = `gcal.py auth` in kitty from the agenda's "Connect" row, cache
+  `~/.cache/sichos/gcal.json`; reminders are Google's popup reminders via notify-send, fired keys in
+  `~/.local/state/sichos/gcal-notified.json` so a hot-reload doesn't repeat them.
+- **Weather** -- `WeatherCard.qml`, from `WeatherButton.qml` right after the clock, data from the
+  `Weather` singleton; `WeatherSection.qml`, always unfolded.
+- **Notifications** -- `NotificationsCard.qml`, the bell `NotificationBell.qml` between the toggle row and
+  the clock. NotificationHistory as one stack per app, however interleaved, sorted by newest into
+  Messages/Today/Yesterday/Earlier (`AppStack.qml`, `NotificationEntry.qml` cards).
+- **Controls** -- `ControlsCard.qml`, the Control Center's own network/battery icons at the bar's right
+  end; SUPER+N. Its height is the main page's (a taller page grows it while open), and under every page
+  sit the phone card (`PhoneCard.qml`, sichlink: wallpaper preview, lock/battery,
+  Mirror/Files/Unlock-or-Display; it opens the Phone page) and then the system strip (`SystemStrip.qml`,
+  `SystemStats` CPU/RAM/GPU/network with `MiniGraph.qml` sparklines -> btop, and System Update's state
+  via `QuickSettings.updater` -> `qs-update`; three cells a row at this width). Bar.qml passes
+  QuickSettings `controlsCard.slot` as its popupHost, so its main page and every page above render in
+  that card and cross-fade there; the card keeps the main page's height across the pages that fit in it
+  (the Display page's monitor map is capped at 220px: stacked monitors made it the tallest page by far).
+
+Ids: `ShellState.hubCardIds` (custom widgets join it with `ShellState.addCustomHubCard(id)`, e.g.
+alert-widget) plus QuickSettings' `pageIds`; QuickSettings' `groupIds` makes them one popup group with
+one lock and one focus grab (a hand-off between two grabs is where "closes on a click inside" comes
+from). Click toggles a card (`ShellState.toggleHubCard`); while one is open, hovering another card's item
+moves the card there (`hoverHubCard`), never opening one from closed. The cards close on a click outside
+(HyprlandFocusGrab); while one is open, `ShellState.popupLockGroup` reverts any other popup's attempt to
+take over on hover.
+
+## Control Center main page
+
+SUPER+N toggles it on the focused monitor (`quickshell ipc call controlcenter toggle`). Laid out like the
+hub mockup: two even columns of 2x1 tiles (round icon badge, name, status, chevron;
+`ControlCenterTiles.uniform` forces every tile to 2x1 and hides inline controls on one-row tiles -- saved
+per-tile sizes stay in the JSON, unused), volume/brightness sliders whose chevrons open Sound/Display,
+the media list, and a footer pinned to the column's bottom edge (the page takes its host's full height):
+the version line (hash, branch, `SichosVersion.flags`), with the battery chip (`batteryShort()`) at its
+right end, above the power button; then icon-only circle switches for Mic / Night Light / HDR / Opaque /
+Game Focus / Stay Awake / Lid (`FooterToggle`: tap = `tileToggle`, right-click/hold = its page; no longer
+tiles) and a round power button. The top row has the power profile as three icon segments (Saver /
+Balanced / Performance) on the left and the edit pencil (Reset / Done while editing) on the right. The
+Phone, System, Updates and Version tiles are gone (version = the footer chip: hash + first
+`SichosVersion.flags`, click = `openDetails()`). It also repeats the toggle row's switches (same state
+calls, the row itself stays).
+
+**Keyboard**: opened with SUPER+N (`ShellState.controlCenterKeys`), the Control Center is keyboard-driven
+through the keySink: a `KeyNav` is the keySink (arrows move spatially, Tab in reading order, ←/→ step a
+slider, Enter = click, Shift+Enter = the page, Esc = back/close), and each control on its main page
+carries a `KeyFocus` (focus ring, accessible name/role, its actions); a click in the card hands it back to
+the pointer. Keyboard focus on the bar can't coexist with the focus grab (any bar focus mode clears it --
+tested), so click-outside doesn't close the card in that mode. Sub-pages and the other hub cards
+(Notifications, Today, Weather, Now playing) are pointer-only so far.
+
+**Tiles** are Android-style editable (footer pencil: drag to reorder, remove/add -- by badge, click, or
+dragging a tile between the grid and the spare "Add tiles" list; resizing only exists with `uniform` off;
+tiles pack first-fit, and what a tile shows at each size -- header lines, inline control, a 2-row tile's
+body -- comes from `tileView(id, w, h)`; its `titleTail` is a short muted note after the title, e.g. a
+1-row Wi-Fi tile 2+ wide shows the band, "Wi-Fi 5 GHz", from `NetInfo`, so the SSID keeps the status
+line). The tile layout is the `ControlCenterTiles` singleton (`~/.config/quickshell/control-center.json`),
+a ListModel rather than a JS array so a live reorder moves delegates instead of rebuilding them mid-drag.
+A new tile = an id in its `allIds` plus a case in QuickSettings' `tileInfo()`/`tileToggle()`, per-size
+content in `tileView()` (and its glyph measured into HeaderIcon).
+`~/Documents/sichos/control-center-tiles.html` is a sheet of every tile at every size, rendered offscreen
+from the deployed config by `~/Documents/sichos/tiles-gen/gen.sh` (deploy first) -- regenerate it after
+every Control Center change.
+
+## Media list
+
+"Now playing", its own card, `mediaHost`; as tall as its sources need up to the monitor's bottom edge,
+then scrolls; it doesn't shrink while open, `panel._fitMediaList`. It is everything making sound, one
+`MediaSourceSlot` per source: MPRIS players, then apps with a live stream and no player. `MediaSource`
+joins the two (`AudioInfo.appForPlayer`: the desktop entry's Name against `application.name`, else a
+stream's `media.name` starting with the title; they share no other key), with one fader per source over
+all of an app's streams. The lead with a cover is a `MediaSourceBanner`, the rest `MediaSourceCard`s, the
+fader at the same x on both. A wide cover fills the slot (on the banner the whole card, playbar and fader
+over it); a 1:1 one is a sleeve with a `MediaRecord` that spins while playing and on pause stops and
+slides half way behind it; no cover is the app's icon, which slides aside for the buttons. Transport
+(`MediaCoverControls`) sits on the cover, only while it's hovered. A Steam game is named from its
+process's `SteamAppId` (`scripts/steam-game.py`, by PID or, for a stream through pipewire-pulse, via its
+client; `scripts/icon-file.py` gives ColorQuantizer a file for a theme icon).
+
+## Pages
+
+- Bluetooth/Display submenus are hidden BluetoothIndicator/DisplaySettings instances with their own
+  `popupId` (`qs-bluetooth`/`qs-display`), `popupAnchor` and `backPopupId`. The Display page's Color row
+  opens `qs-display-color`, `DisplayColorPage.qml` over the `MonitorColor` singleton: the picked monitor's
+  own preset / contrast / RGB gains over DDC/CI via `scripts/ddc-brightness.py color|vcp`, stored in the
+  monitor, nothing saved here.
+- Sound (`qs-audio`) is a second MorphContent in QuickSettings.qml (Output and Input up to 150%, with
+  their devices).
+- Wi-Fi (`qs-wifi`) is `WifiMenu.qml` -- the network list on top, and pinned to the column's bottom edge
+  (the page takes its host's full height, sized from implicitHeight so it doesn't feed back) the Hotspot
+  row (switch + chevron to `qs-hotspot`, whose back arrow returns to Wi-Fi), DNS (Default / Mullvad Base)
+  and Network settings; neither is a tile anymore. Quickshell's `WifiNetwork.signalStrength` is 0..1, not
+  a percentage.
+- The toggle-row popups (HDR, Night Light, Stay Awake, Game Focus) and System Update are also its pages
+  (`qs-hdr` etc.) -- its own instances with `backPopupId` set.
+- Bluetooth pairing goes through `scripts/bt-agent.py` (a BlueZ agent run by the `BluetoothAgent`
+  singleton; nothing else registers one here, so code-based pairing used to fail).
+- VPN (`VpnPage.qml`, `qs-vpn`, the VPN tile's chevron) drives Proton's own CLI, which the Flatpak ships
+  beside the GUI (`flatpak run --command=protonvpn com.protonvpn.www`, sharing the app's sign-in,
+  `settings.json` and server cache): connect (= the last server, from the app's/CLI's logs, so ones
+  picked in the app count; fastest if none) / profiles / favorites (a star on any country or server row)
+  and recent servers (both in `~/.config/quickshell/vpn-recent.json`) / country → city → server picker
+  with search, and the settings `config set` can change (the protocol isn't one -- that stays in the
+  app). State still comes from nmcli's active "ProtonVPN <server>" connection, so connections made in the
+  app show too. The app's 26 MB `serverlist.json` is summarised by `scripts/vpn-servers.py` (countries,
+  then one country's servers on expand).
+- Pen tablet (`TabletSettings`; the Pen tablet tile -- its tap opens `TabletPage.qml`, `qs-tablet`:
+  display, keep proportions, area size, rotation, pen/mouse mode, pressure range, hide cursor, side-button
+  bindings -- and the Display page's per-monitor row, shown while `hyprctl devices` lists a tablet). All
+  Hyprland `input.tablet`/`tablettool`/`cursor` options, applied live via `hyprctl eval` and read by
+  `hypr/input.lua` on every config load; the active area in mm is computed in QML from the size
+  `scripts/tablet-info.py` reads out of the HID descriptor, and stored with it, since a sleeping
+  Bluetooth tablet drops off the bus. Button bindings are `scripts/pen-buttons.py`, run while one is set:
+  Hyprland can't remap pen buttons, so it grabs the pen's evdev node and re-sends it through a uinput copy
+  with the buttons swapped -- the One by Wacom's upper button is an eraser *tool switch*
+  (BTN_TOOL_RUBBER), not a button.
+
+`SystemStats` (CPU/RAM/temp) only polls while the main page is open; `VpnStatus` (Proton VPN) while that
+or its VPN page is.
+
+## What persists where
+
+Its switches persist: Stay Awake, Silence (with a timed mute's deadline), Night Light on/off + Follow
+schedule, and Bluetooth on/off (BlueZ's AutoEnable re-powers it every boot otherwise) in
+`~/.config/quickshell/shell-state.json` (`ShellState`); Game Focus in `game-focus.json`; Lid Close (sleep /
+screen off when another monitor is connected; `LidSettings`, read by `hypr/keybindings.lua`'s lid binds on
+every close) in `lid-close.json`; the pen tablet in `tablet.json`; DNS (Default / Mullvad Base over DNS
+over TLS; `DnsSettings` + `scripts/dns.sh`, set per connection and re-applied as networks connect -- NM's
+global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; HDR in `hdr-monitors.json` (re-applied
+after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own
+owner (NetworkManager, WirePlumber, power-profiles-daemon, systemd-backlight,
+`hyprsunset.conf`/`hypridle.conf`, `monitors.lua`). A new setting needs the same.
+
+Night Light's schedule is run by `ShellState._checkScheduleBoundary`, not hyprsunset: `hyprsunset.conf`'s
+profiles are commented out (the shell still reads and writes their times), because hyprsunset fires any
+profile it loads, Follow schedule off or not.

@@ -29,3 +29,4 @@ versions, system files (`./update.sh system`) and the Control Center's Version t
 
 - [CLAUDE.md](CLAUDE.md) — architecture and conventions (written for AI coding agents, useful for anyone)
 - [TODO.md](TODO.md) — known workarounds that aren't real fixes yet
+- [docs/](docs) — longer write-ups of the bar/Control Center, launcher, Settings app, phone integration and deploy paths
