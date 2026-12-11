@@ -129,6 +129,8 @@ file-roller               # GNOME Archive Manager — GUI for browsing/creating 
                           # .zip/.tar/etc. by double-click does)
 ffmpegthumbnailer         # video thumbnails in Nautilus (GNOME's thumbnail factory picks this up
                           # automatically via its .thumbnailer spec, no config needed)
+yt-dlp                    # the launcher's YouTube downloader (paste a link into SUPER+Q;
+                          # quickshell/scripts/yt-download.py) -- merging and MP3 need ffmpeg
 udiskie                   # automounts USB drives and notifies even with Nautilus closed (gvfs only
                           # mounts on demand from inside Nautilus) — started in autostart.lua
 xdg-user-dirs             # creates ~/Documents, ~/Downloads, etc. — run once by install.sh (its own

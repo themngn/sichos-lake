@@ -150,6 +150,79 @@ PanelWindow {
         property: "launcherControlsShown"
         value: launcher.visible && (launcher.mode === "controls" || (launcher.mode === "root" && launcher.query.length > 0))
     }
+
+    // A YouTube link pasted into Suggested: the list becomes the download
+    // options (YtDownload, scripts/yt-download.py) and the detail pane a
+    // preview. Enter on the first row works before the probe answers --
+    // yt-dlp doesn't need it -- and the height rows join once it has.
+    readonly property string ytUrl: launcher.mode === "root" && YtDownload.isVideoUrl(launcher.query) ? YtDownload.normalize(launcher.query) : ""
+    onYtUrlChanged: if (launcher.ytUrl) YtDownload.probe(launcher.ytUrl)
+    Binding {
+        target: YtDownload
+        property: "watching"
+        value: launcher.visible && launcher.ytUrl !== ""
+    }
+    function formatBytes(n) {
+        if (!n) return ""
+        if (n >= 1e9) return (n / 1e9).toFixed(1) + " GB"
+        if (n >= 1e6) return Math.round(n / 1e6) + " MB"
+        return Math.max(1, Math.round(n / 1e3)) + " KB"
+    }
+    function formatDuration(s) {
+        if (!s) return ""
+        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60)
+        return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0")
+    }
+    function formatViews(n) {
+        if (!n) return ""
+        return Number(n).toLocaleString(Qt.locale(), "f", 0) + " views"
+    }
+    readonly property var ytItems: {
+        const url = launcher.ytUrl
+        if (!url) return []
+        const info = YtDownload.infos[url] || null
+        const loading = !info
+        const ok = info && !info.error
+        const base = { type: "ytdl", url: url, info: info, loading: loading,
+                       videoTitle: ok ? info.title : loading ? "Reading the video…" : "Couldn't read this video",
+                       thumb: ok ? info.thumb : "" }
+        // A row's line under its name: the job's progress while there is
+        // one, else what you'd get.
+        // Best started before the probe answered ran as "best": still its job.
+        function row(preset, name, sub, extra) {
+            const job = YtDownload.jobFor(url, preset) || (extra && extra.best ? YtDownload.jobFor(url, "best") : null)
+            let status = sub
+            if (job && job.status === "running")
+                status = "Downloading " + Math.floor(job.percent) + "%" + (job.speed && !/Unknown/.test(job.speed) ? "  ·  " + job.speed : "")
+                    + (job.eta && !/Unknown/.test(job.eta) ? "  ·  " + (/^\d/.test(job.eta) ? job.eta + " left" : job.eta) : "")
+            else if (job && job.status === "done") status = "Downloaded  ·  Enter opens it"
+            else if (job && job.status === "failed") status = "Failed: " + job.error
+            return Object.assign({}, base, { preset: preset, name: name, sub: status, job: job }, extra || {})
+        }
+        const items = []
+        if (info && info.error) {
+            items.push({ type: "notice", name: "Couldn't read this video", sub: info.error, icon: "\uf071" })
+        } else {
+            const heights = ok ? info.heights.filter(h => h >= 360 || h === info.heights[0]) : []
+            const top = heights.length ? heights[0] : 0
+            // Best = the top height's own preset, so its size estimate and
+            // the file match; plain "best" only until the probe answers.
+            items.push(row(top ? String(top) : "best", "Download Best Quality",
+                           top ? top + "p  ·  MP4" + (info.sizes[top] ? "  ·  ~" + launcher.formatBytes(info.sizes[top]) : "") : "MP4",
+                           { quality: top ? top + "p" : "Best available", best: true }))
+            // Audio second, not last: the height rows arrive with the probe,
+            // and nothing may be inserted above a row you've already
+            // arrowed to while it was loading.
+            items.push(row("audio", "Download Audio Only",
+                           "MP3" + (ok && info.audioSize ? "  ·  ~" + launcher.formatBytes(info.audioSize) : ""), { quality: "Audio, MP3" }))
+            for (const h of heights.slice(1).filter(h => [2160, 1440, 1080, 720, 480, 360].includes(h)))
+                items.push(row(String(h), "Download " + h + "p",
+                               "MP4" + (h <= 1080 ? "  ·  H.264" : "  ·  AV1") + (info.sizes[h] ? "  ·  ~" + launcher.formatBytes(info.sizes[h]) : ""),
+                               { quality: h + "p" }))
+        }
+        items.push(Object.assign({}, base, { type: "ytdl-open", name: "Open in Browser", sub: url }))
+        return items
+    }
     // The few Suggested shows; the rest are one Tab away.
     readonly property var suggestedControlIds: ["wifi", "bluetooth", "idle", "silence", "nightlight"]
 
@@ -697,6 +770,7 @@ PanelWindow {
                 .filter(e => e.rank !== Infinity)
                 .sort((a, b) => a.rank - b.rank || a.idx - b.idx)
                 .map(e => e.item)
+        if (launcher.ytUrl) return launcher.ytItems
         // Phone apps always after every PC result, whatever their rank:
         // searching "chrome" gives this PC's Chrome first, the phone's
         // (badged, see the row delegate) further down. A sum on top, a web
@@ -995,6 +1069,21 @@ PanelWindow {
             launcher.close()
             return
         }
+        if (item.type === "ytdl") {
+            // A finished one opens the file; a running one stays put.
+            if (item.job && item.job.status === "done" && item.job.file) {
+                Quickshell.execDetached(["xdg-open", item.job.file])
+                launcher.close()
+            } else if (!item.job || item.job.status !== "running") {
+                YtDownload.download(item.url, item.preset, item.info && !item.info.error ? item.info.title : "", item.thumb)
+            }
+            return
+        }
+        if (item.type === "ytdl-open") {
+            Quickshell.execDetached(["xdg-open", item.url])
+            launcher.close()
+            return
+        }
         if (item.type === "websearch") {
             Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(item.query)])
             launcher.close()
@@ -1178,6 +1267,8 @@ PanelWindow {
         if (item.type === "choice") return "\uf0e7"
         if (item.type === "calc") return "\uf1ec"
         if (item.type === "websearch") return "\uf0ac"
+        if (item.type === "ytdl") return item.preset === "audio" ? "\uf001" : "\uf019"
+        if (item.type === "ytdl-open") return "\u{f05c3}"
         if (item.type === "power")
             return ({ lock: "\uf023", logout: "", suspend: "", reboot: "", shutdown: "" })[item.id] || ""
         if (item.type === "reload") return ""
@@ -1198,7 +1289,7 @@ PanelWindow {
         if (!item) return ""
         if (item.type === "app") return item.steam ? "Steam game" : "Application"
         return ({ "phone-app": "Phone app", folder: "Folder", toggle: "Control", choice: "Control", power: "Session", reload: "Reload",
-                  calc: "Calculator", websearch: "Web search",
+                  calc: "Calculator", websearch: "Web search", ytdl: "YouTube video", "ytdl-open": "YouTube video",
                   "autostart-app": "Autostart app", "bar-widget": "Bar widget", plugin: "Custom plugin",
                   info: "System information", action: "Setting", "plugin-dir": "Directory",
                   "folder-toggle": "Folder", "keepinroot-toggle": "Option" })[item.type] || ""
@@ -1211,6 +1302,18 @@ PanelWindow {
             return rows
         }
         if (item.type === "phone-app") return [["Package", item.package]]
+        if (item.type === "ytdl" || item.type === "ytdl-open") {
+            const info = item.info
+            if (!info || info.error) return item.loading ? [["Link", item.url]] : [["Link", item.url], ["Problem", info.error]]
+            const rows = [["Channel", info.channel]]
+            if (info.duration) rows.push(["Length", launcher.formatDuration(info.duration)])
+            if (info.views) rows.push(["Views", launcher.formatViews(info.views)])
+            if (info.uploaded) rows.push(["Uploaded", Qt.formatDate(new Date(+info.uploaded.slice(0, 4), +info.uploaded.slice(4, 6) - 1, +info.uploaded.slice(6, 8)), Qt.locale(), Locale.ShortFormat)])
+            if (item.quality) rows.push(["Quality", item.quality])
+            if (item.job && item.job.file) rows.push(["Saved as", item.job.file.split("/").pop()])
+            else if (item.type === "ytdl") rows.push(["Saves to", "Downloads"])
+            return rows
+        }
         if (item.type === "folder" && item.id.indexOf("folder:") === 0) return [["Items", String(launcher.folderApps(item.id.slice(7)).length)]]
         if (item.type === "toggle" && item.sub) return [["State", item.active ? "On" : "Off"], ["Status", item.sub]]
         if (item.type === "toggle" || item.type === "autostart-app" || item.type === "bar-widget" || item.type === "plugin")
@@ -1257,6 +1360,14 @@ PanelWindow {
         else if (t === "calc") acts = [{ id: "activate", label: "Copy Result", key: "↵" }]
             .concat(item.random ? [{ id: "reroll", label: "Roll Again", key: "" }] : [])
         else if (t === "websearch") acts = [{ id: "activate", label: "Search", key: "↵" }]
+        else if (t === "ytdl") {
+            const j = item.job
+            acts = j && j.status === "done" ? [{ id: "activate", label: "Open", key: "↵" }, { id: "yt-folder", label: "Show in Folder", key: "" }]
+                : j && j.status === "running" ? []
+                : [{ id: "activate", label: j && j.status === "failed" ? "Try Again" : "Download", key: "↵" }]
+            acts = acts.concat([{ id: "yt-browser", label: "Open in Browser", key: "" }, { id: "yt-copy", label: "Copy Link", key: "" }])
+        }
+        else if (t === "ytdl-open") acts = [{ id: "activate", label: "Open in Browser", key: "↵" }, { id: "yt-copy", label: "Copy Link", key: "" }]
         else if (t === "phone-app") acts = [{ id: "activate", label: "Open in Phone Mirror", key: "↵" }]
         else if (t === "folder" || t === "info" || t === "plugin-dir") acts = [{ id: "activate", label: "Open", key: "↵" }]
         else if (t === "toggle" || t === "keepinroot-toggle") acts = [{ id: "activate", label: item.active ? "Turn Off" : "Turn On", key: "↵" }]
@@ -1281,6 +1392,14 @@ PanelWindow {
         else if (id === "unhide") HiddenApps.unhide(item.name)
         else if (id === "gamefocus") GameFocus.enabled = !GameFocus.enabled
         else if (id === "reroll") launcher.randEpoch++
+        else if (id === "yt-browser") { Quickshell.execDetached(["xdg-open", item.url]); launcher.close() }
+        else if (id === "yt-copy") { Quickshell.execDetached(["wl-copy", item.url]); launcher.close() }
+        else if (id === "yt-folder" && item.job) {
+            Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1",
+                                     "--object-path", "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems",
+                                     "['file://" + item.job.file.split("/").map(encodeURIComponent).join("/").replace(/'/g, "%27") + "']", ""])
+            launcher.close()
+        }
         else if (id === "profile-saver") launcher.setPowerProfile(UP.PowerProfile.PowerSaver)
         else if (id === "profile-balanced") launcher.setPowerProfile(UP.PowerProfile.Balanced)
         else if (id === "profile-performance") launcher.setPowerProfile(UP.PowerProfile.Performance)
@@ -1876,6 +1995,7 @@ PanelWindow {
                                 // web rows have no place); otherwise a control's status.
                                 Text {
                                     readonly property bool hasPath: row.showPath && row.modelData.type !== "calc" && row.modelData.type !== "websearch"
+                                        && row.modelData.type !== "ytdl" && row.modelData.type !== "ytdl-open" && row.modelData.type !== "notice"
                                     visible: text !== ""
                                     width: parent.width
                                     elide: Text.ElideRight
@@ -1990,7 +2110,99 @@ PanelWindow {
                     width: 320 - 52
                     spacing: 6
 
+                    // A YouTube link's preview: the thumbnail, 16:9 across
+                    // the pane, with its length and the selected row's
+                    // download progress over it.
                     Item {
+                        id: ytThumb
+                        readonly property var item: launcher.detailItem
+                        readonly property bool isYt: !!item && (item.type === "ytdl" || item.type === "ytdl-open")
+                        readonly property var job: isYt && item.job ? item.job : null
+                        visible: isYt
+                        width: parent.width
+                        height: Math.round(width * 9 / 16)
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.controlRadius + 4
+                            color: Theme.cardFill
+                            border.color: Theme.surfaceBorder
+                            border.width: 1
+                            Text {
+                                anchors.centerIn: parent
+                                visible: ytImage.status !== Image.Ready
+                                text: "\u{f05c3}"
+                                color: ytThumb.item && ytThumb.item.loading ? Theme.textDim : Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 40
+                            }
+                        }
+                        Image {
+                            id: ytImage
+                            anchors.fill: parent
+                            visible: false
+                            source: ytThumb.isYt && ytThumb.item.thumb ? "file://" + ytThumb.item.thumb : ""
+                            sourceSize.width: 536
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+                        Rectangle {
+                            id: ytMask
+                            anchors.fill: parent
+                            radius: Theme.controlRadius + 4
+                            visible: false
+                            layer.enabled: true
+                        }
+                        MultiEffect {
+                            anchors.fill: parent
+                            visible: ytImage.status === Image.Ready
+                            source: ytImage
+                            maskEnabled: true
+                            maskSource: ytMask
+                            maskThresholdMin: 0.5
+                            maskSpreadAtMin: 1.0
+                        }
+                        Rectangle {
+                            readonly property string length: ytThumb.isYt && ytThumb.item.info && !ytThumb.item.info.error
+                                ? (ytThumb.item.info.isLive ? "LIVE" : launcher.formatDuration(ytThumb.item.info.duration)) : ""
+                            visible: length !== "" && ytImage.status === Image.Ready && !(ytThumb.job && ytThumb.job.status === "running")
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 8
+                            width: lengthText.implicitWidth + 10
+                            height: lengthText.implicitHeight + 4
+                            radius: 4
+                            color: Qt.rgba(0, 0, 0, 0.75)
+                            Text {
+                                id: lengthText
+                                anchors.centerIn: parent
+                                text: parent.length
+                                color: "white"
+                                font.family: Theme.uiFontFamily
+                                font.pixelSize: Theme.fontSize - 3
+                                font.bold: true
+                            }
+                        }
+                        // Progress, along the thumbnail's bottom edge.
+                        Rectangle {
+                            visible: !!ytThumb.job && ytThumb.job.status === "running"
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 8
+                            height: 4
+                            radius: 2
+                            color: Theme.track
+                            Rectangle {
+                                width: parent.width * Math.max(0, Math.min(1, (ytThumb.job ? ytThumb.job.percent : 0) / 100))
+                                height: parent.height
+                                radius: 2
+                                color: Theme.accent
+                            }
+                        }
+                    }
+
+                    Item {
+                        visible: !ytThumb.isYt
                         width: 64
                         height: 64
                         Image {
@@ -2044,9 +2256,9 @@ PanelWindow {
                     Text {
                         width: parent.width
                         wrapMode: Text.Wrap
-                        maximumLineCount: 2
+                        maximumLineCount: ytThumb.isYt ? 3 : 2
                         elide: Text.ElideRight
-                        text: launcher.detailItem ? launcher.detailItem.name : ""
+                        text: launcher.detailItem ? (launcher.detailItem.videoTitle || launcher.detailItem.name) : ""
                         color: Theme.text
                         font.family: Theme.uiFontFamily
                         font.pixelSize: Theme.fontSize + 6

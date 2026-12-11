@@ -17,7 +17,17 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   current mode is a chip in the search field, and typing inside a category searches only it
   (`scopeItems`); only Suggested searches everything (`allItems`), with a calculator row on top when the query
   is a sum (`calculate()`, a small parser, never eval; Enter copies) or `rand 1 30` (`randomFor()`,
-  inclusive, stable until the query changes), and a web search row last. Settings > Date, Time &
+  inclusive, stable until the query changes), and a web search row last. A YouTube video link (watch, youtu.be,
+  shorts, live, music.youtube.com) pasted into Suggested replaces the results with a downloader
+  (`ytItems`, `YtDownload` singleton, `scripts/yt-download.py`): Download Best Quality, each of
+  1440p/1080p/... the video offers (H.264 up to 1080p via `-t mp4`, the AV1 mp4 stream above it,
+  each with a size estimate), Audio Only (MP3) and Open in Browser, while the detail pane previews the
+  video (thumbnail, length, channel, views). Enter on the first row works before the `probe`
+  (`yt-dlp -J`, ~2s, once per URL) answers. A download runs detached (`get`), so a shell reload
+  doesn't cut it off, into `~/Downloads` as "title [id].ext"; progress is a JSON file per job under
+  `$XDG_RUNTIME_DIR/sichos-ytdl/jobs/`, polled with `status` only while the launcher shows the link,
+  and shown on the row and as a bar on the thumbnail; start/done/failure are notifications (done
+  offers Open / Show in Folder). A finished row's Enter opens the file. Settings > Date, Time &
   Language (`TimeRegion`) shows names and samples, never locale codes: time zones by city
   (`scripts/timezones.py`), Language and Region from every Fedora langpack (`scripts/locale-catalog.py`,
   dnf file lists + iso-codes names; a pack that isn't installed is installed via `pkexec dnf` when
