@@ -94,6 +94,19 @@ hl.layer_rule({
     name            = "sichos-recording-no-share",
     match           = { namespace = "^sichos-recording$" },
     no_screen_share = true,
+    -- The bar's window grows and shrinks for its settings and camera menu
+    -- (and moves, opening upward); Hyprland's "layers" animation stretched
+    -- every such resize into place. The QML side animates the panels itself.
+    no_anim         = true,
+})
+
+-- Its webcam overlay (RecordingCamera.qml): in the video, and it jumps to
+-- another corner when the pointer reaches it -- a jump, not the "layers"
+-- animation sliding it across the screen (in the recording too).
+hl.layer_rule({
+    name    = "sichos-recording-camera-no-anim",
+    match   = { namespace = "^sichos-recording-camera$" },
+    no_anim = true,
 })
 
 -- Hyprland-run windowrule
