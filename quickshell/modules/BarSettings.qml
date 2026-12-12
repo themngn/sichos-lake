@@ -21,6 +21,8 @@ QtObject {
     id: root
 
     readonly property var widgets: [
+        // Mic/camera/screen in use; hides itself while nothing is.
+        { id: "privacy", name: "Privacy Indicator" },
         { id: "ai-model-usage", name: "AI Model Usage" },
         { id: "system-update", name: "System Update" },
         { id: "tray", name: "Tray" },
@@ -136,7 +138,7 @@ QtObject {
             // kitty and the bar's backdrop over windows (Bar.qml's
             // backdropTarget) -- see ShellState.setTerminalOpacity.
             property real terminalOpacity: 0.8
-            property var order: ["claude-usage", "system-update", "tray", "language", "bluetooth", "network",
+            property var order: ["privacy", "claude-usage", "system-update", "tray", "language", "bluetooth", "network",
                                   "volume", "backlight", "display", "phone", "powerprofile", "battery"]
         }
     }

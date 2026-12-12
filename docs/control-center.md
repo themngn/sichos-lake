@@ -27,6 +27,20 @@ rules as there: keep this in step with the code.
   Display/Phone (disabled by default, still available individually). Its bar icons are those widgets
   instantiated with `Pill.interactive: false` (`enabled: false` isn't enough: Qt 6 still delivers hover
   to disabled items, so a nested pill swallows the outer one's hover).
+- **Privacy indicator** (`PrivacyIndicator.qml`, BarSettings id `privacy`, first in the default order): a
+  coloured pill with a mic / camera / monitor icon per kind in use *right now* (green while a camera is
+  on, accent while the screen is shared, orange for the mic alone), zero width otherwise. Hover opens
+  popupId `privacy`: each app by kind with its icon; the mic device row mutes the default source (the
+  same PipeWire mute as MicMuteToggle and the mic key; its chevron opens the mic toggle's own popup),
+  each recording app has its own mute, and Stop sharing restarts xdg-desktop-portal-hyprland (no per-app
+  stop exists: only the app that opened a portal session may close it). Detection is
+  `PrivacyState.qml`, all event-driven: capture streams whose link comes from a real source (not a
+  sink monitor, another stream, EasyEffects' own or a loopback), cameras as PipeWire v4l2/libcamera
+  nodes with an Active reader plus `scripts/camera-users.py` (inotify on `/dev/video*`, then a `/proc`
+  fd scan; v4l2loopback devices such as OBS Virtual Camera are ignored), and screen shares as xdph's own
+  Video/Source node (named `xdg-desktop-portal-hyprland`), the app being whoever reads it (a
+  `Stream/Input/Video` node, which Quickshell types as Untracked, so it's found through the link). Remembered permissions are a different
+  thing: Settings > Privacy & Security.
 
 ## Bar hover popups don't own windows
 
