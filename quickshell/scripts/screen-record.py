@@ -79,7 +79,15 @@ LOG = os.path.join(RUNTIME, "sichos-recording.log")
 THUMBS = os.path.join(RUNTIME, "sichos-recording-thumbs")
 REQUEST = os.path.join(RUNTIME, "sichos-recording-share.json")  # screen-record-picker.py reads it
 LIVE = os.path.join(RUNTIME, "sichos-recording-live.json")  # `live` -> the supervisor (SIGUSR1)
-LIVE_KEYS = ("cursor", "audio", "mic")
+# What a running portal recording takes in its next segment. Quality and
+# bitrate too: a joined file (concat -c copy) keeps the first segment's
+# header, and H.264/HEVC's differs per bitrate and preset (HEVC's level
+# even moved 150 -> 153), but gsr repeats SPS/PPS(/VPS) at every keyframe,
+# so decoders switch at the join -- checked on full-screen noise with
+# cbr 8000 -> 40000 -> very_high -> 8000: no errors in ffmpeg (software and
+# VAAPI) or mpv, every frame there, the rate per second following each part.
+# AV1's header didn't change across presets.
+LIVE_KEYS = ("cursor", "audio", "mic", "quality", "bitrate")
 SETTINGS = os.path.expanduser("~/.config/quickshell/screen-recording.json")
 
 DEFAULTS = {"area": "screen", "audio": "desktop", "format": "mp4", "quality": "very_high",
@@ -507,7 +515,8 @@ def supervise(s, target, path, lock_fd):
                     new["audio"], new["mic"] = s.get("audio"), s.get("mic")
                 if portal and any(new.get(k) != s.get(k) for k in LIVE_KEYS):
                     s = new
-                    state.update(audio=s.get("audio"), mic=s.get("mic") or "", cursor=bool(s.get("cursor", True)))
+                    state.update(audio=s.get("audio"), mic=s.get("mic") or "", cursor=bool(s.get("cursor", True)),
+                                 quality=s.get("quality"), bitrate=s["bitrate"])
                     write_state(state)
                     if seg is not None and not state["paused"]:
                         seg.finish()

@@ -34,7 +34,9 @@ Column {
     readonly property bool recHasAudio: ScreenRecord.recording && ScreenRecord.state.audio !== "none"
     function isNow(key) {
         if (!root.canLive) return false
-        if (key === "cursor") return true
+        // Pointer, quality and bitrate: a new segment with them (the join
+        // keeps working: screen-record.py's LIVE_KEYS).
+        if (key === "cursor" || key === "quality" || key === "bitrate") return true
         if (key === "audio" || key === "mic") return root.recHasAudio
         return false
     }
@@ -45,7 +47,9 @@ Column {
         const r = ScreenRecord.fixed(o, key)
         for (const k in r)
             if (root.st[k] !== undefined && root.st[k] !== r[k]) root.st[k] = r[k]
-        if (root.isNow(key)) ScreenRecord.live(key, r[key])
+        // Custom takes the saved bitrate along (the recording's own may be
+        // from before it was changed).
+        if (root.isNow(key)) ScreenRecord.live(key, r[key], key === "quality" && r.quality === "custom" ? { bitrate: r.bitrate } : {})
     }
     function stepValue(row, d) {
         if (row.kind === "more") { root.st.showOptions = !root.st.showOptions; return }
@@ -94,8 +98,11 @@ Column {
             { key: "audio", label: "Audio", options: root.isNow("audio") ? audioOpts.slice(1) : audioOpts },
             { key: "mic", label: "Microphone", kind: "stepper", hidden: !root.micUsed,
               options: [{ value: "", label: "Default" }].concat(ScreenRecord.mics) },
+            // Live on an AV1 recording, no Custom: AV1 doesn't keep to a set
+            // bitrate here, and the codec can't change mid-file.
             { key: "quality", label: "Quality", options: [{ value: "medium", label: "Medium" }, { value: "high", label: "High" },
-                { value: "very_high", label: "Very high" }, { value: "ultra", label: "Ultra" }, { value: "custom", label: "Custom" }],
+                { value: "very_high", label: "Very high" }, { value: "ultra", label: "Ultra" }].concat(
+                root.isNow("quality") && ScreenRecord.state.codec === "av1" ? [] : [{ value: "custom", label: "Custom" }]),
               // The presets are constant quality: what they take follows
               // the screen (measured 0.6-3.4 Mbit/s on a near-still
               // desktop, in no order), so no number is offered for them.

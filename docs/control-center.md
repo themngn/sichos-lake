@@ -302,10 +302,16 @@ itself (idle, or a workspace capture, which leaves it out); next to a region it 
 
 The rows are `RecordingSettingsRows.qml`; while a recording runs (`live`), the bar's codec · encoder · fps · quality button
 opens them; size and bitrate stay beside the time.
-There they split into **Now** -- Pointer, Audio (Desktop / Mic / Both) and Microphone, which `screen-record.py
-live` (a request file + SIGUSR1 to the supervisor) applies by starting a new portal segment with them,
-~0.3 s skipped, like a workspace switch -- and **Next recording** for the rest: quality, codec, format, fps,
-encoder, area and folder are fixed once the encoder runs. Not live: between no audio and some (the parts'
+There they split into **Now** -- Pointer, Audio (Desktop / Mic / Both), Microphone, Quality and Bitrate, which
+`screen-record.py live` (a request file + SIGUSR1 to the supervisor) applies by starting a new portal segment
+with them, ~0.3 s skipped, like a workspace switch -- and **Next recording** for the rest: codec, format, fps,
+encoder, area and folder are fixed once the encoder runs (the join copies the streams, so they must match).
+Quality/bitrate joins were checked on full-screen noise: H.264/HEVC's header (SPS) differs per bitrate and
+preset -- HEVC's level even moved 150 → 153 -- and the joined file keeps the first one, but gsr repeats
+SPS/PPS(/VPS) at every keyframe, so decoders switch at the join: cbr 8000 → 40000 → very_high → 8000 joined
+with no errors in ffmpeg (software and VAAPI) or mpv, every frame kept, and the per-second rate following
+each part (HEVC 8 → 39 → 147 Mbit/s through `live`). AV1's header doesn't change; Custom isn't offered live
+on an AV1 recording (AV1 keeps to no bitrate here, and the codec can't change). Not live: between no audio and some (the parts'
 streams would differ and concat -c copy fails), and nothing over KMS (a region: one recorder for the whole
 file) -- those rows sit under Next recording. Checked live: pointer off then Desktop → Both gave three parts
 joined into one file with one stereo AAC track. Changes there are saved too. The panel opens

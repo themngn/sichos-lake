@@ -245,7 +245,7 @@ own files.
   `hypr/xdph.conf`), whose fresh render skips the `no_screen_share` red frame and controls pill on that same
   screen; regions stay on KMS with both just outside. One bar (`RecordingControls.qml`) is both the idle
   settings card and the status: size/bitrate, codec · encoder · fps · quality (opens `RecordingSettingsRows.qml`;
-  pointer/audio change live), Desktop/Mic mute of gsr's own streams, a webcam overlay (`RecordingCamera.qml`,
+  pointer/audio/quality/bitrate change live), Desktop/Mic mute of gsr's own streams, a webcam overlay (`RecordingCamera.qml`,
   in the video); the Print keys hide it via `screen-record.py without-ui`, or screencopy shows it black → [docs/control-center.md](docs/control-center.md#screen-recording).
 - **Phone mirror** (SUPER+X; `PhoneMirrorState.qml`, `PhoneMirrorPanel.qml`, `scripts/phone-mirror.sh`: a
   real scrcpy window docked to a monitor edge with quickshell surfaces lined up with it) and **Phone**

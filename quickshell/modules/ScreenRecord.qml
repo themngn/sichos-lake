@@ -127,8 +127,13 @@ QtObject {
     // pointer / audio source / mic in a new segment (screen-record.py live).
     // Over KMS (regions) they only apply from the next recording.
     readonly property bool liveChanges: root.recording && root.state.capture === "portal"
-    function live(key, value) {
-        if (root.liveChanges) Quickshell.execDetached([root.script, "live", "--" + key, String(value)])
+    // `extra`: more keys in the same request (one request file: two calls
+    // in a row would overwrite each other).
+    function live(key, value, extra) {
+        if (!root.liveChanges) return
+        const args = [root.script, "live", "--" + key, String(value)]
+        for (const k in (extra || {})) args.push("--" + k, String(extra[k]))
+        Quickshell.execDetached(args)
     }
     // While a screenshot tool runs (screen-record.py without-ui, the Print
     // keys): the pill, frame and card are no_screen_share, which a
