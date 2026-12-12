@@ -345,7 +345,15 @@ Pill {
             property: "pageHeight"
             when: panel.visible
             restoreMode: Binding.RestoreNone
-            value: belowTiles.y + belowTiles.height + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
+            // While editing tiles, belowTiles is hidden (its y/height go
+            // stale) and the spare-tiles list takes its place -- and that
+            // list can be taller (one row per few unused tiles), so the card
+            // grows to it instead of letting it run under the footer. Never
+            // shorter than the normal page, so toggling Edit doesn't jump.
+            value: (panel.editing
+                ? Math.max(belowTiles.y + belowTiles.height, spareSection.y + spareSection.height)
+                : belowTiles.y + belowTiles.height)
+                + Theme.sectionSpacing + footerColumn.implicitHeight + 2 * Theme.surfacePadding
         }
         function _fitMediaList() {
             // Its padding and the "Now playing" heading around the list.
