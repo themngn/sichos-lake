@@ -40,11 +40,17 @@ ShellRoot {
 
         LocalSendDrop {}
     }
-    // Screen Recording's Stop / Pause / mic pill, only where the recording can't see it.
+    // Screen Recording's Stop / Pause / mic pill, never in the video.
     Variants {
         model: Quickshell.screens
 
         RecordingControls {}
+    }
+    // ...and its red frame around what's recorded.
+    Variants {
+        model: Quickshell.screens
+
+        RecordingBorder {}
     }
     VolumeOSD {}
     BacklightOSD {}

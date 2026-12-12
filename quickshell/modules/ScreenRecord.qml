@@ -15,9 +15,11 @@ QtObject {
 
     readonly property string script: Quickshell.env("HOME") + "/.config/quickshell/scripts/screen-record.py"
 
-    // {pid, started (ms), file, target, kind: "monitor"|"region", audio,
+    // {pid (the script's supervisor), started (ms), file, target,
+    // kind: "monitor"|"region", capture: "portal"|"kms", audio,
     // rect: [x, y, w, h] (layout coords), controls: {monitor, x, y} | null,
-    // paused, pausedAt, pausedTotal (ms)} while recording, else null.
+    // border: {monitor, x, y, w, h} | null, paused, pausedAt, pausedTotal (ms)}
+    // while recording, else null.
     property var state: null
     readonly property bool recording: root.state !== null
     readonly property bool paused: root.recording && !!root.state.paused
@@ -28,16 +30,18 @@ QtObject {
         const end = st.paused ? st.pausedAt : root._now
         return Math.max(0, Math.floor((end - st.started - (st.pausedTotal || 0)) / 1000))
     }
-    // Nothing the recording can see may show it's recording (the user's
-    // ask: controls that aren't in the video). Whether a box -- a bar, in
-    // layout coordinates -- overlaps the recorded area; the script plans the
-    // controls pill's spot the same way (screen-record.py's place_controls).
+    // Nothing in the video may show it's recording. The border and pill
+    // manage that themselves (no_screen_share + where the script puts them);
+    // the bar can't carry the rule, so its dot hides on any bar inside the
+    // recorded area. Whether a box -- a bar, in layout coordinates --
+    // overlaps it:
     function covers(x, y, w, h) {
         const r = root.recording ? root.state.rect : null
         if (!r) return root.recording // unknown area: assume it's seen
         return x < r[0] + r[2] && r[0] < x + w && y < r[1] + r[3] && r[1] < y + h
     }
     readonly property var controls: root.recording ? root.state.controls || null : null
+    readonly property var border: root.recording ? root.state.border || null : null
     readonly property bool micInRecording: root.recording && (root.state.audio === "mic" || root.state.audio === "both")
     readonly property string elapsedText: {
         const s = root.elapsed
@@ -90,8 +94,9 @@ QtObject {
         onAdapterUpdated: writeAdapter()
         adapter: JsonAdapter {
             id: _adapter
-            // "ask": slurp (click a monitor or drag a region); "screen": the focused monitor.
-            property string area: "ask"
+            // "screen": the monitor under the pointer, at once; "ask": slurp
+            // (click a monitor or drag a region).
+            property string area: "screen"
             property string audio: "desktop"   // none | desktop | mic | both
             property string format: "mp4"      // mp4 (H.264) | mkv (HEVC) | webm (AV1)
             property string quality: "very_high"

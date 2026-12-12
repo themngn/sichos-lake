@@ -83,6 +83,19 @@ hl.layer_rule({
     ignore_alpha = 0.45,
 })
 
+-- Screen Recording's red border and controls pill (RecordingBorder.qml,
+-- RecordingControls.qml): on the recorded screen, but not in the video.
+-- A workspace capture (what screen-record.py records a monitor as, through
+-- the portal) renders the scene afresh and skips these entirely. Side
+-- effect: any *monitor* capture -- a screenshot, a browser's screen share
+-- -- shows a black box where they are (that path copies the finished frame
+-- and blacks them out); KMS capture ignores the rule.
+hl.layer_rule({
+    name            = "sichos-recording-no-share",
+    match           = { namespace = "^sichos-recording$" },
+    no_screen_share = true,
+})
+
 -- Hyprland-run windowrule
 hl.window_rule({
     name  = "move-hyprland-run",

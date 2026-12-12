@@ -214,30 +214,45 @@ profile it loads, Follow schedule off or not.
 
 ## Screen Recording
 
-`scripts/screen-record.py` (`toggle`/`start`/`stop`) does all of it: slurp -o (a click picks a whole monitor,
-recorded by name; a drag a region; Esc cancels), gpu-screen-recorder (KMS capture + VAAPI, desktop/mic mixed
-into one track), and the "Recording saved" notification with a thumbnail and Open / Show in folder
-(FileManager1.ShowItems). It runs as a detached supervisor, never under the shell: every deploy hot-reloads
-quickshell, and a recorder that dies with a QML `Process` leaves an mp4 without its moov atom (unplayable).
-The supervisor writes `$XDG_RUNTIME_DIR/sichos-recording.json` (recorder pid, start ms, file) and removes it
-when the recorder exits; `ScreenRecord.qml` only watches that file and calls the script. Callers: SUPER+SHIFT+R
-(straight to the script, so it works with the shell down), the Control Center tile `record` and the
-launcher's Controls entry (both close themselves first, or they'd be under slurp and in the video),
-`RecordingIndicator.qml` right of the clock (red dot + elapsed time; a click stops) and
-`RecordingControls.qml` (a pill with the time, Pause/Resume = SIGUSR2 via `screen-record.py pause`, the
-default mic's mute when the recording takes the mic, and Stop).
+`scripts/screen-record.py` (`toggle`/`start`/`stop`/`pause`) does all of it: picks the target (the monitor
+under the pointer by default; Settings' "Choose" = slurp -o: a click picks a monitor, a drag a region, Esc
+cancels), runs gpu-screen-recorder (VAAPI, desktop/mic mixed into one track), and sends the "Recording saved"
+notification with a thumbnail and Open / Show in folder (FileManager1.ShowItems). It runs as a detached
+supervisor, never under the shell: every deploy hot-reloads quickshell, and a recorder that dies with a QML
+`Process` leaves an mp4 without its moov atom. The supervisor writes `$XDG_RUNTIME_DIR/sichos-recording.json`
+(its own pid -- `stop`/`pause` signal it -- start/pause times, `capture`, the recorded box `rect`, where the pill
+and border go) and removes it at the end; `ScreenRecord.qml` only watches that file and calls the script.
+Callers: SUPER+SHIFT+R (straight to the script, so it works with the shell down), the Control Center tile
+`record` and the launcher's Controls entry (both close themselves first), `RecordingControls.qml` (a pill with
+the time, Pause/Resume, the default mic's mute when the recording takes the mic, Stop) and
+`RecordingIndicator.qml` right of the clock (red dot + time, only on bars outside `rect`: the bar is in the
+video and can't take the rule below).
 
-**Nothing that says "recording" may be in the video, and nothing can be excluded from it, so it's placed out
-of it.** gpu-screen-recorder's KMS capture reads the scanout buffer: no compositor rule reaches it.
-Hyprland 0.57's layer rule `no_screen_share` was checked live and is no fix either way -- KMS capture
-recorded the test layer in full colour, and screencopy (grim, so the portal / wf-recorder path too) drew the
-layer's *whole surface* as a black box, transparent margins included. So switching capture paths would
-trade "visible" for "a black box" plus a consent prompt; don't add that rule. Instead the state file carries
-the recorded box (`rect`) and the script's planned pill spot (`controls`, `place_controls`): another monitor
-the recording doesn't touch (the focused one, else the pointer's), top centre under the bar; else, for a
-region, just outside it on its own monitor (below, above, right, left); else none. The bar's dot shows only
-on bars outside `rect` (`ScreenRecord.covers`). Recording the only monitor whole therefore shows nothing at
-all -- SUPER+SHIFT+R (or the tile, which then is in the video) stops it.
+**The red frame (`RecordingBorder.qml`, four 3px strips) and the pill are on the recorded screen and not in
+the video.** Both use layer namespace `sichos-recording`, which `hypr/window_rules.lua` gives `no_screen_share`.
+What that rule does depends on the capture, all checked live on Hyprland 0.57.2:
+- **Workspace capture** (`hyprland-workspace-image-capture-source-v1`, mode "everything" = windows plus bar and
+  wallpaper) renders the scene afresh and *skips* such surfaces (`Renderer.cpp`'s `shouldRenderContent`). This
+  is how a monitor is recorded: gsr `-w portal`, and xdg-desktop-portal-hyprland ≥ 1.5 shares a workspace this
+  way. No dialog: `hypr/xdph.conf` makes `scripts/screen-record-picker.py` xdph's picker; it answers a one-shot
+  request file the script writes (≤ 5 s old) with the workspace's id and hands every other app's request to the
+  stock `hyprland-share-picker`. xdph reads `xdph.conf` only when it starts: after it changes, `systemctl
+  --user restart xdg-desktop-portal-hyprland` (or log in again).
+- **Monitor capture** (screencopy: grim, a browser's screen share, a portal "monitor") copies the finished frame
+  and paints such surfaces as black boxes -- so a screenshot taken while recording shows the strips and the
+  pill black. (One full-screen frame surface blacked out the whole monitor; hence strips.)
+- **KMS capture** (gsr `-w <monitor>` / `-w region`) reads the scanout buffer and ignores the rule.
+
+So a monitor recording follows a *workspace*: each switch on that monitor (socket2 `workspacev2` & co.) ends a
+segment and starts one for the new workspace, as does pause/resume; segments go to a hidden
+`.<name>.partial` folder beside the output and are joined with ffmpeg's concat demuxer (`-c copy`) at the end.
+Each switch loses ~0.3 s (the portal's start). Scratchpads (special workspaces) are not in the video. A region
+stays on KMS (a portal region is a monitor capture, black boxes included), with its frame and pill just outside
+it (`place_border`, `place_controls`: below/above/right/left on its monitor, else another monitor). If the
+portal path fails, the monitor is recorded over KMS and the pill goes to another monitor. Our own portal
+stream would light the privacy pill (`PrivacyState`) in the recorded bar; it skips gpu-screen-recorder's
+reader while `ScreenRecord.state.capture` is "portal".
+
 Settings (area, audio, format, quality, fps, pointer, folder) are `ScreenRecord`'s JsonAdapter in
 `~/.config/quickshell/screen-recording.json`, edited on Settings > Apps > Screen Recording and read by the
 script at each start; files go to `~/Videos/Recordings` by default, named like the screenshots

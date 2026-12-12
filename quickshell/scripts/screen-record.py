@@ -1,45 +1,54 @@
 #!/usr/bin/env python3
 """Screen Recording (SUPER+SHIFT+R, keybindings.lua; the Control Center tile,
-the launcher's Controls and the bar's red indicator all call this too).
+the launcher's Controls and the on-screen controls all call this too).
 
     screen-record.py toggle        start, or stop the running recording
     screen-record.py start [--output NAME | --region WxH+X+Y]
     screen-record.py stop
-    screen-record.py pause         pause / resume (SIGUSR2)
+    screen-record.py pause         pause / resume
 
-`start` without a target asks with slurp -o: a click picks a whole monitor,
-a drag a region, Esc cancels (no notification, like text-grab.py). With
-"area": "screen" in the settings it takes the focused monitor instead.
+`start` without a target records the monitor under the pointer ("area":
+"screen", the default); with "area": "ask" it asks with slurp -o -- a click
+picks a whole monitor, a drag a region, Esc cancels.
 
-Recorder: gpu-screen-recorder (lionheartp/Hyprland COPR). On this AMD box it
-captures through KMS (gsr-kms-server, which the package setcaps
-cap_sys_admin -- no portal dialog) and encodes on the GPU (VAAPI), and it
-mixes desktop + mic into one track by itself ("default_output|default_input").
-wf-recorder takes a single audio source, so "both" would have needed a
-temporary null-sink + loopbacks. SIGINT finalizes the file (exit 0).
+Recorder: gpu-screen-recorder (lionheartp/Hyprland COPR): GPU encode (VAAPI),
+desktop + mic mixed into one track by itself ("default_output|default_input";
+wf-recorder takes one source). SIGINT finalizes a file (exit 0).
+
+The red border and the controls pill (RecordingBorder.qml,
+RecordingControls.qml) sit on the recorded screen and are not in the video:
+- A monitor is recorded as its *workspace*, through the portal (-w portal):
+  Hyprland 0.57's workspace capture (hyprland-workspace-image-capture-source,
+  which xdg-desktop-portal-hyprland 1.5 uses for a "workspace" share, in its
+  "everything" mode: windows plus bar and wallpaper) renders the scene afresh
+  and skips every surface with the no_screen_share rule (Renderer.cpp's
+  shouldRenderContent; window_rules.lua gives it to "sichos-recording").
+  Checked live: a no_screen_share test layer was absent from the video, the
+  content under it present. A *monitor* capture can't do this -- it copies
+  the finished frame and paints such surfaces black (grim showed a black box)
+  -- and KMS capture ignores the rule outright.
+  No dialog: xdph asks our picker (screen-record-picker.py, hypr/xdph.conf),
+  which answers REQUEST -- a one-shot file naming the workspace -- and hands
+  any other app's request to the stock picker.
+  A workspace capture follows its workspace, not the monitor, so each switch
+  on the recorded monitor ends a segment and starts one for the new
+  workspace (~0.3 s of video lost per switch); pause/resume does the same.
+  At the end the segments are joined (ffmpeg concat, no re-encode).
+  Not in the video: scratchpads (special workspaces aren't part of the
+  workspace's render).
+- A region stays on KMS capture (a portal region is a monitor capture, black
+  boxes and all) and its border and pill go just outside it.
+- If the portal path fails (old Hyprland/xdph, portal not restarted after
+  xdph.conf changed), the monitor is recorded over KMS instead, and the pill
+  goes to another monitor -- the old behaviour.
 
 Who owns the recorder: a detached supervisor (this script, forked and
-setsid), never the shell. quickshell hot-reloads on every deploy, and a
-recorder that's a child of a QML Process dies with the tree -- an mp4 killed
-before its SIGINT finalize has no moov atom and doesn't play. The supervisor
-writes STATE ($XDG_RUNTIME_DIR/sichos-recording.json: recorder pid, start
-time, file) for the shell's ScreenRecord singleton to watch, waits for the
-recorder, removes STATE and sends the "saved" notification (Open / Show in
-folder) itself, so it arrives however the recording was stopped. `stop` only
-signals the pid in STATE.
-
-Controls that stay out of the video: the shell shows a Stop / Pause / mic
-pill (RecordingControls.qml) and the bar's red dot only where the recording
-can't see them -- STATE carries the recorded box and where the pill goes
-(place_controls). Nothing on screen can be *excluded* from this capture:
-Hyprland's no_screen_share layer rule exists in this build, but checked
-live it (a) paints the layer's whole surface as a black rectangle in
-screencopy/portal captures (grim showed a solid black box, transparent
-margins included) and (b) is ignored by gpu-screen-recorder's KMS capture,
-which reads the scanout buffer (the test layer recorded in full colour).
-So the portal / wf-recorder path would only swap "visible" for "a black
-box" plus a consent prompt. Recording the only monitor whole leaves no
-place: then nothing is shown, and SUPER+SHIFT+R stops.
+setsid), never the shell -- quickshell hot-reloads on every deploy, and a
+recorder killed before its SIGINT finalize leaves an mp4 without a moov
+atom. It writes STATE ($XDG_RUNTIME_DIR/sichos-recording.json: its own pid,
+times, the recorded box, where the border and pill go) for the shell's
+ScreenRecord singleton, and sends the "saved" notification (Open / Show in
+folder) itself. `stop` and `pause` signal it (SIGINT / SIGUSR2).
 
 Settings: ~/.config/quickshell/screen-recording.json (Settings > Apps >
 Screen Recording writes it); read here so the keybinding honours them with
@@ -58,9 +67,10 @@ STATE = os.path.join(RUNTIME, "sichos-recording.json")
 LOCK = os.path.join(RUNTIME, "sichos-recording.lock")
 LOG = os.path.join(RUNTIME, "sichos-recording.log")
 THUMBS = os.path.join(RUNTIME, "sichos-recording-thumbs")
+REQUEST = os.path.join(RUNTIME, "sichos-recording-share.json")  # screen-record-picker.py reads it
 SETTINGS = os.path.expanduser("~/.config/quickshell/screen-recording.json")
 
-DEFAULTS = {"area": "ask", "audio": "desktop", "format": "mp4", "quality": "very_high",
+DEFAULTS = {"area": "screen", "audio": "desktop", "format": "mp4", "quality": "very_high",
             "fps": 60, "cursor": True, "folder": ""}
 # Container -> (video codec, audio codec). MP4 stays H.264 + AAC so it plays
 # and uploads anywhere (gsr's own default audio for mp4 is Opus, which phones
@@ -129,15 +139,16 @@ def monitors():
         if m.get("transform", 0) % 2:
             w, h = h, w
         mons.append({"name": m["name"], "x": m["x"], "y": m["y"], "w": round(w), "h": round(h),
-                     "focused": m.get("focused", False)})
+                     "focused": m.get("focused", False),
+                     "workspace": (m.get("activeWorkspace") or {}).get("name")})
     return mons
 
 
 def pick_target(s):
     """("monitor", name) or ("region", "WxH+X+Y"), None when cancelled."""
     mons = monitors()
-    if s.get("area") == "screen":
-        m = next((m for m in mons if m["focused"]), mons[0] if mons else None)
+    if s.get("area") != "ask":
+        m = under_pointer(mons) or next((m for m in mons if m["focused"]), mons[0] if mons else None)
         return ("monitor", m["name"]) if m else None
     sel = subprocess.run(["slurp", "-o", "-d", "-f", "%x %y %w %h"], capture_output=True, text=True)
     if sel.returncode != 0 or not sel.stdout.strip():
@@ -154,9 +165,19 @@ def pick_target(s):
     return ("region", f"{w - w % 2}x{h - h % 2}+{x}+{y}")
 
 
+def under_pointer(mons):
+    try:
+        cx, cy = (int(float(v)) for v in subprocess.run(["hyprctl", "cursorpos"], capture_output=True,
+                                                          text=True).stdout.replace(",", " ").split())
+    except ValueError:
+        return None
+    return next((m for m in mons if m["x"] <= cx < m["x"] + m["w"] and m["y"] <= cy < m["y"] + m["h"]), None)
+
+
 # The controls pill (RecordingControls.qml uses the same size, so a planned
 # spot is never too small) and its gap from the recorded box / bar.
 PILL_W, PILL_H, GAP, BAR_CLEAR = 300, 44, 16, 40
+BORDER = 3  # RecordingBorder.qml's line width
 
 
 def rect_of(target, mons):
@@ -173,47 +194,69 @@ def intersects(a, b):
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
 
-def place_controls(rect, mons):
-    """{monitor, x, y} (x/y relative to that monitor) for the pill, or None
-    when every spot is inside the recording."""
+def place_controls(rect, mons, outside=True):
+    """{monitor, x, y} (x/y relative to that monitor) for the pill, or None.
+    outside=False (workspace capture, which leaves the pill out of the
+    video): top centre of the recorded monitor itself. Otherwise somewhere
+    the recording can't see: just outside a region on its own monitor
+    (below, above, right, left), else another monitor (the focused one, else
+    the pointer's), else nowhere."""
     if not rect:
         return None
+    rx, ry, rw, rh = rect
+    home = next((m for m in mons if m["x"] <= rx + rw // 2 < m["x"] + m["w"]
+                 and m["y"] <= ry + rh // 2 < m["y"] + m["h"]), None)
+    if not outside:
+        return {"monitor": home["name"], "x": (home["w"] - PILL_W) // 2, "y": BAR_CLEAR} if home else None
+    if home:
+        mx, my, mw, mh = home["x"], home["y"], home["w"], home["h"]
+        top = my + BAR_CLEAR  # not over the bar
+        # Clear of the border too.
+        gap = GAP + BORDER
+        cxs = min(max(rx + (rw - PILL_W) // 2, mx + GAP), mx + mw - PILL_W - GAP)
+        cys = min(max(ry + (rh - PILL_H) // 2, top), my + mh - PILL_H - GAP)
+        spots = [(cxs, ry + rh + gap), (cxs, ry - gap - PILL_H), (rx + rw + gap, cys), (rx - gap - PILL_W, cys)]
+        for x, y in spots:
+            box = (x, y, PILL_W, PILL_H)
+            if (x >= mx and y >= top and x + PILL_W <= mx + mw and y + PILL_H <= my + mh
+                    and not intersects(box, rect)):
+                return {"monitor": home["name"], "x": x - mx, "y": y - my}
     free = [m for m in mons if not intersects(rect, (m["x"], m["y"], m["w"], m["h"]))]
-    if free:
-        # The monitor the user is on (focus), else the pointer's, else any:
-        # top centre, under the bar.
-        try:
-            cx, cy = (int(v) for v in subprocess.run(["hyprctl", "cursorpos"], capture_output=True,
-                                                      text=True).stdout.replace(",", " ").split())
-        except ValueError:
-            cx = cy = None
-        m = (next((m for m in free if m["focused"]), None)
-             or next((m for m in free if cx is not None and m["x"] <= cx < m["x"] + m["w"]
-                      and m["y"] <= cy < m["y"] + m["h"]), None) or free[0])
-        return {"monitor": m["name"], "x": (m["w"] - PILL_W) // 2, "y": BAR_CLEAR}
-    # A region: just outside it on its own monitor -- below, above, right, left.
+    if not free:
+        return None
+    p = under_pointer(mons)
+    m = (next((m for m in free if m["focused"]), None) or next((m for m in free if p and m["name"] == p["name"]), None)
+         or free[0])
+    return {"monitor": m["name"], "x": (m["w"] - PILL_W) // 2, "y": BAR_CLEAR}
+
+
+def place_border(rect, mons, inside):
+    """{monitor, x, y, w, h}: the border's outer box, relative to its monitor.
+    inside (workspace capture): the monitor's own edges -- out of the video
+    anyway. Otherwise around the region, outside it so KMS doesn't record it,
+    clipped to the region's monitor."""
+    if not rect:
+        return None
     rx, ry, rw, rh = rect
     m = next((m for m in mons if m["x"] <= rx + rw // 2 < m["x"] + m["w"]
               and m["y"] <= ry + rh // 2 < m["y"] + m["h"]), None)
     if not m:
         return None
-    mx, my, mw, mh = m["x"], m["y"], m["w"], m["h"]
-    top = my + BAR_CLEAR  # not over the bar
-    cxs = min(max(rx + (rw - PILL_W) // 2, mx + GAP), mx + mw - PILL_W - GAP)
-    cys = min(max(ry + (rh - PILL_H) // 2, top), my + mh - PILL_H - GAP)
-    spots = [(cxs, ry + rh + GAP), (cxs, ry - GAP - PILL_H), (rx + rw + GAP, cys), (rx - GAP - PILL_W, cys)]
-    for x, y in spots:
-        box = (x, y, PILL_W, PILL_H)
-        if (x >= mx and y >= top and x + PILL_W <= mx + mw and y + PILL_H <= my + mh
-                and not intersects(box, rect)):
-            return {"monitor": m["name"], "x": x - mx, "y": y - my}
-    return None
+    if inside:
+        return {"monitor": m["name"], "x": 0, "y": 0, "w": m["w"], "h": m["h"]}
+    x0, y0 = max(rx - BORDER, m["x"]), max(ry - BORDER, m["y"])
+    x1, y1 = min(rx + rw + BORDER, m["x"] + m["w"]), min(ry + rh + BORDER, m["y"] + m["h"])
+    return {"monitor": m["name"], "x": x0 - m["x"], "y": y0 - m["y"], "w": x1 - x0, "h": y1 - y0}
 
 
 def recorder_cmd(s, target, path):
     vcodec, acodec = FORMATS.get(s.get("format"), FORMATS["mp4"])
     cmd = ["gpu-screen-recorder"]
-    if target[0] == "monitor":
+    if target[0] == "portal":
+        # No restore token: the picker answers every time, and a token
+        # would pin the first workspace.
+        cmd += ["-w", "portal", "-restore-portal-session", "no"]
+    elif target[0] == "monitor":
         cmd += ["-w", target[1]]
     else:
         cmd += ["-w", "region", "-region", target[1]]
@@ -234,52 +277,224 @@ def human_size(n):
         n /= 1024
 
 
+class Segment:
+    """One gpu-screen-recorder run, its log alongside."""
+
+    def __init__(self, cmd, path):
+        self.path = path
+        self.log = open(path + ".log", "w")
+        self.proc = subprocess.Popen(cmd, stdout=self.log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+
+    def streaming(self, timeout):
+        """Portal: wait until PipeWire streams (or the recorder gives up)."""
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.proc.poll() is not None:
+                return False
+            try:
+                if '"streaming"' in open(self.path + ".log").read():
+                    return True
+            except OSError:
+                pass
+            time.sleep(0.05)
+        return False
+
+    def finish(self):
+        if self.proc.poll() is None:
+            self.proc.send_signal(signal.SIGINT)
+        try:
+            rc = self.proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            rc = self.proc.wait()
+        self.log.close()
+        return rc
+
+
+def hypr_events():
+    """Hyprland's event socket, non-blocking, or None."""
+    import socket
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if not sig:
+        return None
+    sk = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        sk.connect(os.path.join(RUNTIME, "hypr", sig, ".socket2.sock"))
+    except OSError:
+        return None
+    sk.setblocking(False)
+    return sk
+
+
+def active_workspace(name):
+    return next((m["workspace"] for m in monitors() if m["name"] == name), None)
+
+
+def request_share(workspace):
+    tmp = REQUEST + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump({"workspace": workspace, "at": time.time()}, f)
+    os.replace(tmp, REQUEST)
+
+
+def drop_request():
+    try:
+        os.unlink(REQUEST)
+    except OSError:
+        pass
+
+
 def supervise(s, target, path, lock_fd):
     """Runs in the detached child: record, then tell the user."""
-    log = open(LOG, "w")
-    rec = subprocess.Popen(recorder_cmd(s, target, path), stdout=log, stderr=subprocess.STDOUT,
-                           stdin=subprocess.DEVNULL)
-    started = time.time()
+    import select
+    flags = {"stop": False, "pause": False}
+    signal.signal(signal.SIGINT, lambda *_: flags.update(stop=True))
+    signal.signal(signal.SIGTERM, lambda *_: flags.update(stop=True))
+    signal.signal(signal.SIGUSR2, lambda *_: flags.update(pause=True))
+
     mons = monitors()
     rect = rect_of(target, mons)
-    write_state({"pid": rec.pid, "supervisor": os.getpid(), "started": int(started * 1000),
-                 "file": path, "target": target[1], "kind": target[0], "audio": s.get("audio"),
-                 "rect": list(rect) if rect else None, "controls": place_controls(rect, mons),
-                 "paused": False, "pausedAt": 0, "pausedTotal": 0})
+    parts = os.path.join(os.path.dirname(path), "." + os.path.basename(path) + ".partial")
+    os.makedirs(parts, exist_ok=True)
+    ext = os.path.splitext(path)[1]
+    segments = []
+    workspace = None
+
+    def start_portal():
+        """A segment of the recorded monitor's current workspace, or None."""
+        nonlocal workspace
+        workspace = active_workspace(target[1])
+        if not workspace:
+            return None
+        request_share(workspace)
+        out = os.path.join(parts, f"{len(segments):03d}{ext}")
+        seg = Segment(recorder_cmd(s, ("portal", ""), out), out)
+        ok = seg.streaming(8)
+        drop_request()
+        if not ok:
+            seg.finish()
+            return None
+        segments.append(seg)
+        return seg
+
+    capture = "portal" if target[0] == "monitor" else "kms"
+    seg = start_portal() if capture == "portal" else None
+    if capture == "portal" and seg is None:
+        capture = "kms"  # portal unavailable: the old KMS monitor capture
+        for f in os.listdir(parts):
+            os.unlink(os.path.join(parts, f))
+    if capture == "kms":
+        seg = Segment(recorder_cmd(s, target, os.path.join(parts, "000" + ext)), os.path.join(parts, "000" + ext))
+        segments.append(seg)
+
+    started = time.time()
+    portal = capture == "portal"
+    state = {"pid": os.getpid(), "started": int(started * 1000), "file": path,
+             "target": target[1], "kind": target[0], "capture": capture, "audio": s.get("audio"),
+             "rect": list(rect) if rect else None,
+             # The pill and border stay on the recorded screen only where the
+             # capture leaves them out (portal); else outside the recorded box.
+             "controls": place_controls(rect, mons, outside=not portal),
+             "border": place_border(rect, mons, inside=True) if portal
+                       else place_border(rect, mons, inside=False) if target[0] == "region" else None,
+             "paused": False, "pausedAt": 0, "pausedTotal": 0}
+    write_state(state)
     os.close(lock_fd)  # selection's over and STATE says we're recording
-    paused_ms = [0]
+
+    events = hypr_events() if portal else None
+    buf = b""
     try:
-        while True:
-            try:
-                rc = rec.wait(timeout=1)
-                break
-            except subprocess.TimeoutExpired:
-                pass
-            try:
-                with open(STATE) as f:
-                    st = json.load(f)
+        while not flags["stop"]:
+            if flags["pause"]:
+                flags["pause"] = False
                 now = int(time.time() * 1000)
-                paused_ms[0] = st.get("pausedTotal", 0) + (now - st["pausedAt"] if st.get("paused") else 0)
-            except (OSError, ValueError, KeyError):
-                pass
+                if state["paused"]:
+                    state["pausedTotal"] += now - state["pausedAt"]
+                    state["paused"], state["pausedAt"] = False, 0
+                    if portal:
+                        seg = start_portal()
+                    else:
+                        seg.proc.send_signal(signal.SIGUSR2)
+                else:
+                    state["paused"], state["pausedAt"] = True, now
+                    if portal:
+                        seg.finish()
+                        seg = None
+                    else:
+                        seg.proc.send_signal(signal.SIGUSR2)
+                write_state(state)
+            if seg is not None and seg.proc.poll() is not None:
+                if not portal:
+                    break  # the KMS recorder ended (or died): done
+                seg = None
+            # Portal: a workspace switch on the recorded monitor (or a
+            # segment that died) -> next segment for what it shows now.
+            changed = False
+            if events is not None:
+                r, _, _ = select.select([events], [], [], 0.5)
+                if r:
+                    try:
+                        data = events.recv(65536)
+                    except BlockingIOError:
+                        data = b""
+                    if not data:
+                        events = None
+                    buf += data
+                    *lines, buf = buf.split(b"\n")
+                    changed = any(l.split(b">>")[0] in (b"workspacev2", b"focusedmonv2", b"moveworkspacev2",
+                                                         b"monitorremovedv2", b"monitoraddedv2", b"renameworkspace")
+                                  for l in lines)
+            else:
+                time.sleep(0.5)
+            if portal and not state["paused"] and not flags["stop"]:
+                if seg is None or (changed and active_workspace(target[1]) != workspace):
+                    if seg is not None:
+                        seg.finish()
+                    seg = start_portal()
+                    if seg is None and active_workspace(target[1]) is None:
+                        break  # the monitor's gone
     finally:
+        if seg is not None:
+            seg.finish()
+        drop_request()
         try:
             os.unlink(STATE)
         except OSError:
             pass
-    log.close()
-    # The video's length: wall time minus the paused stretches. STATE is
-    # gone by now, so the pause bookkeeping came along in `paused_ms`.
-    secs = int(time.time() - started - paused_ms[0] / 1000)
+
+    done = [x.path for x in segments if os.path.exists(x.path) and os.path.getsize(x.path) > 0]
+    err = ""
+    if len(done) == 1:
+        os.replace(done[0], path)
+    elif done:
+        lst = os.path.join(parts, "list.txt")
+        with open(lst, "w") as f:
+            f.writelines(f"file '{d}'\n" for d in done)
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
+                            "-c", "copy", path], capture_output=True, text=True)
+        if r.returncode != 0:
+            err = f"Joining {len(done)} parts failed; they're kept in {parts}: " + r.stderr.strip()[-120:]
+    if not err:
+        for f in os.listdir(parts):
+            os.unlink(os.path.join(parts, f))
+        os.rmdir(parts)
+
     size = os.path.getsize(path) if os.path.exists(path) else 0
-    if rc != 0 or size == 0:
-        try:
-            last = [l for l in open(LOG).read().splitlines() if "error" in l.lower()][-1:]
-        except OSError:
-            last = []
-        notify("Recording failed", (last[0] if last else f"gpu-screen-recorder exited with {rc}")[:200],
+    if err or size == 0:
+        last = []
+        for x in segments:
+            try:
+                last += [l for l in open(x.path + ".log").read().splitlines() if "error" in l.lower()]
+            except OSError:
+                pass
+        notify("Recording failed", (err or (last[-1] if last else "gpu-screen-recorder recorded nothing"))[:200],
                icon="dialog-error")
         return
+    try:
+        secs = int(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                         "-of", "csv=p=0", path], capture_output=True, text=True).stdout))
+    except ValueError:
+        secs = 0
     os.makedirs(THUMBS, exist_ok=True)
     thumb = os.path.join(THUMBS, os.path.basename(path) + ".png")
     subprocess.run(["ffmpegthumbnailer", "-i", path, "-o", thumb, "-s", "256", "-t", "10%"],
@@ -343,19 +558,11 @@ def stop():
 
 
 def pause():
-    """Pause / resume: SIGUSR2 to the recorder, and the bookkeeping in STATE
-    so the shell's clock stops with it."""
+    """Pause / resume: the supervisor ends the segment (portal) or forwards
+    SIGUSR2 (KMS), and keeps the pause bookkeeping in STATE for the clock."""
     st = read_state()
-    if not st:
-        return 0
-    os.kill(st["pid"], signal.SIGUSR2)
-    now = int(time.time() * 1000)
-    if st.get("paused"):
-        st["pausedTotal"] = st.get("pausedTotal", 0) + now - st.get("pausedAt", now)
-        st["paused"], st["pausedAt"] = False, 0
-    else:
-        st["paused"], st["pausedAt"] = True, now
-    write_state(st)
+    if st:
+        os.kill(st["pid"], signal.SIGUSR2)
     return 0
 
 

@@ -4,18 +4,15 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 
 // Screen Recording's on-screen controls: a pill with the REC dot + time,
-// Pause/Resume, the mic (when the recording takes it) and Stop -- placed
-// where the recording can't see it, so it's never in the video. The script
-// plans the spot (screen-record.py's place_controls: another monitor, else
-// just outside a recorded region; none when the only monitor is recorded
-// whole -- then SUPER+SHIFT+R or the tile stop it) and puts it in the state
-// file; one window per monitor (shell.qml's Variants), only the planned one
-// shows. Why placement and not hiding: KMS capture reads the scanout
-// buffer, so no compositor rule can leave a surface out of it (see the
-// script's header -- Hyprland's no_screen_share only blacks a layer out of
-// screencopy captures, and gsr's KMS path ignores even that).
-// The window is exactly the pill (PILL_W x PILL_H in the script), so the
-// planned box and what's drawn are the same.
+// Pause/Resume, the mic (when the recording takes the mic) and Stop. Not in
+// the video: namespace "sichos-recording" has no_screen_share
+// (window_rules.lua), which a workspace capture -- how screen-record.py
+// records a monitor -- skips entirely, so the pill sits on the recorded
+// screen itself (top centre). A region is recorded over KMS, which ignores
+// the rule, so there the script puts the pill just outside the region (or on
+// another monitor). One window per monitor (shell.qml's Variants); only the
+// planned one shows. The window is exactly the pill (PILL_W x PILL_H in the
+// script), so the planned box and what's drawn are the same.
 PanelWindow {
     id: win
 
@@ -24,7 +21,7 @@ PanelWindow {
     readonly property var spot: ScreenRecord.controls
     visible: !!win.spot && win.spot.monitor === win.modelData.name
 
-    WlrLayershell.namespace: "sichos-recording-controls"
+    WlrLayershell.namespace: "sichos-recording"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

@@ -128,9 +128,21 @@ QtObject {
 
     function _screenApps() {
         const out = []
+        // Screen Recording's own workspace capture (ScreenRecord.qml, the
+        // portal path): gpu-screen-recorder reading xdph. The recorded bar is
+        // in that video and the recording has its own red frame and pill, so
+        // it isn't a share to flag; any other reader still is. Its segments
+        // restart on every workspace switch -- the reader-less "Starting"
+        // moment in between is ours too.
+        const ownRec = ScreenRecord.recording && ScreenRecord.state.capture === "portal"
         for (const s of root._screencasts) {
-            const readers = root._consumers(s)
+            // By the name the pill would show (AudioInfo._appName: its
+            // application.name, else the node's name): checked live, the
+            // reader's application.* keys weren't there when it showed up.
+            const readers = root._consumers(s).filter(r =>
+                !(ownRec && AudioInfo._appName(r) === "gpu-screen-recorder"))
             if (readers.length === 0) {
+                if (ownRec) continue
                 // Picked but nobody's reading yet (or a reader we can't
                 // see): still a live share.
                 if (!out.some(o => o.nodes.length === 0))

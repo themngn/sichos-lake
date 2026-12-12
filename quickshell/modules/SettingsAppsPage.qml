@@ -408,9 +408,10 @@ Column {
             clickable: false
             active: ScreenRecord.recording
             glyph: "\u{f044a}"
-            title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText : "Click a screen or drag an area"
-            subtitle: ScreenRecord.recording ? "Also stops from the controls and the red dot, wherever the video can't see them"
-                : "Esc cancels; again to stop"
+            title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText
+                : ScreenRecord.settings.area === "ask" ? "Click a screen or drag an area" : "Records the screen under the pointer"
+            subtitle: ScreenRecord.recording ? "Also stops from the controls on the recorded screen"
+                : ScreenRecord.settings.area === "ask" ? "Esc cancels; again to stop" : "Again to stop"
             Rectangle {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 width: recKey.implicitWidth + 16
@@ -442,9 +443,9 @@ Column {
             clickable: false
             glyph: "\u{f0379}"
             title: "Area"
-            subtitle: ScreenRecord.settings.area === "screen" ? "The monitor with the focused window" : "Click a monitor or drag a region each time"
+            subtitle: ScreenRecord.settings.area === "ask" ? "Click a monitor or drag a region each time" : "Starts at once on the monitor under the pointer"
             SettingsSegmented {
-                options: [{ value: "ask", label: "Choose" }, { value: "screen", label: "Focused screen" }]
+                options: [{ value: "screen", label: "Pointer's screen" }, { value: "ask", label: "Choose" }]
                 current: ScreenRecord.settings.area
                 onPicked: v => ScreenRecord.settings.area = v
             }
@@ -516,8 +517,9 @@ Column {
         SettingsCaption {
             text: (page.recCount < 0 ? "" : page.recCount + (page.recCount === 1 ? " recording there. " : " recordings there. "))
                 + "Empty = ~/Videos/Recordings. A notification after each one opens it or shows it in its folder. "
-                + "While recording, Stop / Pause and the timer show only where the video can't see them: on another monitor, "
-                + "or next to a recorded area -- recording your only screen whole shows nothing, so stop with SUPER+SHIFT+R."
+                + "While recording, a red frame and the Stop / Pause pill show on the recorded screen but not in the video "
+                + "(around a dragged area they sit just outside it). Scratchpads aren't recorded, and switching workspaces "
+                + "skips a moment of the video."
         }
     }
 

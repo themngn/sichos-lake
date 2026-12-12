@@ -613,7 +613,8 @@ Pill {
                 glyph: "\u{f044a}", label: "Screen Recording", short: "Record",
                 sub: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText
                     : ScreenRecord.audioLabels[ScreenRecord.settings.audio] || "Off",
-                detail: ScreenRecord.recording ? "Tap to stop" : "Click a screen or drag an area",
+                detail: ScreenRecord.recording ? "Tap to stop"
+                    : ScreenRecord.settings.area === "ask" ? "Click a screen or drag an area" : "The screen under the pointer",
                 active: ScreenRecord.recording, more: "" }
             }
             return { glyph: "", label: id, sub: "", active: false, more: "" }

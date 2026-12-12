@@ -241,9 +241,9 @@ own files.
 - **Screen Recording** (SUPER+SHIFT+R, Control Center tile `record`, launcher Controls, the bar's red
   `RecordingIndicator.qml`; `scripts/screen-record.py` + gpu-screen-recorder): the recorder runs in a detached
   supervisor, not under quickshell, so a hot-reload can't kill it mid-file; `ScreenRecord.qml` just watches
-  its state file. Its controls (`RecordingControls.qml`) and the bar dot are kept out of the video by
-  *placement* -- KMS capture can't exclude a surface and `no_screen_share` only blacks one out
-  → [docs/control-center.md](docs/control-center.md#screen-recording).
+  its state file. A monitor is recorded as its workspace through the portal (our picker,
+  `hypr/xdph.conf`), whose fresh render skips the `no_screen_share` red frame and controls pill on that same
+  screen; regions stay on KMS with both just outside → [docs/control-center.md](docs/control-center.md#screen-recording).
 - **Phone mirror** (SUPER+X; `PhoneMirrorState.qml`, `PhoneMirrorPanel.qml`, `scripts/phone-mirror.sh`: a
   real scrcpy window docked to a monitor edge with quickshell surfaces lined up with it) and **Phone**
   (`Sichlink.qml`, Control Center page `qs-phone`: front end for the separate sichlink daemon,

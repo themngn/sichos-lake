@@ -2,10 +2,9 @@ import QtQuick
 
 // Screen Recording's place in the bar (right of the clock, beside the
 // LocalSend shelf's): a red dot and the elapsed time while ScreenRecord is
-// recording, only on bars the recording doesn't cover -- it must never be in
-// the video (KMS capture can't exclude a surface; see screen-record.py's
-// header) -- so recording one monitor of three shows it on the other two,
-// recording the only one shows it nowhere. A click stops (the script then
+// recording, only on bars outside the recorded area: the bar itself is in
+// the video (it can't take no_screen_share like the border and pill, which
+// show the time on the recorded screen instead). A click stops (the script then
 // sends the "saved" notification). Zero width otherwise.
 // A plain dot, not a glyph: nothing to ink-measure, and it reads as "REC"
 // at bar size better than any icon.
