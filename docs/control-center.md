@@ -265,7 +265,7 @@ reader while `ScreenRecord.state.capture` is "portal".
 **One bar, before and during a recording** (`RecordingControls.qml`, like macOS's Screenshot toolbar or the
 Snipping Tool bar): **SUPER+SHIFT+R** runs `screen-record.py options`: a running recording stops; otherwise
 it brings the bar up *idle* (`ScreenRecord.armed`, IPC `recordoptions open <monitor>`) on the pointer's
-monitor at the spot the recording will put it -- "Screen Recording", the saved codec · encoder · fps ·
+monitor at the spot the recording will put it -- "Ready", a button with the saved codec · encoder · fps ·
 quality, Desktop / Mic / Camera buttons, Record and close, the settings open below -- or, the IPC call
 failing (shell down), records that monitor at once. Record (or Enter) turns the same bar into the status in
 place (a monitor recording keeps it up; Choose… hides it for slurp and brings it back as the region's
@@ -288,12 +288,12 @@ when a portal segment restart makes new streams, and work over KMS too; a source
 added live (a new segment) where that's possible, else the button is dimmed. **Camera**
 (`settings.camera`, saved) shows `RecordingCamera.qml`: the default camera (QtMultimedia) in the bottom-right
 corner of the recorded monitor or region, also as a preview while the bar is idle. gsr records one video
-source, so the camera is a click-through surface the capture draws, in its own namespace
+source, so the camera is a surface the capture draws (no border; when the pointer reaches it, it jumps to the other bottom corner), in its own namespace
 `sichos-recording-camera` -- not `sichos-recording`, whose `no_screen_share` would leave it out (checked: it
 is in the video). The camera device is open only while it shows.
 
-The rows are `RecordingSettingsRows.qml`; while a recording runs (`live`), clicking the bar's summary line
-opens them.
+The rows are `RecordingSettingsRows.qml`; while a recording runs (`live`), the bar's codec · encoder · fps · quality button
+opens them; size and bitrate stay beside the time.
 There they split into **Now** -- Pointer, Audio (Desktop / Mic / Both) and Microphone, which `screen-record.py
 live` (a request file + SIGUSR1 to the supervisor) applies by starting a new portal segment with them,
 ~0.3 s skipped, like a workspace switch -- and **Next recording** for the rest: quality, codec, format, fps,

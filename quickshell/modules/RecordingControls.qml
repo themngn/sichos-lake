@@ -5,14 +5,14 @@ import Quickshell.Io
 
 // Screen Recording's bar -- one bar, in the same place before and during a
 // recording (like macOS's Screenshot toolbar or the Snipping Tool bar):
-// - Idle (SUPER+SHIFT+R: ScreenRecord.armed): "Screen Recording" and the
+// - Idle (SUPER+SHIFT+R: ScreenRecord.armed): "Ready" and the
 //   saved settings' codec · encoder · fps · quality, the Desktop audio / Mic
 //   / Camera buttons, Record (Enter) and close (Esc), with the settings
 //   (RecordingSettingsRows) open below. Keyboard: Up/Down/Left/Right in the
 //   rows, Enter records.
 // - Recording (SUPER+R goes straight here): the REC dot, time, the file's
-//   real size and bitrate, what it encodes with -- that line opens the same
-//   rows, split into what the running recording can still take and what
+//   real size and bitrate, then a button with what it encodes with
+//   (codec · encoder over fps · quality) opening the same rows, split into what the running recording can still take and what
 //   waits for the next one -- then Desktop / Mic mute (gsr's own capture
 //   streams: only the recording goes quiet), Camera, Pause/Resume and Stop.
 // Not in the video: namespace "sichos-recording" has no_screen_share
@@ -50,9 +50,9 @@ PanelWindow {
     // or above, when the bar sits above a recorded region, so the panel
     // doesn't reach into what KMS records. Beside a region (left/right spot)
     // a tall panel can still overlap it; then it's in that video.
-    readonly property int pillW: 460
+    readonly property int pillW: 540
     readonly property int pillH: 44
-    readonly property int panelW: 520
+    readonly property int panelW: 560
     property bool expanded: false
     readonly property bool upward: {
         const r = ScreenRecord.recording ? ScreenRecord.state.rect : null
@@ -81,12 +81,12 @@ PanelWindow {
     }
     // Codec · encoder · fps · quality: the recording's own (state file),
     // else -- idle -- the saved settings it will start with.
-    readonly property string summary: {
-        const st = ScreenRecord.recording ? ScreenRecord.state : ScreenRecord._optsNow()
-        if (!st || !st.codec) return ""
-        return [ScreenRecord.codecLabels[st.codec] || st.codec, (st.encoder || "gpu").toUpperCase(),
-                st.fps + " fps", win.quality(st.quality, st.bitrate)].join(" · ")
-    }
+    // Two lines on the options button: "AV1 · GPU" over "60 fps · Very high".
+    readonly property var _enc: ScreenRecord.recording ? ScreenRecord.state : ScreenRecord._optsNow()
+    readonly property string codecLine: !win._enc || !win._enc.codec ? ""
+        : (ScreenRecord.codecLabels[win._enc.codec] || win._enc.codec) + " · " + (win._enc.encoder || "gpu").toUpperCase()
+    readonly property string qualityLine: !win._enc || !win._enc.codec ? ""
+        : win._enc.fps + " fps · " + win.quality(win._enc.quality, win._enc.bitrate)
 
     // Size and rate, measured: the segment files' bytes (the supervisor's
     // `parts` folder; gsr writes the mp4/mkv/webm data as it goes, the index
@@ -97,9 +97,9 @@ PanelWindow {
     property real bytes: 0
     property real rateKbps: -1
     property var _samples: []
-    // Nothing until gsr has flushed real data (the first second or two read
-    // "0 KB · 0 kbit/s" -- its muxer buffers), and a rate only over 4+ s.
-    readonly property string sizeLine: win.bytes < 50000 ? ""
+    // "Measuring…" until gsr has flushed real data (the first second or two
+    // read "0 KB · 0 kbit/s" -- its muxer buffers), and a rate only over 4+ s.
+    readonly property string sizeLine: win.bytes < 50000 ? "Measuring…"
         : ScreenRecord.sizeText(win.bytes) + (win.rateKbps > 0 && !ScreenRecord.paused ? " · " + ScreenRecord.rateText(Math.round(win.rateKbps)) : "")
     onVisibleChanged: { win.bytes = 0; win.rateKbps = -1; win._samples = []; if (!win.visible) win.expanded = false }
     Timer {
@@ -210,24 +210,7 @@ PanelWindow {
             borderWidth: Theme.surfaceBorderWidth
         }
 
-        // The left part (state, and what it encodes with) is a button: it
-        // opens the settings panel, as the summary line's chevron says.
-        Rectangle {
-            id: infoBtn
-            x: 6
-            anchors.verticalCenter: parent.verticalCenter
-            width: buttons.x - 6 - 4
-            height: parent.height - 8
-            radius: height / 2
-            color: infoArea.containsMouse || win.expanded ? Theme.hoverFill : "transparent"
-            MouseArea {
-                id: infoArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: { win.expanded = !win.expanded; if (win.expanded) ScreenRecord.refreshMics() }
-            }
-        }
+        // Left: the state -- time, then the file's real size and bitrate.
         Row {
             anchors.left: parent.left
             anchors.leftMargin: 18
@@ -255,43 +238,22 @@ PanelWindow {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Row {
-                    spacing: 8
-                    Text {
-                        text: win.idle ? (ScreenRecord.starting ? "Starting…" : "Screen Recording")
-                            : (ScreenRecord.paused ? "Paused " : "") + ScreenRecord.elapsedText
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                        font.bold: true
-                        font.features: { "tnum": 1 }
-                        color: Theme.text
-                    }
-                    Text {
-                        visible: !win.idle && win.sizeLine !== ""
-                        text: win.sizeLine
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 2
-                        font.features: { "tnum": 1 }
-                        color: Theme.textMuted
-                    }
+                Text {
+                    text: win.idle ? (ScreenRecord.starting ? "Starting…" : "Ready")
+                        : (ScreenRecord.paused ? "Paused " : "") + ScreenRecord.elapsedText
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize - 1
+                    font.bold: true
+                    font.features: { "tnum": 1 }
+                    color: Theme.text
                 }
-                Row {
-                    spacing: 4
-                    Text {
-                        text: win.summary
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 3
-                        color: Theme.textMuted
-                        elide: Text.ElideRight
-                        width: Math.min(implicitWidth, infoBtn.width - 60)
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: win.expanded ? "\u{f0143}" : "\u{f0140}" // chevron up / down
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize - 2
-                        color: Theme.textMuted
-                    }
+                Text {
+                    visible: !win.idle
+                    text: win.sizeLine
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize - 3
+                    font.features: { "tnum": 1 }
+                    color: Theme.textMuted
                 }
             }
         }
@@ -302,6 +264,53 @@ PanelWindow {
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
+            // What it encodes with -- the recording's own, or idle the saved
+            // settings -- as a button opening the settings panel.
+            Rectangle {
+                id: optsBtn
+                anchors.verticalCenter: parent.verticalCenter
+                width: optsCol.implicitWidth + chev.implicitWidth + 24
+                height: 36
+                radius: 18
+                color: optsArea.containsMouse || win.expanded ? Theme.selectedFill : Theme.controlFill
+                Accessible.role: Accessible.Button
+                Accessible.name: "Recording settings"
+                Column {
+                    id: optsCol
+                    x: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        text: win.codecLine
+                        font.family: Theme.uiFontFamily
+                        font.pixelSize: Theme.fontSize - 3
+                        font.bold: true
+                        color: Theme.text
+                    }
+                    Text {
+                        text: win.qualityLine
+                        font.family: Theme.uiFontFamily
+                        font.pixelSize: Theme.fontSize - 3
+                        color: Theme.textMuted
+                    }
+                }
+                Text {
+                    id: chev
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.expanded ? "\u{f0143}" : "\u{f0140}" // chevron up / down
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize - 2
+                    color: Theme.textMuted
+                }
+                MouseArea {
+                    id: optsArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { win.expanded = !win.expanded; if (win.expanded) ScreenRecord.refreshMics() }
+                }
+            }
             RoundButton {
                 glyph: win.sourceOn("desktop") ? "\u{f04c3}" : "\u{f0581}" // speaker / speaker-off
                 tip: win.sourceTip("desktop")

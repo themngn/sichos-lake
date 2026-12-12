@@ -221,7 +221,7 @@ def under_pointer(mons):
 
 # The controls pill (RecordingControls.qml uses the same size, so a planned
 # spot is never too small) and its gap from the recorded box / bar.
-PILL_W, PILL_H, GAP, BAR_CLEAR = 460, 44, 16, 40  # RecordingControls.qml's size
+PILL_W, PILL_H, GAP, BAR_CLEAR = 540, 44, 16, 40  # RecordingControls.qml's size
 BORDER = 3  # RecordingBorder.qml's line width
 
 

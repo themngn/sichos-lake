@@ -10,7 +10,9 @@ import Quickshell.Wayland
 // gsr records one video source, so the camera is a surface the capture
 // draws: namespace "sichos-recording-camera", which is NOT the
 // no_screen_share "sichos-recording" (that one would leave it out of the
-// video). Click-through, so it never blocks what's under it. The camera is
+// video). It never sits in the way: when the pointer reaches it, it jumps to
+// the other bottom corner (so it takes hover -- an empty input mask would
+// make it click-through but blind to the pointer too). The camera is
 // only open while it shows -- the privacy pill's camera then lights, rightly.
 // One window per monitor (shell.qml's Variants); only the one with the
 // recording (or the idle bar) shows.
@@ -45,12 +47,14 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
-    margins.left: win.box ? win.box[0] + win.box[2] - win.camW - win.margin : 0
+    // Bottom-right, or bottom-left after the pointer chased it there.
+    property bool onLeft: false
+    margins.left: !win.box ? 0 : win.onLeft ? win.box[0] + win.margin : win.box[0] + win.box[2] - win.camW - win.margin
     margins.top: win.box ? win.box[1] + win.box[3] - win.camH - win.margin : 0
     implicitWidth: win.camW
     implicitHeight: win.camH
     color: "transparent"
-    mask: Region {}
+    HoverHandler { onHoveredChanged: if (hovered) win.onLeft = !win.onLeft }
 
     MediaDevices { id: devices }
     CaptureSession {
@@ -68,13 +72,6 @@ PanelWindow {
             id: video
             anchors.fill: parent
             fillMode: VideoOutput.PreserveAspectCrop
-        }
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            radius: 12
-            border.color: Qt.rgba(1, 1, 1, 0.25)
-            border.width: 2
         }
     }
 }
