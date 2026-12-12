@@ -257,19 +257,30 @@ reader while `ScreenRecord.state.capture` is "portal".
 
 **SUPER+SHIFT+R** runs `screen-record.py options`: a running recording stops; otherwise it opens
 `RecordingOptions.qml` (IPC `recordoptions open <monitor>`) on the pointer's monitor, or -- the IPC call
-failing, shell down -- records that monitor at once. The card has Area (this screen / Choose… = slurp), Audio,
+failing, shell down -- records that monitor at once. The card *is* the settings, as the capture toolbars of
+other systems are: every change is saved to `screen-recording.json` at once (the same `ScreenRecord.settings`
+the Settings page edits) and is what SUPER+R uses next. Rows: Area (this screen / Choose… = slurp), Audio,
 Microphone (only with mic audio; `gpu-screen-recorder --list-audio-devices` minus the `.monitor` outputs, the
-names gsr takes for `-a`), Format, Codec, Encoder (GPU = VAAPI / CPU), Quality, Frame rate; Up/Down move,
-Left/Right change, Enter records, Esc cancels. It starts from the saved settings and its choices apply to
-**that recording only** (`start --output|--choose --audio … --fps …`): SUPER+R stays "my usual". Format,
-codec and encoder limit each other (`ScreenRecord.fixed()` in QML, `normalized()` in the script, both checked
-live with gsr 6.2 on the 780M): the CPU encoder is H.264 only, WebM is AV1 only. The card closes 120ms before
-the recorder starts; its window is `sichos-recording-options`, not `sichos-recording` (it covers the whole
-monitor, so with `no_screen_share` a screenshot of it would be one black box). A webcam overlay would be another
-row there -- see the comment in its `rows`: it has to be a quickshell camera surface the workspace capture
-draws, outside the `sichos-recording` namespace.
+names gsr takes for `-a`), Quality, Bitrate (only with Custom), Pointer; under "More options" (stays as left,
+`showOptions`): Format, Codec, Encoder (GPU = VAAPI / CPU), Frame rate, Save to. Up/Down move, Left/Right
+change, Enter records (on Save to: edits the path), Esc closes. Record also passes the choices as flags, so a
+start can't beat the JsonAdapter's write. Format, codec, encoder and quality limit each other
+(`ScreenRecord.fixed()` in QML, `normalized()` in the script), as gsr 6.2 behaves on the 780M: CPU is H.264
+only, WebM is AV1 only, and Custom bitrate isn't AV1 -- AV1 VAAPI ignored `-bm cbr` (4000 and 16000 both
+~2 Mbit/s; 40000 aborted gsr, no moov). The card closes 120ms before the recorder starts; its window is
+`sichos-recording-options`, not `sichos-recording` (it covers the whole monitor, so with `no_screen_share` a
+screenshot of it would be one black box). A webcam overlay would be another row -- see the comment in `rows`:
+it has to be a quickshell camera surface the workspace capture draws, outside the `sichos-recording` namespace.
 
-Settings (area, audio, mic, format, codec, encoder, quality, fps, pointer, folder) are `ScreenRecord`'s JsonAdapter in
+**Bitrates, what's real.** The quality presets are gsr's default constant quality (QP, variable frame rate):
+their bitrate follows the screen -- on a near-still 1920x1200 desktop "medium" measured 3.4 Mbit/s and
+"very_high" 0.6 -- so neither the card nor Settings offers a number for them. Custom is constant bitrate
+(`-bm cbr -q <kbps>`), measured at 95-97% of the target for H.264 and HEVC (12000 → 11.6 Mbit/s in the file);
+the card's "about N MB a minute" is that rate plus the audio's nominal 160 (AAC) / 128 (Opus) kbps. While
+recording, the pill shows the file's real size and rate: it sums the segment files in the state's `parts`
+folder every 2 s and takes the growth over the last few samples (it read 11.6 Mbit/s for that recording).
+
+Settings (area, audio, mic, format, codec, encoder, quality, bitrate, fps, pointer, folder, showOptions) are `ScreenRecord`'s JsonAdapter in
 `~/.config/quickshell/screen-recording.json`, edited on Settings > Apps > Screen Recording and read by the
 script at each start; files go to `~/Videos/Recordings` by default, named like the screenshots
 (`recording-YYYY-MM-DD_HH-MM-SS.mp4`).

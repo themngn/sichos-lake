@@ -394,17 +394,17 @@ Column {
     // ── Screen Recording ── (each choice saves as it changes: ScreenRecord's
     // JsonAdapter writes screen-recording.json, read by the script at start)
     property int recCount: -1
-    // Format, codec and encoder limit each other (ScreenRecord.fixed): one
+    // Format, codec, encoder and quality limit each other (ScreenRecord.fixed): one
     // pick can move the others.
     function recOpts() {
         const s = ScreenRecord.settings
-        return { format: s.format, codec: s.codec, encoder: s.encoder }
+        return { format: s.format, codec: s.codec, encoder: s.encoder, quality: s.quality }
     }
     function setRec(key, value) {
         const o = page.recOpts()
         o[key] = value
         const r = ScreenRecord.fixed(o, key)
-        for (const k of ["format", "codec", "encoder"])
+        for (const k of ["format", "codec", "encoder", "quality"])
             if (ScreenRecord.settings[k] !== r[k]) ScreenRecord.settings[k] = r[k]
     }
     Process {
@@ -424,7 +424,7 @@ Column {
             title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText
                 : "Records the screen under the pointer"
             subtitle: ScreenRecord.recording ? "Also stops from the controls on the recorded screen"
-                : "Again to stop. SUPER+SHIFT+R asks for the area, audio and codec first"
+                : "Again to stop. SUPER+SHIFT+R opens these settings as a card, with Record"
             Rectangle {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 width: recKey.implicitWidth + 16
@@ -525,9 +525,24 @@ Column {
             glyph: "\u{f1542}"
             title: "Quality"
             options: [{ value: "medium", label: "Medium" }, { value: "high", label: "High" },
-                      { value: "very_high", label: "Very high", note: "Default" }, { value: "ultra", label: "Ultra" }]
+                      { value: "very_high", label: "Very high", note: "Default" }, { value: "ultra", label: "Ultra" },
+                      { value: "custom", label: "Custom bitrate", note: "Constant" }]
+            // Presets are constant quality (gsr's QP): their size follows
+            // the screen, so only a custom bitrate gets a number.
+            subtitle: ScreenRecord.settings.quality === "custom" ? "A fixed bitrate: the size is known in advance"
+                : "Constant quality: the size follows what's on screen"
             current: ScreenRecord.settings.quality
-            onPicked: v => ScreenRecord.settings.quality = v
+            onPicked: v => page.setRec("quality", v)
+        }
+        SettingsChoiceRow {
+            visible: ScreenRecord.settings.quality === "custom"
+            glyph: "\u{f04c5}"
+            title: "Bitrate"
+            subtitle: "About " + Math.round(ScreenRecord.mbPerMin(ScreenRecord.settings.bitrate
+                + ScreenRecord.audioKbps(ScreenRecord.settings.audio, ScreenRecord.settings.format))) + " MB a minute"
+            options: ScreenRecord.bitrateSteps.map(v => ({ value: v, label: ScreenRecord.rateText(v) }))
+            current: ScreenRecord.settings.bitrate
+            onPicked: v => ScreenRecord.settings.bitrate = v
         }
         SettingsRow {
             clickable: false

@@ -54,18 +54,20 @@ QtObject {
     // Callers close their own popup first: slurp's overlay would come up
     // over the Control Center / launcher, and they'd be in the recording.
     function toggle() { Quickshell.execDetached([root.script, "toggle"]) }
-    // One recording with `opts` ({audio, mic, format, codec, encoder,
-    // quality, fps} -- the card's choices) over the saved settings; `where`
-    // is ["--output", name] or ["--choose"].
+    // Starts a recording on `where` (["--output", name] or ["--choose"]).
+    // The card saves its choices into `settings` as they change; they're
+    // passed as flags as well, so a start right after a change can't read a
+    // screen-recording.json the JsonAdapter hasn't written yet.
     function startWith(where, opts) {
         const args = [root.script, "start"].concat(where)
-        for (const k of ["audio", "mic", "format", "codec", "encoder", "quality", "fps"])
+        for (const k of ["audio", "mic", "format", "codec", "encoder", "quality", "bitrate", "fps", "cursor", "folder"])
             if (opts[k] !== undefined) args.push("--" + k, String(opts[k]))
         Quickshell.execDetached(args)
     }
 
     // What gsr will take (screen-record.py's normalized(), checked live):
-    // the CPU encoder is H.264 only, WebM is AV1 only. `changed` is the key
+    // the CPU encoder is H.264 only, WebM is AV1 only, a custom bitrate
+    // isn't AV1. `changed` is the key
     // just picked, which wins; the others give way. Returns a new object.
     function fixed(o, changed) {
         const r = Object.assign({}, o)
@@ -73,10 +75,30 @@ QtObject {
         if (changed === "encoder" && r.encoder === "cpu") r.codec = "h264"
         if (changed === "codec" && r.codec !== "h264") r.encoder = "gpu"
         if (changed === "format" && r.format === "webm") { r.codec = "av1"; r.encoder = "gpu" }
+        // A set bitrate with AV1 isn't kept to on this GPU (VAAPI, 780M:
+        // -bm cbr -q 4000/16000 both came out at ~2 Mbit/s, 40000 aborted
+        // gsr with no moov); H.264/HEVC land at 95% of it. So Custom takes
+        // HEVC, and AV1 goes back to a quality preset.
+        if (changed === "quality" && r.quality === "custom" && r.codec === "av1") r.codec = "hevc"
+        if (r.quality === "custom" && r.codec === "av1") r.quality = "very_high"
         if (r.encoder === "cpu") r.codec = "h264"
         if (r.format === "webm" && r.codec !== "av1") r.format = "mp4"
         return r
     }
+    // Size of a custom (constant) bitrate: exact for the video, plus the
+    // audio track's (gsr's defaults: AAC 160 kbps in MP4, Opus 128). Only
+    // "custom" gets a number -- the presets are constant quality, their
+    // rate follows what's on screen (screen-record.py's recorder_cmd).
+    function audioKbps(audio, format) { return audio === "none" ? 0 : format === "mp4" ? 160 : 128 }
+    function mbPerMin(kbps) { return kbps * 60 / 8 / 1000 }
+    function rateText(kbps) {
+        return (kbps >= 1000 ? (kbps / 1000).toFixed(kbps % 1000 ? 1 : 0) + " Mbit/s" : kbps + " kbit/s")
+    }
+    function sizeText(bytes) {
+        return bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + " GB" : bytes >= 1e6 ? (bytes / 1e6).toFixed(bytes >= 1e8 ? 0 : 1) + " MB"
+            : Math.round(bytes / 1e3) + " KB"
+    }
+    readonly property var bitrateSteps: [2000, 4000, 6000, 8000, 12000, 16000, 20000, 30000, 40000, 60000]
     readonly property var codecLabels: ({ h264: "H.264", hevc: "HEVC", av1: "AV1" })
 
     // Microphones gsr can record, by the device names it takes for -a
@@ -149,7 +171,9 @@ QtObject {
             property string codec: ""          // h264 | hevc | av1
             property string encoder: "gpu"     // gpu (VAAPI) | cpu (H.264 only)
             property string mic: ""            // "" = default source, else a gsr device name
-            property string quality: "very_high"
+            property string quality: "very_high" // medium | high | very_high | ultra | custom (= bitrate)
+            property int bitrate: 12000          // kbps, constant bitrate, for "custom"
+            property bool showOptions: false     // the card's "More options" open
             property int fps: 60
             property bool cursor: true
             property string folder: ""         // "" = ~/Videos/Recordings

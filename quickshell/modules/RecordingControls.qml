@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
+import Quickshell.Io
 
-// Screen Recording's on-screen controls: a pill with the REC dot + time,
-// Pause/Resume, the mic (when the recording takes the mic) and Stop. Not in
+// Screen Recording's on-screen controls: a pill with the REC dot + time, the
+// file's size and its real bitrate so far, Pause/Resume, the mic (when the recording takes the mic) and Stop. Not in
 // the video: namespace "sichos-recording" has no_screen_share
 // (window_rules.lua), which a workspace capture -- how screen-record.py
 // records a monitor -- skips entirely, so the pill sits on the recorded
@@ -29,8 +30,46 @@ PanelWindow {
     anchors { top: true; left: true }
     margins.left: win.spot ? win.spot.x : 0
     margins.top: win.spot ? win.spot.y : 0
-    implicitWidth: 300
+    implicitWidth: 380
     implicitHeight: 44
+
+    // Size and rate, measured: the segment files' bytes (the supervisor's
+    // `parts` folder; gsr writes the mp4/mkv/webm data as it goes, the index
+    // only at the end) every 2 s while the pill shows. The rate is the
+    // growth over the last few samples -- video + audio as written, so it's
+    // the real bitrate, including a constant-quality preset's. A stat of a
+    // handful of files, not a decode.
+    property real bytes: 0
+    property real rateKbps: -1
+    property var _samples: []
+    readonly property string sizeLine: win.bytes <= 0 ? ""
+        : ScreenRecord.sizeText(win.bytes) + (win.rateKbps >= 0 && !ScreenRecord.paused ? " · " + ScreenRecord.rateText(Math.round(win.rateKbps)) : "")
+    onVisibleChanged: { win.bytes = 0; win.rateKbps = -1; win._samples = [] }
+    Timer {
+        interval: 2000
+        repeat: true
+        triggeredOnStart: true
+        running: win.visible && !!ScreenRecord.state && !!ScreenRecord.state.parts
+        onTriggered: if (!sizeProc.running) sizeProc.running = true
+    }
+    Process {
+        id: sizeProc
+        // Segments only (NNN.ext), not their .log files.
+        command: ["sh", "-c", "cat_sizes() { for f in \"$1\"/[0-9]*.*; do case $f in *.log) ;; *) [ -f \"$f\" ] && stat -c %s \"$f\";; esac; done; }; cat_sizes \"$1\" | awk '{s+=$1} END {print s+0}'",
+                  "sh", ScreenRecord.state && ScreenRecord.state.parts ? ScreenRecord.state.parts : "/nonexistent"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const b = parseFloat(text) || 0
+                const now = Date.now()
+                // A pause ends a portal segment; time paused isn't data time.
+                const smp = ScreenRecord.paused ? [] : win._samples.concat([[now, b]]).slice(-4)
+                win._samples = smp
+                if (b > 0) win.bytes = b
+                if (smp.length >= 2 && smp[smp.length - 1][1] >= smp[0][1])
+                    win.rateKbps = (smp[smp.length - 1][1] - smp[0][1]) * 8 / (smp[smp.length - 1][0] - smp[0][0])
+            }
+        }
+    }
 
     // The mic being recorded: a chosen one by its node name (gsr's device
     // names are PipeWire node names), else the default source.
@@ -79,6 +118,15 @@ PanelWindow {
             font.bold: true
             font.features: { "tnum": 1 }
             color: Theme.text
+        }
+        Text {
+            visible: win.sizeLine !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: win.sizeLine
+            font.family: Theme.uiFontFamily
+            font.pixelSize: Theme.fontSize - 2
+            font.features: { "tnum": 1 }
+            color: Theme.textMuted
         }
     }
 

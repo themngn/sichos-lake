@@ -78,7 +78,8 @@ REQUEST = os.path.join(RUNTIME, "sichos-recording-share.json")  # screen-record-
 SETTINGS = os.path.expanduser("~/.config/quickshell/screen-recording.json")
 
 DEFAULTS = {"area": "screen", "audio": "desktop", "format": "mp4", "quality": "very_high",
-            "fps": 60, "cursor": True, "folder": "", "codec": "", "encoder": "gpu", "mic": ""}
+            "fps": 60, "cursor": True, "folder": "", "codec": "", "encoder": "gpu", "mic": "",
+            "bitrate": 12000}
 # Container -> (video codec, audio codec). MP4 stays H.264 + AAC so it plays
 # and uploads anywhere (gsr's own default audio for mp4 is Opus, which phones
 # and some players won't take); MKV/WebM trade that for smaller files.
@@ -86,19 +87,30 @@ FORMATS = {"mp4": ("h264", "aac"), "mkv": ("hevc", "opus"), "webm": ("av1", "opu
 CODECS = ("h264", "hevc", "av1")
 AUDIO = {"desktop": "default_output", "mic": "default_input",
          "both": "default_output|default_input", "none": None}
-OVERRIDES = ("audio", "mic", "format", "codec", "encoder", "quality", "fps")
+OVERRIDES = ("audio", "mic", "format", "codec", "encoder", "quality", "bitrate", "fps", "cursor", "folder")
 
 
 def normalized(s):
     """Settings gsr will actually take, checked live with gsr 6.2 on the 780M:
     the CPU encoder is H.264 only (--info lists just h264_software; -encoder
     cpu -k hevc exits 1), and WebM takes no H.264/HEVC (exits 1). The card
-    and Settings keep to these too; this is for hand-edited JSON."""
+    and Settings keep to these too; this is for hand-edited JSON. A custom
+    (constant) bitrate isn't AV1, below."""
     s = dict(s)
+    if isinstance(s.get("cursor"), str):
+        s["cursor"] = s["cursor"].lower() not in ("false", "no", "0", "")
+    try:
+        s["bitrate"] = max(500, min(200000, int(s.get("bitrate") or 12000)))
+    except ValueError:
+        s["bitrate"] = 12000
     if s.get("format") not in FORMATS:
         s["format"] = "mp4"
     if s.get("codec") not in CODECS:
         s["codec"] = FORMATS[s["format"]][0]
+    # AV1 doesn't keep to a set bitrate here (VAAPI on the 780M: cbr 4000
+    # and 16000 both gave ~2 Mbit/s, 40000 aborted gsr, no moov).
+    if s.get("quality") == "custom" and s["codec"] == "av1":
+        s["quality"] = "very_high"
     if s.get("encoder") == "cpu":
         s["codec"] = "h264"
     else:
@@ -204,7 +216,7 @@ def under_pointer(mons):
 
 # The controls pill (RecordingControls.qml uses the same size, so a planned
 # spot is never too small) and its gap from the recorded box / bar.
-PILL_W, PILL_H, GAP, BAR_CLEAR = 300, 44, 16, 40
+PILL_W, PILL_H, GAP, BAR_CLEAR = 380, 44, 16, 40  # RecordingControls.qml's size
 BORDER = 3  # RecordingBorder.qml's line width
 
 
@@ -291,7 +303,14 @@ def recorder_cmd(s, target, path):
         cmd += ["-w", "region", "-region", target[1]]
     cmd += ["-c", s["format"], "-k", vcodec, "-ac", acodec, "-encoder", s["encoder"],
             "-f", str(int(s.get("fps") or 60)),
-            "-q", str(s.get("quality") or "very_high"),
+            # The presets are constant quality (gsr's default QP mode, VFR):
+            # their bitrate follows the content -- measured on a near-static
+            # 1920x1200 desktop, "medium" came out at 3.4 Mbit/s and
+            # "very_high" at 0.6, so no number can be promised for them.
+            # "custom" is constant bitrate, kbps: -bm cbr -q 8000 measured
+            # 7.5 Mbit/s over 3.8 s (start-up included), 20000 -> 18.7.
+            *(["-bm", "cbr", "-q", str(s["bitrate"])] if s.get("quality") == "custom"
+              else ["-q", str(s.get("quality") or "very_high")]),
             "-cursor", "yes" if s.get("cursor", True) else "no", "-o", path]
     audio = AUDIO.get(s.get("audio"), None)
     # A chosen mic by its gsr device name (--list-audio-devices), in place
@@ -423,7 +442,7 @@ def supervise(s, target, path, lock_fd):
     started = time.time()
     portal = capture == "portal"
     state = {"pid": os.getpid(), "started": int(started * 1000), "file": path,
-             "target": target[1], "kind": target[0], "capture": capture, "audio": s.get("audio"), "mic": s.get("mic") or "",
+             "target": target[1], "kind": target[0], "capture": capture, "audio": s.get("audio"), "mic": s.get("mic") or "", "parts": parts,
              "rect": list(rect) if rect else None,
              # The pill and border stay on the recorded screen only where the
              # capture leaves them out (portal); else outside the recorded box.
