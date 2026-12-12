@@ -385,7 +385,7 @@ Column {
             subtitle: page.shotCount < 0 ? "…" : page.shotCount + (page.shotCount === 1 ? " screenshot" : " screenshots")
             SettingsButton {
                 label: "Open"
-                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && exec nautilus \"$1\"", "sh", page.shotDir])
+                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && exec nautilus --new-window \"$1\"", "sh", page.shotDir])
             }
         }
     }

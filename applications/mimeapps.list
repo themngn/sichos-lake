@@ -1,0 +1,43 @@
+# SichOS's default apps for archives: File Roller (GNOME Archive Manager,
+# packages.txt). Deployed to ~/.local/share/applications/mimeapps.list --
+# a deprecated but still-read location (GIO and xdg-mime both check it)
+# that ranks *below* ~/.config/mimeapps.list, so any "Open With > always"
+# or `xdg-mime default` the user sets later still wins. Without it, whichever
+# installed app claims a type first got it: application/zip resolved to
+# Prism Launcher (it lists zip for modpack import). Nautilus also claims
+# these types (it extracts on open), and was the fallback for others.
+#
+# Curated rather than File Roller's whole MimeType= list, which also has
+# .exe, .apk, .deb, .rpm, .jar and browser extensions -- those shouldn't open
+# as archives. ISO (application/x-cd-image) is left to Disk Image Mounter:
+# mounting it beats browsing it.
+[Default Applications]
+application/zip=org.gnome.FileRoller.desktop
+application/x-zip=org.gnome.FileRoller.desktop
+application/x-zip-compressed=org.gnome.FileRoller.desktop
+application/x-7z-compressed=org.gnome.FileRoller.desktop
+application/x-7z-compressed-tar=org.gnome.FileRoller.desktop
+application/vnd.rar=org.gnome.FileRoller.desktop
+application/x-rar=org.gnome.FileRoller.desktop
+application/x-rar-compressed=org.gnome.FileRoller.desktop
+application/x-tar=org.gnome.FileRoller.desktop
+application/x-gtar=org.gnome.FileRoller.desktop
+application/x-compressed-tar=org.gnome.FileRoller.desktop
+application/x-bzip-compressed-tar=org.gnome.FileRoller.desktop
+application/x-bzip2-compressed-tar=org.gnome.FileRoller.desktop
+application/x-xz-compressed-tar=org.gnome.FileRoller.desktop
+application/x-zstd-compressed-tar=org.gnome.FileRoller.desktop
+application/x-lzma-compressed-tar=org.gnome.FileRoller.desktop
+application/x-lzip-compressed-tar=org.gnome.FileRoller.desktop
+application/x-tarz=org.gnome.FileRoller.desktop
+application/gzip=org.gnome.FileRoller.desktop
+application/x-gzip=org.gnome.FileRoller.desktop
+application/x-xz=org.gnome.FileRoller.desktop
+application/zstd=org.gnome.FileRoller.desktop
+application/x-bzip=org.gnome.FileRoller.desktop
+application/x-bzip2=org.gnome.FileRoller.desktop
+application/bzip2=org.gnome.FileRoller.desktop
+application/x-lzma=org.gnome.FileRoller.desktop
+application/x-lzip=org.gnome.FileRoller.desktop
+application/x-compress=org.gnome.FileRoller.desktop
+application/x-cpio=org.gnome.FileRoller.desktop

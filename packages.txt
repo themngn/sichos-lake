@@ -132,7 +132,8 @@ unrar                     # .rar extraction — from rpmfusion-nonfree (enabled 
                           # above), since RAR's license keeps it out of Fedora/RPM Fusion free
 file-roller               # GNOME Archive Manager — GUI for browsing/creating archives (Nautilus's
                           # own extract/compress-here menu entries don't need this, but opening a
-                          # .zip/.tar/etc. by double-click does)
+                          # .zip/.tar/etc. by double-click does; the default for them via
+                          # applications/mimeapps.list)
 ffmpegthumbnailer         # video thumbnails in Nautilus (GNOME's thumbnail factory picks this up
                           # automatically via its .thumbnailer spec, no config needed)
 yt-dlp                    # the launcher's YouTube downloader (paste a link into SUPER+Q;

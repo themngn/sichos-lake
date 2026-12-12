@@ -259,7 +259,7 @@ Column {
                 subtitle: page.when(snap.modelData.date) + " · " + page.snapNote(snap.modelData)
                 SettingsButton {
                     label: "Browse"
-                    onClicked: Quickshell.execDetached(["nautilus", "/.snapshots/" + snap.modelData.number + "/snapshot"])
+                    onClicked: Quickshell.execDetached(["nautilus", "--new-window", "/.snapshots/" + snap.modelData.number + "/snapshot"])
                 }
                 // An automatic one can be pinned so the cleanup leaves it alone
                 SettingsButton {

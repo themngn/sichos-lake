@@ -100,7 +100,7 @@ Column {
             subtitle: "Images in ~/Pictures/Wallpapers show up here"
             SettingsButton {
                 label: "Open folder"
-                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && exec nautilus \"$1\"", "sh",
+                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && exec nautilus --new-window \"$1\"", "sh",
                     page.wp.dir || Quickshell.env("HOME") + "/Pictures/Wallpapers"])
             }
             SettingsButton {

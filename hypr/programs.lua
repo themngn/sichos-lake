@@ -6,7 +6,10 @@
 local M = {}
 
 M.terminal    = "kitty"
-M.fileManager = "nautilus"
+-- --new-window: a plain `nautilus` raises the window that's already open
+-- instead of opening another (it's a single-instance GApplication). Same as
+-- the Exec= in Nautilus's own .desktop, which default-apps.py copies here.
+M.fileManager = "nautilus --new-window"
 M.browser     = "firefox"
 
 -- Settings > Apps > Default Apps (quickshell/scripts/default-apps.py) writes

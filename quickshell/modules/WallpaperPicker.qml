@@ -450,7 +450,7 @@ PanelWindow {
                     // nautilus directly, as on the Phone page: inode/directory's
                     // default handler can be anything (VS Code had it here).
                     onClicked: {
-                        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && exec nautilus "$1"', "sh", win.folder])
+                        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && exec nautilus --new-window "$1"', "sh", win.folder])
                         win.close()
                     }
                 }

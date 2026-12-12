@@ -13,7 +13,9 @@ The authoritative mapping is `update.sh`'s `dest_for` / `sys_dest_for`; this is 
   `~/.config/nvim/init.lua`, `themes/pavucontrol-dark/gtk-4.0/gtk.css` →
   `~/.local/share/themes/pavucontrol-dark/gtk-4.0/gtk.css`, `desktop-overrides/*.desktop` →
   `~/.local/share/applications/*.desktop`, `applications/*.desktop` → `~/.local/share/applications/*.desktop` (SichOS's own
-  entries, always deployed, unlike the per-app overrides), `autostart-overrides/nm-applet.desktop` →
+  entries, always deployed, unlike the per-app overrides), `applications/mimeapps.list` →
+  `~/.local/share/applications/mimeapps.list` (archives → File Roller; that deprecated location ranks below
+  `~/.config/mimeapps.list`, so the user's own picks still win), `autostart-overrides/nm-applet.desktop` →
   `~/.config/autostart/nm-applet.desktop`. `zsh/` is the one non-flat exception:
   `zsh/.zshrc` → `~/.zshrc`, `zsh/.zsh_plugins.txt` → `~/.zsh_plugins.txt`, `zsh/prompt.toml` →
   `~/.config/prompt.toml` (bare file, not under a subdirectory) — antidote has no dnf/COPR

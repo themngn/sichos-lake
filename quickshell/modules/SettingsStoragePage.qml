@@ -125,7 +125,7 @@ Column {
                 SettingsButton {
                     visible: modelData.mount !== ""
                     label: "Open"
-                    onClicked: Quickshell.execDetached(["nautilus", modelData.mount])
+                    onClicked: Quickshell.execDetached(["nautilus", "--new-window", modelData.mount])
                 }
                 SettingsButton {
                     label: "Eject"
