@@ -6,7 +6,9 @@ import QtQuick
 // component in VpnPage/PhonePage first; the other pages used rows of
 // separate bordered buttons.
 // `options`: strings/numbers, or { value, label } objects; `current`
-// matches a value.
+// matches a value. An option object with `disabled: true` stays in the row,
+// dimmed and not clickable (something that can't be picked right now --
+// shown rather than hidden, so the row doesn't change shape).
 Rectangle {
     id: seg
     property var options: []
@@ -62,6 +64,7 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool isCurrent: opt.index === seg.index
+                readonly property bool off: typeof opt.modelData === "object" && opt.modelData !== null && !!opt.modelData.disabled
                 width: seg.segWidth
                 height: seg.height
                 Text {
@@ -71,7 +74,9 @@ Rectangle {
                     elide: Text.ElideRight
                     text: seg.labelOf(opt.modelData)
                     color: opt.isCurrent ? Theme.textOnLight
+                        : opt.off ? Theme.textDim
                         : optArea.containsMouse ? Theme.text : Theme.textMuted
+                    opacity: opt.off && !opt.isCurrent ? 0.5 : 1
                     font.family: Theme.uiFontFamily
                     font.pixelSize: seg.labelSize
                     font.bold: opt.isCurrent
@@ -79,7 +84,7 @@ Rectangle {
                 MouseArea {
                     id: optArea
                     anchors.fill: parent
-                    enabled: !seg.busy
+                    enabled: !seg.busy && !opt.off
                     hoverEnabled: true
                     cursorShape: opt.isCurrent ? Qt.ArrowCursor : Qt.PointingHandCursor
                     onClicked: if (!opt.isCurrent) seg.picked(seg.valueOf(opt.modelData))

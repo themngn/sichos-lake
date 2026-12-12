@@ -24,11 +24,22 @@ Column {
     readonly property var st: ScreenRecord.settings
     // The saved settings as gsr will take them (format/codec/encoder/quality
     // limit each other: ScreenRecord.fixed).
-    readonly property var cur: ScreenRecord.fixed({
+    readonly property var saved: ScreenRecord.fixed({
         area: root.st.area, audio: root.st.audio, mic: root.st.mic, format: root.st.format,
         codec: root.st.codec, encoder: root.st.encoder, quality: root.st.quality,
         bitrate: root.st.bitrate, fps: root.st.fps, cursor: root.st.cursor, folder: root.st.folder
     }, "")
+    // What the rows show: the saved settings, but the "Now" ones as the
+    // running recording has them (the state file) -- saved Custom on an AV1
+    // recording runs as Very high, say, and the row should say so.
+    readonly property var cur: {
+        if (!root.canLive) return root.saved
+        const st = ScreenRecord.state
+        const c = Object.assign({}, root.saved)
+        for (const k of ["quality", "bitrate", "audio", "mic", "cursor"])
+            if (root.isNow(k) && st[k] !== undefined && st[k] !== null) c[k] = st[k]
+        return c
+    }
 
     readonly property bool canLive: root.live && ScreenRecord.liveChanges
     readonly property bool recHasAudio: ScreenRecord.recording && ScreenRecord.state.audio !== "none"
@@ -42,7 +53,9 @@ Column {
     }
 
     function set(key, value) {
-        const o = Object.assign({}, root.cur)
+        // From the saved settings (not the recording's values shown), so
+        // only what was changed -- and what it pulls along -- is saved.
+        const o = Object.assign({}, root.saved)
         o[key] = value
         const r = ScreenRecord.fixed(o, key)
         for (const k in r)
@@ -54,7 +67,8 @@ Column {
     function stepValue(row, d) {
         if (row.kind === "more") { root.st.showOptions = !root.st.showOptions; return }
         if (!row.options) return
-        const vals = row.options.map(o => o.value)
+        // Disabled options are skipped (unless it's the current one).
+        const vals = row.options.filter(o => !o.disabled || o.value === root.cur[row.key]).map(o => o.value)
         const i = vals.indexOf(root.cur[row.key])
         const n = vals.length
         // Steppers stop at the ends (a bitrate shouldn't wrap 60 -> 2);
@@ -75,6 +89,7 @@ Column {
 
     readonly property bool micUsed: root.cur.audio === "mic" || root.cur.audio === "both"
     readonly property bool custom: root.cur.quality === "custom"
+    readonly property bool liveAv1: root.isNow("quality") && !!ScreenRecord.state && ScreenRecord.state.codec === "av1"
     readonly property var bitrateOptions: {
         const steps = ScreenRecord.bitrateSteps.slice()
         if (!steps.includes(root.cur.bitrate)) steps.push(root.cur.bitrate)
@@ -94,19 +109,23 @@ Column {
         const all = [
             { key: "area", label: "Area", options: [{ value: "screen", label: "This screen" }, { value: "ask", label: "Choose…" }],
               note: root.cur.area === "ask" ? (root.live ? "Click a screen or drag an area at the start" : "Click a screen or drag an area next") : "" },
-            // Live, None isn't offered: no audio <-> some can't change mid-file.
-            { key: "audio", label: "Audio", options: root.isNow("audio") ? audioOpts.slice(1) : audioOpts },
+            // Live, None is there but disabled: no audio <-> some can't
+            // change mid-file.
+            { key: "audio", label: "Audio",
+              options: root.isNow("audio") ? [Object.assign({ disabled: true }, audioOpts[0])].concat(audioOpts.slice(1)) : audioOpts,
+              note: root.isNow("audio") ? "None can't be picked mid-recording" : "" },
             { key: "mic", label: "Microphone", kind: "stepper", hidden: !root.micUsed,
               options: [{ value: "", label: "Default" }].concat(ScreenRecord.mics) },
-            // Live on an AV1 recording, no Custom: AV1 doesn't keep to a set
-            // bitrate here, and the codec can't change mid-file.
+            // Live on an AV1 recording, Custom is disabled: AV1 doesn't keep
+            // to a set bitrate here, and the codec can't change mid-file.
             { key: "quality", label: "Quality", options: [{ value: "medium", label: "Medium" }, { value: "high", label: "High" },
-                { value: "very_high", label: "Very high" }, { value: "ultra", label: "Ultra" }].concat(
-                root.isNow("quality") && ScreenRecord.state.codec === "av1" ? [] : [{ value: "custom", label: "Custom" }]),
+                { value: "very_high", label: "Very high" }, { value: "ultra", label: "Ultra" },
+                { value: "custom", label: "Custom", disabled: root.liveAv1 }],
               // The presets are constant quality: what they take follows
               // the screen (measured 0.6-3.4 Mbit/s on a near-still
               // desktop, in no order), so no number is offered for them.
-              note: root.custom ? "" : root.live ? "Constant quality: the size follows what's on screen"
+              note: root.liveAv1 ? "Custom isn't available on an AV1 recording; the presets change live"
+                  : root.custom ? "" : root.live ? "Constant quality: the size follows what's on screen"
                   : "Constant quality: the size follows what's on screen; the controls show the real rate" },
             { key: "bitrate", label: "Bitrate", kind: "stepper", hidden: !root.custom, options: root.bitrateOptions,
               note: root.sizeNote },
