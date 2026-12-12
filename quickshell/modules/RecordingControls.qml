@@ -211,7 +211,6 @@ PanelWindow {
         y: win.upward ? win.panelH : 0
         width: win.pillW
         height: win.pillH
-        Behavior on x { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
         Squircle {
             anchors.fill: parent
             // Solid: its own namespace gets none of sichos-glass's blur, so the
@@ -411,7 +410,8 @@ PanelWindow {
         radius: Theme.surfaceSquircleRadius
         borderColor: Theme.surfaceBorder
         borderWidth: Theme.surfaceBorderWidth
-        SurfaceAppear { target: panel; shown: panel.visible }
+        // Grows from the bar's side: its bottom edge when it opens upward.
+        SurfaceAppear { target: panel; shown: panel.visible; origin: win.upward ? Item.Bottom : Item.Top }
         MouseArea { anchors.fill: parent }
         Column {
             id: rowsCol
@@ -461,6 +461,7 @@ PanelWindow {
         borderColor: Theme.surfaceBorder
         borderWidth: Theme.surfaceBorderWidth
         HoverHandler { id: menuHover; onHoveredChanged: win.camHoverChanged() }
+        SurfaceAppear { target: camMenuCard; shown: camMenuCard.visible; origin: win.upward ? Item.Bottom : Item.Top }
         Column {
             id: menuCol
             x: 8

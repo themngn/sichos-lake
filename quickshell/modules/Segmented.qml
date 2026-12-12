@@ -23,6 +23,12 @@ Rectangle {
     }
     readonly property real segWidth: (seg.width - 4) / Math.max(1, seg.options.length)
     property int labelSize: Theme.fontSize - 2
+    // The accent slides only when the choice changes -- not when the track
+    // is laid out or resized (a panel opening, a row appearing), where it
+    // used to sweep in from the left.
+    property bool _slide: false
+    onIndexChanged: { seg._slide = true; _slideOff.restart() }
+    Timer { id: _slideOff; interval: 250; onTriggered: seg._slide = false }
     // Wide enough for the longest label in every segment
     FontMetrics { id: fm; font.family: Theme.uiFontFamily; font.pixelSize: seg.labelSize; font.bold: true }
     implicitWidth: 4 + seg.options.length * (Math.max(0, ...seg.options.map(o => fm.advanceWidth(seg.labelOf(o)))) + 28)
@@ -45,7 +51,7 @@ Rectangle {
         height: parent.height - 4
         radius: Theme.controlRadius - 2
         color: Theme.accent
-        Behavior on x { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: seg._slide; NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
     }
     Row {
         x: 2
