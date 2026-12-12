@@ -628,6 +628,10 @@ hl.bind("CTRL + Print",  hl.dsp.exec_cmd("env HQF_ACTION=temp quickshell -p " ..
 -- Text grab: drag a region, its text (tesseract OCR) goes to the clipboard.
 -- Same key as Windows' Text Extractor.
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/text-grab.py"))
+-- Screen Recording: click a monitor or drag a region, again to stop
+-- (gpu-screen-recorder in a detached supervisor -- see the script's header;
+-- the bar's red indicator, Control Center tile and launcher call it too).
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/screen-record.py toggle"))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))

@@ -141,7 +141,10 @@ PanelWindow {
             { type: "toggle", id: "localsendrecv", group: f, name: "LocalSend: Receive Files", active: LocalSend.receiving,
               sub: LocalSend.receiveError === "port" ? "The LocalSend app is receiving instead"
                   : LocalSend.receiving ? "Visible as " + LocalSend.alias : "",
-              aliases: ["localsend", "airdrop", "receive files", "share files"] }
+              aliases: ["localsend", "airdrop", "receive files", "share files"] },
+            { type: "toggle", id: "record", group: f, name: "Screen Recording", active: ScreenRecord.recording,
+              sub: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText : "SUPER+SHIFT+R",
+              aliases: ["record screen", "screen recorder", "screencast", "capture video", "rec"] }
         )
         return items
     }
@@ -1122,6 +1125,12 @@ PanelWindow {
             case "shazam": Shazam.listening ? Shazam.cancel() : Shazam.identify(); break
             case "shazamauto": Shazam.setAuto(!Shazam.auto); break
             case "localsendrecv": LocalSend.setReceive(!LocalSend.receiveEnabled); break
+            // The launcher makes way, or slurp's overlay comes up over it
+            // and it ends up in the recording.
+            case "record":
+                launcher.close()
+                ScreenRecord.toggle()
+                break
             case "use24hour": TimeRegion.setUse24Hour(!TimeRegion.use24Hour); break
             case "ntp": TimeRegion.setNtp(!TimeRegion.ntp); break
             }
@@ -1345,7 +1354,7 @@ PanelWindow {
                       airplane: "\uf072", hotspot: "\uf09e", vpn: "\uf132", dns: "\uf233", nightlight: "\uf186",
                       hdr: "\uf185", opaque: "\uf120", sound: item.active ? "\uf028" : "\uf026",
                       micmute: item.active ? "\uf130" : "\uf131", silence: "\uf1f6", gamefocus: "\uf11b",
-                      lid: "\uf109", shazam: "\uf130", shazamauto: "\uf001" })[item.id] || "\uf205"
+                      lid: "\uf109", shazam: "\uf130", shazamauto: "\uf001", record: "\uf03d" })[item.id] || "\uf205"
         if (item.type === "choice") return "\uf0e7"
         if (item.type === "calc") return "\uf1ec"
         if (item.type === "websearch") return "\uf0ac"

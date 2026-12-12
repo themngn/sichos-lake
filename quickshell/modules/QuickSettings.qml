@@ -605,6 +605,16 @@ Pill {
                     active: LocalSend.busy || LocalSend.rphase === "receiving",
                     busy: LocalSend.phase === "waiting" || LocalSend.rphase === "request", more: "", opens: true }
             }
+            // Screen Recording (ScreenRecord.qml, scripts/screen-record.py):
+            // the tap starts (pick a monitor or region) or stops; lit with
+            // the elapsed time while recording. Settings live on Settings >
+            // Apps > Screen Recording, so no page of its own.
+            case "record": return {
+                glyph: "\u{f044a}", label: "Screen Recording", short: "Record",
+                sub: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText
+                    : ScreenRecord.audioLabels[ScreenRecord.settings.audio] || "Off",
+                detail: ScreenRecord.recording ? "Tap to stop" : "Click a screen or drag an area",
+                active: ScreenRecord.recording, more: "" }
             }
             return { glyph: "", label: id, sub: "", active: false, more: "" }
         }
@@ -655,6 +665,12 @@ Pill {
             case "localsend":
                 ShellState.activePopup = ""
                 LocalSend.open()
+                break
+            // The Control Center makes way: slurp's overlay would come up
+            // over it, and it would be in the recording.
+            case "record":
+                ShellState.activePopup = ""
+                ScreenRecord.toggle()
                 break
             }
         }

@@ -419,6 +419,10 @@ PanelWindow {
         // active on this screen.
         LocalSendIndicator { screenName: bar.screen.name }
 
+        // Screen Recording: red dot + elapsed time while recording, on
+        // every screen; a click stops it (modules/RecordingIndicator.qml).
+        RecordingIndicator {}
+
         // User-local, not part of this repo — see CustomWidget.qml's own
         // comment and CustomWidgets.qml. One entry per
         // ~/.config/quickshell/custom/<id>/main.qml found on this machine,

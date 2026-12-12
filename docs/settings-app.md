@@ -46,7 +46,7 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   (wallpaper.py), Transparency & Effects, Bar (BarSettings, pins, CustomWidgets), Accessibility, Apps (Default Apps
   = `scripts/default-apps.py`; Startup Apps = AutostartApps + `scripts/xdg-autostart.py`, which turns
   /etc/xdg/autostart entries off with a Hidden=true user copy; Hidden Apps; Search & Launcher, Clipboard & Emoji,
-  Screenshots), Windows & Workspaces, Shortcuts (a hand-written cheat sheet -- a new bind in keybindings.lua belongs
+  Screenshots, Screen Recording = `ScreenRecord`'s settings, see control-center.md), Windows & Workspaces, Shortcuts (a hand-written cheat sheet -- a new bind in keybindings.lua belongs
   there too), Notifications & Focus (DND, toast length = `ShellState.toastSeconds`, Game Focus), Power (incl. the idle
   timers = **`IdleSettings`**, moved out of IdlePopup, which now only shows it), Privacy & Security
   (`scripts/system-status.py`: firewalld/sshd/fail2ban state -- firewalld's queries are polkit-gated and prompt

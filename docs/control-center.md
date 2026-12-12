@@ -197,3 +197,20 @@ owner (NetworkManager, WirePlumber, power-profiles-daemon, systemd-backlight,
 Night Light's schedule is run by `ShellState._checkScheduleBoundary`, not hyprsunset: `hyprsunset.conf`'s
 profiles are commented out (the shell still reads and writes their times), because hyprsunset fires any
 profile it loads, Follow schedule off or not.
+
+## Screen Recording
+
+`scripts/screen-record.py` (`toggle`/`start`/`stop`) does all of it: slurp -o (a click picks a whole monitor,
+recorded by name; a drag a region; Esc cancels), gpu-screen-recorder (KMS capture + VAAPI, desktop/mic mixed
+into one track), and the "Recording saved" notification with a thumbnail and Open / Show in folder
+(FileManager1.ShowItems). It runs as a detached supervisor, never under the shell: every deploy hot-reloads
+quickshell, and a recorder that dies with a QML `Process` leaves an mp4 without its moov atom (unplayable).
+The supervisor writes `$XDG_RUNTIME_DIR/sichos-recording.json` (recorder pid, start ms, file) and removes it
+when the recorder exits; `ScreenRecord.qml` only watches that file and calls the script. Callers: SUPER+SHIFT+R
+(straight to the script, so it works with the shell down), the Control Center tile `record` and the
+launcher's Controls entry (both close themselves first, or they'd be under slurp and in the video), and
+`RecordingIndicator.qml` right of the clock (red dot + elapsed time on every screen; a click stops).
+Settings (area, audio, format, quality, fps, pointer, folder) are `ScreenRecord`'s JsonAdapter in
+`~/.config/quickshell/screen-recording.json`, edited on Settings > Apps > Screen Recording and read by the
+script at each start; files go to `~/Videos/Recordings` by default, named like the screenshots
+(`recording-YYYY-MM-DD_HH-MM-SS.mp4`).

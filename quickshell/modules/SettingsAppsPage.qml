@@ -8,7 +8,8 @@ import Quickshell.Io
 // XDG autostart entries packages install, scripts/xdg-autostart.py),
 // Hidden Apps (HiddenApps, what the launcher leaves out), Search &
 // Launcher, Clipboard & Emoji and Screenshots (what each keeps, and
-// clearing it).
+// clearing it), Screen Recording (ScreenRecord's settings, which
+// scripts/screen-record.py reads).
 Column {
     id: page
     spacing: Theme.sectionSpacing + 6
@@ -390,6 +391,133 @@ Column {
         }
     }
 
+    // ── Screen Recording ── (each choice saves as it changes: ScreenRecord's
+    // JsonAdapter writes screen-recording.json, read by the script at start)
+    property int recCount: -1
+    Process {
+        id: recCountProc
+        command: ["sh", "-c", "ls -1 \"$1\" 2>/dev/null | wc -l", "sh", ScreenRecord.folder]
+        stdout: StdioCollector { onStreamFinished: page.recCount = parseInt(text) || 0 }
+    }
+    Column {
+        visible: page.shows("screen-recording")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Record the screen" }
+        SettingsRow {
+            clickable: false
+            active: ScreenRecord.recording
+            glyph: "\u{f044a}"
+            title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText : "Click a screen or drag an area"
+            subtitle: ScreenRecord.recording ? "Also stops from the red dot in the bar" : "Esc cancels; again to stop"
+            Rectangle {
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                width: recKey.implicitWidth + 16
+                height: 24
+                radius: 6
+                color: Qt.rgba(1, 1, 1, 0.08)
+                Text {
+                    id: recKey
+                    anchors.centerIn: parent
+                    text: "SUPER+SHIFT+R"
+                    color: Theme.text
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize - 2
+                    font.bold: true
+                }
+            }
+            SettingsButton {
+                label: ScreenRecord.recording ? "Stop" : "Start"
+                onClicked: {
+                    // The Settings window would be in the picture (and
+                    // under slurp's overlay) -- only stopping keeps it.
+                    if (!ScreenRecord.recording) SettingsState.close()
+                    ScreenRecord.toggle()
+                }
+            }
+        }
+        SectionLabel { text: "What to record"; topPadding: 12 }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f0379}"
+            title: "Area"
+            subtitle: ScreenRecord.settings.area === "screen" ? "The monitor with the focused window" : "Click a monitor or drag a region each time"
+            SettingsSegmented {
+                options: [{ value: "ask", label: "Choose" }, { value: "screen", label: "Focused screen" }]
+                current: ScreenRecord.settings.area
+                onPicked: v => ScreenRecord.settings.area = v
+            }
+        }
+        SettingsChoiceRow {
+            glyph: "\u{f036c}"
+            title: "Audio"
+            subtitle: "Desktop and mic are mixed into one track"
+            options: [{ value: "none", label: "No audio" }, { value: "desktop", label: "Desktop audio" },
+                      { value: "mic", label: "Microphone" }, { value: "both", label: "Desktop + mic" }]
+            current: ScreenRecord.settings.audio
+            onPicked: v => ScreenRecord.settings.audio = v
+        }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f01bf}"
+            title: "Show the pointer"
+            Switch {
+                checked: ScreenRecord.settings.cursor
+                onToggled: ScreenRecord.settings.cursor = !ScreenRecord.settings.cursor
+            }
+        }
+        SectionLabel { text: "Video"; topPadding: 12 }
+        SettingsChoiceRow {
+            glyph: "\u{f0567}"
+            title: "Format"
+            options: [{ value: "mp4", label: "MP4 (H.264)", note: "Plays anywhere" },
+                      { value: "mkv", label: "MKV (HEVC)" }, { value: "webm", label: "WebM (AV1)", note: "Smallest" }]
+            current: ScreenRecord.settings.format
+            onPicked: v => ScreenRecord.settings.format = v
+        }
+        SettingsChoiceRow {
+            glyph: "\u{f1542}"
+            title: "Quality"
+            options: [{ value: "medium", label: "Medium" }, { value: "high", label: "High" },
+                      { value: "very_high", label: "Very high", note: "Default" }, { value: "ultra", label: "Ultra" }]
+            current: ScreenRecord.settings.quality
+            onPicked: v => ScreenRecord.settings.quality = v
+        }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f04c5}"
+            title: "Frame rate"
+            SettingsSegmented {
+                options: [{ value: 30, label: "30 fps" }, { value: 60, label: "60 fps" }]
+                current: ScreenRecord.settings.fps
+                onPicked: v => ScreenRecord.settings.fps = v
+            }
+        }
+        SectionLabel { text: "Saved to"; topPadding: 12 }
+        SettingsField {
+            id: recFolder
+            glyph: "\u{f024b}"
+            placeholder: ScreenRecord.defaultFolder.replace(Quickshell.env("HOME"), "~")
+            text: ScreenRecord.settings.folder
+            // Saved on Enter or leaving the field, not per keystroke (a
+            // half-typed path would be a real folder the next recording makes).
+            function save() {
+                const t = recFolder.text.trim()
+                if (t !== ScreenRecord.settings.folder) ScreenRecord.settings.folder = t
+            }
+            onAccepted: recFolder.save()
+            input.onActiveFocusChanged: if (!recFolder.input.activeFocus) recFolder.save()
+            SettingsButton {
+                label: "Open"
+                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && exec nautilus \"$1\"", "sh", ScreenRecord.folder])
+            }
+        }
+        SettingsCaption {
+            text: (page.recCount < 0 ? "" : page.recCount + (page.recCount === 1 ? " recording there. " : " recordings there. "))
+                + "Empty = ~/Videos/Recordings. A notification after each one opens it or shows it in its folder."
+        }
+    }
+
     onSectionChanged: page.loadFor(page.section)
     Component.onCompleted: page.loadFor(page.section)
     function loadFor(s) {
@@ -397,6 +525,7 @@ Column {
         if (s === "startup-apps" || s === "") page.loadXdg()
         if (s === "clipboard" || s === "") clipCountProc.running = true
         if (s === "screenshots" || s === "") shotCountProc.running = true
+        if (s === "screen-recording" || s === "") recCountProc.running = true
     }
 
     component ShortcutRow: SettingsRow {

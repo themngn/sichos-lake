@@ -83,6 +83,10 @@ tesseract-langpack-ukr
 hunspell                  # text-grab.py settles eng/ukr look-alike readings by dictionary
 hunspell-en-US
 hunspell-uk
+gpu-screen-recorder       # Screen Recording, SUPER+SHIFT+R (quickshell/scripts/screen-record.py).
+                          # lionheartp/Hyprland COPR. Picked over wf-recorder (Fedora): KMS
+                          # capture via its setcap'd gsr-kms-server (no portal prompt), VAAPI
+                          # encode, and it mixes desktop + mic into one track itself.
 
 ## Dark theme
 adw-gtk3-theme            # adw-gtk3-dark: GTK_THEME (env.lua) + gsettings gtk-theme (autostart.lua)
