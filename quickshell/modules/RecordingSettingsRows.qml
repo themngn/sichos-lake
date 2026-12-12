@@ -8,11 +8,12 @@ import Quickshell
 // and is what SUPER+R records with next.
 // Live, the rows split in two: "Now" -- what a running recording can still
 // take (screen-record.py `live`: a new portal segment with the pointer /
-// audio source / mic, ~0.3 s skipped, like a workspace switch) -- and "Next
-// recording" for the rest: quality, codec, format... are fixed once the
-// encoder runs. Over KMS (a dragged region: one recorder for the whole
-// file) and between no audio and some (the parts couldn't be joined),
-// nothing is live and those rows go to "Next recording" too.
+// audio / mic / quality / bitrate, ~0.3 s skipped, like a workspace switch)
+// -- and "Fixed for this recording": codec, format, fps, encoder, area and
+// folder, set once the encoder runs. Those show the recording's own values,
+// locked (disabled, not clickable): the bar changes the recording, not the
+// next one -- that's SUPER+SHIFT+R or Settings. Over KMS (a dragged region:
+// one recorder for the whole file) nothing is live, so everything's locked.
 Column {
     id: root
     property bool live: false
@@ -32,14 +33,22 @@ Column {
     // What the rows show: the saved settings, but the "Now" ones as the
     // running recording has them (the state file) -- saved Custom on an AV1
     // recording runs as Very high, say, and the row should say so.
+    readonly property bool recording: root.live && ScreenRecord.recording && !!ScreenRecord.state
     readonly property var cur: {
-        if (!root.canLive) return root.saved
+        if (!root.recording) return root.saved
         const st = ScreenRecord.state
         const c = Object.assign({}, root.saved)
-        for (const k of ["quality", "bitrate", "audio", "mic", "cursor"])
-            if (root.isNow(k) && st[k] !== undefined && st[k] !== null) c[k] = st[k]
+        for (const k of ["quality", "bitrate", "audio", "mic", "cursor", "codec", "encoder", "fps"])
+            if (st[k] !== undefined && st[k] !== null) c[k] = st[k]
+        const file = st.file || ""
+        const ext = file.slice(file.lastIndexOf(".") + 1)
+        if (["mp4", "mkv", "webm"].includes(ext)) c.format = ext
+        c.area = st.kind === "region" ? "ask" : "screen"
+        if (file) c.folder = file.slice(0, file.lastIndexOf("/"))
         return c
     }
+    // A row the running recording can't take: shown with its values, locked.
+    function locked(key) { return root.recording && key !== "more" && !root.isNow(key) }
 
     readonly property bool canLive: root.live && ScreenRecord.liveChanges
     readonly property bool recHasAudio: ScreenRecord.recording && ScreenRecord.state.audio !== "none"
@@ -53,6 +62,7 @@ Column {
     }
 
     function set(key, value) {
+        if (root.locked(key)) return
         // From the saved settings (not the recording's values shown), so
         // only what was changed -- and what it pulls along -- is saved.
         const o = Object.assign({}, root.saved)
@@ -66,7 +76,7 @@ Column {
     }
     function stepValue(row, d) {
         if (row.kind === "more") { root.st.showOptions = !root.st.showOptions; return }
-        if (!row.options) return
+        if (!row.options || row.locked) return
         // Disabled options are skipped (unless it's the current one).
         const vals = row.options.filter(o => !o.disabled || o.value === root.cur[row.key]).map(o => o.value)
         const i = vals.indexOf(root.cur[row.key])
@@ -148,7 +158,9 @@ Column {
         ].filter(r => !r.hidden)
         if (!root.live) return all
         const now = all.filter(r => root.isNow(r.key)).map(r => Object.assign({ section: "Now" }, r))
-        const next = all.filter(r => !root.isNow(r.key)).map(r => Object.assign({ section: "Next recording" }, r))
+        const lock = r => root.locked(r.key) ? Object.assign({}, r, { locked: true, note: "",
+            options: r.options ? r.options.map(o => Object.assign({}, o, { disabled: true })) : r.options }) : r
+        const next = all.filter(r => !root.isNow(r.key)).map(r => Object.assign({ section: "Fixed for this recording" }, lock(r)))
         return now.concat(next)
     }
     // Rows come and go (Microphone, Bitrate, More options).
@@ -164,7 +176,7 @@ Column {
     readonly property var allKeys: ["area", "audio", "mic", "quality", "bitrate", "cursor", "more",
                                     "format", "codec", "encoder", "fps", "folder"]
     Repeater {
-        model: root.live ? ["Now", "Next recording"] : [""]
+        model: root.live ? ["Now", "Fixed for this recording"] : [""]
         delegate: Column {
           id: sectionCol
           required property var modelData
@@ -245,6 +257,8 @@ Column {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: rowItem.ctlW
+                            // Locked: the recording's value, dimmed as a whole.
+                            opacity: rowItem.modelData.locked ? 0.55 : 1
                             options: rowWrap.opts
                             current: root.cur[rowItem.modelData.key]
                             onPicked: v => { root.selectedRow(rowWrap.rowIndex); root.set(rowItem.modelData.key, v) }
@@ -254,7 +268,7 @@ Column {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 6
-                            StepButton { glyph: "\u{f0141}"; name: "Previous"; onClicked: root.stepValue(rowItem.modelData, -1) }
+                            StepButton { glyph: "\u{f0141}"; name: "Previous"; enabled: !rowItem.modelData.locked; onClicked: root.stepValue(rowItem.modelData, -1) }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: rowItem.ctlW - 2 * (Theme.controlHeight + 2) - 12
@@ -269,7 +283,7 @@ Column {
                                 font.pixelSize: Theme.fontSize - 2
                                 font.features: { "tnum": 1 }
                             }
-                            StepButton { glyph: "\u{f0142}"; name: "Next"; onClicked: root.stepValue(rowItem.modelData, 1) }
+                            StepButton { glyph: "\u{f0142}"; name: "Next"; enabled: !rowItem.modelData.locked; onClicked: root.stepValue(rowItem.modelData, 1) }
                         }
                         Text {
                             visible: rowItem.kind === "more"
@@ -300,7 +314,9 @@ Column {
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8
                                     verticalAlignment: TextInput.AlignVCenter
-                                    text: root.st.folder
+                                    text: rowItem.modelData.locked ? root.cur.folder.replace(Quickshell.env("HOME"), "~") : root.st.folder
+                                    readOnly: !!rowItem.modelData.locked
+                                    opacity: readOnly ? 0.5 : 1
                                     color: Theme.text
                                     selectionColor: Theme.selectedFill
                                     font.family: Theme.uiFontFamily

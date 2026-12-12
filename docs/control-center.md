@@ -304,8 +304,11 @@ The rows are `RecordingSettingsRows.qml`; while a recording runs (`live`), the b
 opens them; size and bitrate stay beside the time.
 There they split into **Now** -- Pointer, Audio (Desktop / Mic / Both), Microphone, Quality and Bitrate, which
 `screen-record.py live` (a request file + SIGUSR1 to the supervisor) applies by starting a new portal segment
-with them, ~0.3 s skipped, like a workspace switch -- and **Next recording** for the rest: codec, format, fps,
-encoder, area and folder are fixed once the encoder runs (the join copies the streams, so they must match).
+with them, ~0.3 s skipped, like a workspace switch -- and **Fixed for this recording**: codec, format, fps,
+encoder, area and folder are set once the encoder runs (the join copies the streams, so they must match). Those
+rows show the recording's own values (from the state file) and are locked -- disabled, not clickable: the bar
+changes the recording, not the next one (that's SUPER+SHIFT+R or Settings). Unavailable choices in the Now rows
+(None audio, Custom on AV1) are shown disabled too (`Segmented`'s `disabled` option), not hidden.
 Quality/bitrate joins were checked on full-screen noise: H.264/HEVC's header (SPS) differs per bitrate and
 preset -- HEVC's level even moved 150 → 153 -- and the joined file keeps the first one, but gsr repeats
 SPS/PPS(/VPS) at every keyframe, so decoders switch at the join: cbr 8000 → 40000 → very_high → 8000 joined
@@ -313,7 +316,7 @@ with no errors in ffmpeg (software and VAAPI) or mpv, every frame kept, and the 
 each part (HEVC 8 → 39 → 147 Mbit/s through `live`). AV1's header doesn't change; Custom isn't offered live
 on an AV1 recording (AV1 keeps to no bitrate here, and the codec can't change). Not live: between no audio and some (the parts'
 streams would differ and concat -c copy fails), and nothing over KMS (a region: one recorder for the whole
-file) -- those rows sit under Next recording. Checked live: pointer off then Desktop → Both gave three parts
+file) -- those rows are locked too. Checked live: pointer off then Desktop → Both gave three parts
 joined into one file with one stereo AAC track. Changes there are saved too. The panel opens
 below the pill, or above it when the pill sits above a recorded region (so it doesn't reach into what KMS
 records); beside a region a tall panel can still overlap it.
