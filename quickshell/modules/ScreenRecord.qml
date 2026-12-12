@@ -8,7 +8,8 @@ import Quickshell.Io
 // detached process of its own -- the shell hot-reloads on every deploy, and a
 // recorder owned by a QML Process would die with it, leaving an unplayable
 // mp4. This only watches the script's state file and calls it: the
-// keybinding (SUPER+SHIFT+R), the Control Center tile "record", the
+// keybindings (SUPER+R records at once, SUPER+SHIFT+R opens the
+// RecordingOptions card first), the Control Center tile "record", the
 // launcher's Controls and the bar's RecordingIndicator.
 QtObject {
     id: root
@@ -16,7 +17,8 @@ QtObject {
     readonly property string script: Quickshell.env("HOME") + "/.config/quickshell/scripts/screen-record.py"
 
     // {pid (the script's supervisor), started (ms), file, target,
-    // kind: "monitor"|"region", capture: "portal"|"kms", audio,
+    // kind: "monitor"|"region", capture: "portal"|"kms", audio, mic ("" =
+    // the default source, else its node name),
     // rect: [x, y, w, h] (layout coords), controls: {monitor, x, y} | null,
     // border: {monitor, x, y, w, h} | null, paused, pausedAt, pausedTotal (ms)}
     // while recording, else null.
@@ -52,6 +54,50 @@ QtObject {
     // Callers close their own popup first: slurp's overlay would come up
     // over the Control Center / launcher, and they'd be in the recording.
     function toggle() { Quickshell.execDetached([root.script, "toggle"]) }
+    // One recording with `opts` ({audio, mic, format, codec, encoder,
+    // quality, fps} -- the card's choices) over the saved settings; `where`
+    // is ["--output", name] or ["--choose"].
+    function startWith(where, opts) {
+        const args = [root.script, "start"].concat(where)
+        for (const k of ["audio", "mic", "format", "codec", "encoder", "quality", "fps"])
+            if (opts[k] !== undefined) args.push("--" + k, String(opts[k]))
+        Quickshell.execDetached(args)
+    }
+
+    // What gsr will take (screen-record.py's normalized(), checked live):
+    // the CPU encoder is H.264 only, WebM is AV1 only. `changed` is the key
+    // just picked, which wins; the others give way. Returns a new object.
+    function fixed(o, changed) {
+        const r = Object.assign({}, o)
+        if (!r.codec) r.codec = ({ mp4: "h264", mkv: "hevc", webm: "av1" })[r.format] || "h264"
+        if (changed === "encoder" && r.encoder === "cpu") r.codec = "h264"
+        if (changed === "codec" && r.codec !== "h264") r.encoder = "gpu"
+        if (changed === "format" && r.format === "webm") { r.codec = "av1"; r.encoder = "gpu" }
+        if (r.encoder === "cpu") r.codec = "h264"
+        if (r.format === "webm" && r.codec !== "av1") r.format = "mp4"
+        return r
+    }
+    readonly property var codecLabels: ({ h264: "H.264", hevc: "HEVC", av1: "AV1" })
+
+    // Microphones gsr can record, by the device names it takes for -a
+    // (`--list-audio-devices`, minus the outputs' .monitor sources). Read
+    // once and again on refreshMics() (the card does on opening).
+    property var mics: []
+    function refreshMics() { if (!root._micProc.running) root._micProc.running = true }
+    property Process _micProc: Process {
+        command: ["gpu-screen-recorder", "--list-audio-devices"]
+        stdout: StdioCollector {
+            onStreamFinished: root.mics = text.split("\n").map(l => {
+                const i = l.indexOf("|")
+                return i < 0 ? null : { value: l.slice(0, i), label: l.slice(i + 1) }
+            }).filter(m => m && !m.value.startsWith("default_") && !m.value.endsWith(".monitor"))
+        }
+    }
+    function micLabel(name) {
+        if (!name) return "Default"
+        const m = root.mics.find(x => x.value === name)
+        return m ? m.label : name
+    }
     function stop() { Quickshell.execDetached([root.script, "stop"]) }
     function pause() { Quickshell.execDetached([root.script, "pause"]) }
 
@@ -98,7 +144,11 @@ QtObject {
             // (click a monitor or drag a region).
             property string area: "screen"
             property string audio: "desktop"   // none | desktop | mic | both
-            property string format: "mp4"      // mp4 (H.264) | mkv (HEVC) | webm (AV1)
+            property string format: "mp4"      // mp4 | mkv | webm
+            // "" = the format's own (mp4 H.264, mkv HEVC, webm AV1)
+            property string codec: ""          // h264 | hevc | av1
+            property string encoder: "gpu"     // gpu (VAAPI) | cpu (H.264 only)
+            property string mic: ""            // "" = default source, else a gsr device name
             property string quality: "very_high"
             property int fps: 60
             property bool cursor: true

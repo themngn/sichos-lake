@@ -32,7 +32,12 @@ PanelWindow {
     implicitWidth: 300
     implicitHeight: 44
 
-    readonly property var source: Pipewire.defaultAudioSource
+    // The mic being recorded: a chosen one by its node name (gsr's device
+    // names are PipeWire node names), else the default source.
+    readonly property var source: {
+        const name = ScreenRecord.recording ? ScreenRecord.state.mic || "" : ""
+        return (name && Pipewire.nodes.values.find(n => n.name === name)) || Pipewire.defaultAudioSource
+    }
     readonly property bool micMuted: !!(win.source && win.source.audio && win.source.audio.muted)
     PwObjectTracker { objects: win.source ? [win.source] : [] }
 

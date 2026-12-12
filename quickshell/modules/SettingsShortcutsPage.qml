@@ -49,7 +49,8 @@ Column {
             ["SUPER+CTRL+SHIFT+R", "Restart the shell"], ["Power key", "Power menu"],
             ["Print", "Screenshot: region or window"], ["SHIFT+Print", "Screenshot a window"],
             ["CTRL+Print", "Screenshot to the clipboard"], ["SUPER+SHIFT+T", "Text grab: copy the text in an area"],
-            ["SUPER+SHIFT+R", "Screen Recording: start / stop"] ] },
+            ["SUPER+R", "Screen Recording: record the screen under the pointer / stop"],
+            ["SUPER+SHIFT+R", "Screen Recording: options first (area, audio, codec) / stop"] ] },
         { name: "Media", items: [
             ["SUPER+Z", "Play / pause"], ["SUPER+SHIFT+M", "Music Search: identify the song that's playing"], ["Media keys", "Volume, mute, microphone, brightness, track"] ] },
         { name: "In Settings", items: [

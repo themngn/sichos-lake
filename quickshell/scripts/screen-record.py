@@ -52,7 +52,14 @@ folder) itself. `stop` and `pause` signal it (SIGINT / SIGUSR2).
 
 Settings: ~/.config/quickshell/screen-recording.json (Settings > Apps >
 Screen Recording writes it); read here so the keybinding honours them with
-the shell down. Missing keys = DEFAULTS.
+the shell down. Missing keys = DEFAULTS. `start`'s --audio/--mic/--format/
+--codec/--encoder/--quality/--fps override them for one recording (the
+SUPER+SHIFT+R card, RecordingOptions.qml, passes its choices that way).
+
+Commands: toggle [start args] | start [--here | --choose | --output NAME |
+--region WxH+X+Y] [overrides] | stop | pause | options (SUPER+SHIFT+R: stop
+a running recording, else open the card on the pointer's monitor, else --
+shell down -- record that monitor at once).
 """
 import fcntl
 import json
@@ -71,13 +78,34 @@ REQUEST = os.path.join(RUNTIME, "sichos-recording-share.json")  # screen-record-
 SETTINGS = os.path.expanduser("~/.config/quickshell/screen-recording.json")
 
 DEFAULTS = {"area": "screen", "audio": "desktop", "format": "mp4", "quality": "very_high",
-            "fps": 60, "cursor": True, "folder": ""}
+            "fps": 60, "cursor": True, "folder": "", "codec": "", "encoder": "gpu", "mic": ""}
 # Container -> (video codec, audio codec). MP4 stays H.264 + AAC so it plays
 # and uploads anywhere (gsr's own default audio for mp4 is Opus, which phones
 # and some players won't take); MKV/WebM trade that for smaller files.
 FORMATS = {"mp4": ("h264", "aac"), "mkv": ("hevc", "opus"), "webm": ("av1", "opus")}
+CODECS = ("h264", "hevc", "av1")
 AUDIO = {"desktop": "default_output", "mic": "default_input",
          "both": "default_output|default_input", "none": None}
+OVERRIDES = ("audio", "mic", "format", "codec", "encoder", "quality", "fps")
+
+
+def normalized(s):
+    """Settings gsr will actually take, checked live with gsr 6.2 on the 780M:
+    the CPU encoder is H.264 only (--info lists just h264_software; -encoder
+    cpu -k hevc exits 1), and WebM takes no H.264/HEVC (exits 1). The card
+    and Settings keep to these too; this is for hand-edited JSON."""
+    s = dict(s)
+    if s.get("format") not in FORMATS:
+        s["format"] = "mp4"
+    if s.get("codec") not in CODECS:
+        s["codec"] = FORMATS[s["format"]][0]
+    if s.get("encoder") == "cpu":
+        s["codec"] = "h264"
+    else:
+        s["encoder"] = "gpu"
+    if s["format"] == "webm" and s["codec"] != "av1":
+        s["format"] = "mp4"
+    return s
 
 
 def settings():
@@ -250,7 +278,8 @@ def place_border(rect, mons, inside):
 
 
 def recorder_cmd(s, target, path):
-    vcodec, acodec = FORMATS.get(s.get("format"), FORMATS["mp4"])
+    s = normalized(s)
+    vcodec, acodec = s["codec"], FORMATS[s["format"]][1]
     cmd = ["gpu-screen-recorder"]
     if target[0] == "portal":
         # No restore token: the picker answers every time, and a token
@@ -260,11 +289,15 @@ def recorder_cmd(s, target, path):
         cmd += ["-w", target[1]]
     else:
         cmd += ["-w", "region", "-region", target[1]]
-    cmd += ["-c", s.get("format") if s.get("format") in FORMATS else "mp4",
-            "-k", vcodec, "-ac", acodec, "-f", str(int(s.get("fps") or 60)),
+    cmd += ["-c", s["format"], "-k", vcodec, "-ac", acodec, "-encoder", s["encoder"],
+            "-f", str(int(s.get("fps") or 60)),
             "-q", str(s.get("quality") or "very_high"),
             "-cursor", "yes" if s.get("cursor", True) else "no", "-o", path]
     audio = AUDIO.get(s.get("audio"), None)
+    # A chosen mic by its gsr device name (--list-audio-devices), in place
+    # of default_input.
+    if audio and s.get("mic"):
+        audio = audio.replace("default_input", s["mic"])
     if audio:
         cmd += ["-a", audio]
     return cmd
@@ -390,7 +423,7 @@ def supervise(s, target, path, lock_fd):
     started = time.time()
     portal = capture == "portal"
     state = {"pid": os.getpid(), "started": int(started * 1000), "file": path,
-             "target": target[1], "kind": target[0], "capture": capture, "audio": s.get("audio"),
+             "target": target[1], "kind": target[0], "capture": capture, "audio": s.get("audio"), "mic": s.get("mic") or "",
              "rect": list(rect) if rect else None,
              # The pill and border stay on the recorded screen only where the
              # capture leaves them out (portal); else outside the recorded box.
@@ -525,17 +558,28 @@ def start(argv):
     if read_state():
         return 0
     s = settings()
+    for key in OVERRIDES:
+        flag = "--" + key
+        if flag in argv and argv.index(flag) + 1 < len(argv):
+            s[key] = argv[argv.index(flag) + 1]
+    s = normalized(s)
     if "--output" in argv:
         target = ("monitor", argv[argv.index("--output") + 1])
     elif "--region" in argv:
         target = ("region", argv[argv.index("--region") + 1])
     else:
+        # --here: the pointer's monitor whatever Settings' area says
+        # (SUPER+R); --choose: slurp (the card's "Choose").
+        if "--here" in argv:
+            s["area"] = "screen"
+        elif "--choose" in argv:
+            s["area"] = "ask"
         target = pick_target(s)
     if not target:
         return 0
     out_dir = folder(s)
     os.makedirs(out_dir, exist_ok=True)
-    ext = s.get("format") if s.get("format") in FORMATS else "mp4"
+    ext = s["format"]
     path = os.path.join(out_dir, time.strftime("recording-%Y-%m-%d_%H-%M-%S.") + ext)
 
     # Detach: the caller (Hyprland's exec, the shell's execDetached) gets
@@ -566,8 +610,25 @@ def pause():
     return 0
 
 
+def options():
+    """SUPER+SHIFT+R: the quick-options card before recording, on the
+    pointer's monitor. A running recording stops instead; with the shell
+    down (the IPC call fails) it records that monitor at once."""
+    if read_state():
+        return stop()
+    m = under_pointer(monitors())
+    name = m["name"] if m else ""
+    r = subprocess.run(["quickshell", "ipc", "call", "recordoptions", "open", name],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        return start(["--here"])
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "toggle"
+    if cmd == "options":
+        return options()
     if cmd == "stop":
         return stop()
     if cmd == "pause":

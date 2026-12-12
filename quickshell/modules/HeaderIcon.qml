@@ -66,6 +66,7 @@ Item {
         0xf00af: [1, -83, 59, 94],  // bluetooth (md)
         0xf00b2: [0, -74, 60, 76],  // bluetooth off
         0xf035b: [-1, -67, 62, 62], // memory (system stats)
+        0xf0169: [-1, -67, 62, 62], // code-braces (Screen Recording codec)
         0xf062c: [0, -74, 60, 76],  // source-branch (SichOS version)
         0xf0322: [-1, -57, 62, 42], // laptop (lid close)
         // LocalSend drop shelf

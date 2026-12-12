@@ -238,7 +238,7 @@ own files.
 - **Music Search** (`Shazam.qml`, SUPER+SHIFT+M, SongRec) and **LocalSend** (`LocalSend.qml`,
   `scripts/localsend.py`: the protocol spoken directly, drag-to-bar shelf, receiving, trusted devices)
   → [docs/localsend-music-search.md](docs/localsend-music-search.md).
-- **Screen Recording** (SUPER+SHIFT+R, Control Center tile `record`, launcher Controls, the bar's red
+- **Screen Recording** (SUPER+R at once, SUPER+SHIFT+R with the `RecordingOptions.qml` card first, Control Center tile `record`, launcher Controls, the bar's red
   `RecordingIndicator.qml`; `scripts/screen-record.py` + gpu-screen-recorder): the recorder runs in a detached
   supervisor, not under quickshell, so a hot-reload can't kill it mid-file; `ScreenRecord.qml` just watches
   its state file. A monitor is recorded as its workspace through the portal (our picker,

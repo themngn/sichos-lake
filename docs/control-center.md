@@ -214,7 +214,7 @@ profile it loads, Follow schedule off or not.
 
 ## Screen Recording
 
-`scripts/screen-record.py` (`toggle`/`start`/`stop`/`pause`) does all of it: picks the target (the monitor
+`scripts/screen-record.py` (`toggle`/`start`/`stop`/`pause`/`options`) does all of it: picks the target (the monitor
 under the pointer by default; Settings' "Choose" = slurp -o: a click picks a monitor, a drag a region, Esc
 cancels), runs gpu-screen-recorder (VAAPI, desktop/mic mixed into one track), and sends the "Recording saved"
 notification with a thumbnail and Open / Show in folder (FileManager1.ShowItems). It runs as a detached
@@ -222,9 +222,11 @@ supervisor, never under the shell: every deploy hot-reloads quickshell, and a re
 `Process` leaves an mp4 without its moov atom. The supervisor writes `$XDG_RUNTIME_DIR/sichos-recording.json`
 (its own pid -- `stop`/`pause` signal it -- start/pause times, `capture`, the recorded box `rect`, where the pill
 and border go) and removes it at the end; `ScreenRecord.qml` only watches that file and calls the script.
-Callers: SUPER+SHIFT+R (straight to the script, so it works with the shell down), the Control Center tile
-`record` and the launcher's Controls entry (both close themselves first), `RecordingControls.qml` (a pill with
-the time, Pause/Resume, the default mic's mute when the recording takes the mic, Stop) and
+Callers: SUPER+R (`toggle --here`: the pointer's monitor at once, whatever Settings' area says; straight to
+the script, so it works with the shell down), SUPER+SHIFT+R (`options`, below), the Control Center tile
+`record` and the launcher's Controls entry (both follow the area setting and close themselves first),
+`RecordingControls.qml` (a pill with the time, Pause/Resume, the recorded mic's mute -- the chosen one by its
+node name, else the default -- when the recording takes the mic, Stop) and
 `RecordingIndicator.qml` right of the clock (red dot + time, only on bars outside `rect`: the bar is in the
 video and can't take the rule below).
 
@@ -253,7 +255,21 @@ portal path fails, the monitor is recorded over KMS and the pill goes to another
 stream would light the privacy pill (`PrivacyState`) in the recorded bar; it skips gpu-screen-recorder's
 reader while `ScreenRecord.state.capture` is "portal".
 
-Settings (area, audio, format, quality, fps, pointer, folder) are `ScreenRecord`'s JsonAdapter in
+**SUPER+SHIFT+R** runs `screen-record.py options`: a running recording stops; otherwise it opens
+`RecordingOptions.qml` (IPC `recordoptions open <monitor>`) on the pointer's monitor, or -- the IPC call
+failing, shell down -- records that monitor at once. The card has Area (this screen / Choose… = slurp), Audio,
+Microphone (only with mic audio; `gpu-screen-recorder --list-audio-devices` minus the `.monitor` outputs, the
+names gsr takes for `-a`), Format, Codec, Encoder (GPU = VAAPI / CPU), Quality, Frame rate; Up/Down move,
+Left/Right change, Enter records, Esc cancels. It starts from the saved settings and its choices apply to
+**that recording only** (`start --output|--choose --audio … --fps …`): SUPER+R stays "my usual". Format,
+codec and encoder limit each other (`ScreenRecord.fixed()` in QML, `normalized()` in the script, both checked
+live with gsr 6.2 on the 780M): the CPU encoder is H.264 only, WebM is AV1 only. The card closes 120ms before
+the recorder starts; its window is `sichos-recording-options`, not `sichos-recording` (it covers the whole
+monitor, so with `no_screen_share` a screenshot of it would be one black box). A webcam overlay would be another
+row there -- see the comment in its `rows`: it has to be a quickshell camera surface the workspace capture
+draws, outside the `sichos-recording` namespace.
+
+Settings (area, audio, mic, format, codec, encoder, quality, fps, pointer, folder) are `ScreenRecord`'s JsonAdapter in
 `~/.config/quickshell/screen-recording.json`, edited on Settings > Apps > Screen Recording and read by the
 script at each start; files go to `~/Videos/Recordings` by default, named like the screenshots
 (`recording-YYYY-MM-DD_HH-MM-SS.mp4`).

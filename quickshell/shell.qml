@@ -57,6 +57,8 @@ ShellRoot {
     KbdBacklightOSD {}
     DisplayModeOSD {}
     DisplayModeMenu {}
+    // SUPER+SHIFT+R: Screen Recording's quick options before it starts
+    RecordingOptions {}
     MicOSD {}
     Notifications {}
 }

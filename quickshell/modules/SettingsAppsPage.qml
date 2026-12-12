@@ -394,6 +394,19 @@ Column {
     // ── Screen Recording ── (each choice saves as it changes: ScreenRecord's
     // JsonAdapter writes screen-recording.json, read by the script at start)
     property int recCount: -1
+    // Format, codec and encoder limit each other (ScreenRecord.fixed): one
+    // pick can move the others.
+    function recOpts() {
+        const s = ScreenRecord.settings
+        return { format: s.format, codec: s.codec, encoder: s.encoder }
+    }
+    function setRec(key, value) {
+        const o = page.recOpts()
+        o[key] = value
+        const r = ScreenRecord.fixed(o, key)
+        for (const k of ["format", "codec", "encoder"])
+            if (ScreenRecord.settings[k] !== r[k]) ScreenRecord.settings[k] = r[k]
+    }
     Process {
         id: recCountProc
         command: ["sh", "-c", "ls -1 \"$1\" 2>/dev/null | wc -l", "sh", ScreenRecord.folder]
@@ -409,9 +422,9 @@ Column {
             active: ScreenRecord.recording
             glyph: "\u{f044a}"
             title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText
-                : ScreenRecord.settings.area === "ask" ? "Click a screen or drag an area" : "Records the screen under the pointer"
+                : "Records the screen under the pointer"
             subtitle: ScreenRecord.recording ? "Also stops from the controls on the recorded screen"
-                : ScreenRecord.settings.area === "ask" ? "Esc cancels; again to stop" : "Again to stop"
+                : "Again to stop. SUPER+SHIFT+R asks for the area, audio and codec first"
             Rectangle {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 width: recKey.implicitWidth + 16
@@ -421,7 +434,7 @@ Column {
                 Text {
                     id: recKey
                     anchors.centerIn: parent
-                    text: "SUPER+SHIFT+R"
+                    text: "SUPER+R"
                     color: Theme.text
                     font.family: Theme.uiFontFamily
                     font.pixelSize: Theme.fontSize - 2
@@ -443,7 +456,10 @@ Column {
             clickable: false
             glyph: "\u{f0379}"
             title: "Area"
-            subtitle: ScreenRecord.settings.area === "ask" ? "Click a monitor or drag a region each time" : "Starts at once on the monitor under the pointer"
+            // SUPER+R always takes the pointer's screen; this is for the
+            // Control Center tile, the launcher and the SUPER+SHIFT+R card's start.
+            subtitle: ScreenRecord.settings.area === "ask" ? "Control Center and launcher: click a monitor or drag a region"
+                : "Control Center and launcher: the monitor under the pointer"
             SettingsSegmented {
                 options: [{ value: "screen", label: "Pointer's screen" }, { value: "ask", label: "Choose" }]
                 current: ScreenRecord.settings.area
@@ -459,6 +475,15 @@ Column {
             current: ScreenRecord.settings.audio
             onPicked: v => ScreenRecord.settings.audio = v
         }
+        SettingsChoiceRow {
+            visible: ScreenRecord.settings.audio === "mic" || ScreenRecord.settings.audio === "both"
+            glyph: "\u{f036c}"
+            title: "Microphone"
+            options: [{ value: "", label: "Default", note: "Follows the system's input" }].concat(ScreenRecord.mics)
+            current: ScreenRecord.settings.mic
+            onPicked: v => ScreenRecord.settings.mic = v
+            Component.onCompleted: ScreenRecord.refreshMics()
+        }
         SettingsRow {
             clickable: false
             glyph: "\u{f01bf}"
@@ -472,10 +497,29 @@ Column {
         SettingsChoiceRow {
             glyph: "\u{f0567}"
             title: "Format"
-            options: [{ value: "mp4", label: "MP4 (H.264)", note: "Plays anywhere" },
-                      { value: "mkv", label: "MKV (HEVC)" }, { value: "webm", label: "WebM (AV1)", note: "Smallest" }]
+            options: [{ value: "mp4", label: "MP4", note: "Plays anywhere" },
+                      { value: "mkv", label: "MKV" }, { value: "webm", label: "WebM", note: "AV1 only" }]
             current: ScreenRecord.settings.format
-            onPicked: v => ScreenRecord.settings.format = v
+            onPicked: v => page.setRec("format", v)
+        }
+        SettingsChoiceRow {
+            glyph: "\u{f0169}"
+            title: "Codec"
+            subtitle: "H.264 plays anywhere; HEVC and AV1 make smaller files"
+            options: [{ value: "h264", label: "H.264" }, { value: "hevc", label: "HEVC" }, { value: "av1", label: "AV1" }]
+            current: ScreenRecord.fixed(page.recOpts(), "").codec
+            onPicked: v => page.setRec("codec", v)
+        }
+        SettingsRow {
+            clickable: false
+            glyph: "\u{f035b}"
+            title: "Encoder"
+            subtitle: ScreenRecord.settings.encoder === "cpu" ? "H.264 only, and works the processor hard" : "The graphics card's video encoder"
+            SettingsSegmented {
+                options: [{ value: "gpu", label: "GPU" }, { value: "cpu", label: "CPU" }]
+                current: ScreenRecord.settings.encoder
+                onPicked: v => page.setRec("encoder", v)
+            }
         }
         SettingsChoiceRow {
             glyph: "\u{f1542}"
