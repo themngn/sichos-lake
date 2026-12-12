@@ -50,7 +50,7 @@ Column {
             ["Print", "Screenshot: region or window"], ["SHIFT+Print", "Screenshot a window"],
             ["CTRL+Print", "Screenshot to the clipboard"], ["SUPER+SHIFT+T", "Text grab: copy the text in an area"],
             ["SUPER+R", "Screen Recording: record the screen under the pointer / stop"],
-            ["SUPER+SHIFT+R", "Screen Recording: settings card, then Record / stop"] ] },
+            ["SUPER+SHIFT+R", "Screen Recording: the bar with settings, then Record / stop"] ] },
         { name: "Media", items: [
             ["SUPER+Z", "Play / pause"], ["SUPER+SHIFT+M", "Music Search: identify the song that's playing"], ["Media keys", "Volume, mute, microphone, brightness, track"] ] },
         { name: "In Settings", items: [

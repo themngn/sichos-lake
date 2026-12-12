@@ -54,7 +54,7 @@ Settings: ~/.config/quickshell/screen-recording.json (Settings > Apps >
 Screen Recording writes it); read here so the keybinding honours them with
 the shell down. Missing keys = DEFAULTS. `start`'s --audio/--mic/--format/
 --codec/--encoder/--quality/--fps override them for one recording (the
-SUPER+SHIFT+R card, RecordingOptions.qml, passes its choices that way).
+SUPER+SHIFT+R bar, RecordingControls.qml, passes its choices that way).
 
 Commands: toggle [start args] | start [--here | --choose | --output NAME |
 --region WxH+X+Y] [overrides] | stop | pause | options (SUPER+SHIFT+R: stop
@@ -221,7 +221,7 @@ def under_pointer(mons):
 
 # The controls pill (RecordingControls.qml uses the same size, so a planned
 # spot is never too small) and its gap from the recorded box / bar.
-PILL_W, PILL_H, GAP, BAR_CLEAR = 420, 44, 16, 40  # RecordingControls.qml's size
+PILL_W, PILL_H, GAP, BAR_CLEAR = 460, 44, 16, 40  # RecordingControls.qml's size
 BORDER = 3  # RecordingBorder.qml's line width
 
 
@@ -684,7 +684,7 @@ def live(argv):
 
 
 def without_ui(cmd):
-    """Run CMD with Screen Recording's pill, frame and card hidden.
+    """Run CMD with Screen Recording's bar and frame hidden.
     They're no_screen_share (kept out of the video), and a screencopy --
     grim, HyprQuickFrame's live view -- paints such a surface as a black
     box; Hyprland has no rule for "hide from the recording, show to
@@ -692,9 +692,14 @@ def without_ui(cmd):
     out, both from the same flag). So the Print keys come through here."""
     if not cmd:
         return 2
-    if not read_state():
+    # The idle bar (SUPER+SHIFT+R) is no_screen_share too, so ask the shell
+    # rather than only checking for a recording; it answers whether
+    # anything was showing.
+    r = subprocess.run(["quickshell", "ipc", "call", "screenrecord", "hideUi"], capture_output=True, text=True)
+    if r.stdout.strip() != "true":
+        if r.returncode == 0:
+            subprocess.run(["quickshell", "ipc", "call", "screenrecord", "showUi"], capture_output=True)
         os.execvp(cmd[0], cmd)
-    subprocess.run(["quickshell", "ipc", "call", "screenrecord", "hideUi"], capture_output=True)
     time.sleep(0.1)  # a frame or two for the layers to unmap before the tool's first screencopy
     try:
         return subprocess.run(cmd).returncode
@@ -703,7 +708,7 @@ def without_ui(cmd):
 
 
 def options():
-    """SUPER+SHIFT+R: the quick-options card before recording, on the
+    """SUPER+SHIFT+R: the recording bar, idle with its settings, on the
     pointer's monitor. A running recording stops instead; with the shell
     down (the IPC call fails) it records that monitor at once."""
     if read_state():

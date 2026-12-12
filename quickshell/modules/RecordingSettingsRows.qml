@@ -1,10 +1,9 @@
 import QtQuick
 import Quickshell
 
-// Screen Recording's settings rows, one set of them for both places they
-// show: the SUPER+SHIFT+R card before a recording (RecordingOptions.qml)
-// and the panel under the recording pill's gear while one runs
-// (RecordingControls.qml, `live: true`). Every change is saved to
+// Screen Recording's settings rows: the panel under the recording bar
+// (RecordingControls.qml), idle (SUPER+SHIFT+R, before a recording) and
+// while one runs (`live: true`). Every change is saved to
 // ScreenRecord.settings (screen-recording.json, also the Settings page's)
 // and is what SUPER+R records with next.
 // Live, the rows split in two: "Now" -- what a running recording can still
@@ -105,13 +104,8 @@ Column {
             { key: "bitrate", label: "Bitrate", kind: "stepper", hidden: !root.custom, options: root.bitrateOptions,
               note: root.sizeNote },
             { key: "cursor", label: "Pointer", options: [{ value: false, label: "Hidden" }, { value: true, label: "Shown" }] },
-            // Webcam (later): a "Camera" row here (Off / a v4l2 device, plus
-            // a corner). gsr records one video source, so picture-in-
-            // picture has to be a quickshell camera surface on the recorded
-            // screen that the workspace capture draws -- i.e. NOT in the
-            // "sichos-recording" namespace (that one's no_screen_share, so
-            // it would be left out). Live it would be a "Now" row: showing
-            // or hiding a surface needs no new segment.
+            // The webcam is the bar's camera button (RecordingCamera.qml),
+            // not a row: it shows or hides at once, recording or not.
             { key: "more", label: "More options", kind: "more" },
             { key: "format", label: "Format", hidden: !root.st.showOptions,
               options: [{ value: "mp4", label: "MP4" }, { value: "mkv", label: "MKV" }, { value: "webm", label: "WebM" }] },

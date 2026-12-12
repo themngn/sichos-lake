@@ -2,14 +2,15 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 
 // Screen Recording: the shell's view of scripts/screen-record.py, which does
 // all the work (slurp, gpu-screen-recorder, the "saved" notification) in a
 // detached process of its own -- the shell hot-reloads on every deploy, and a
 // recorder owned by a QML Process would die with it, leaving an unplayable
 // mp4. This only watches the script's state file and calls it: the
-// keybindings (SUPER+R records at once, SUPER+SHIFT+R opens the
-// RecordingOptions card first), the Control Center tile "record", the
+// keybindings (SUPER+R records at once, SUPER+SHIFT+R brings the
+// recording bar up idle first), the Control Center tile "record", the
 // launcher's Controls and the bar's RecordingIndicator.
 QtObject {
     id: root
@@ -135,9 +136,85 @@ QtObject {
     property bool uiHidden: false
     property IpcHandler _ipc: IpcHandler {
         target: "screenrecord"
-        function hideUi(): void { root.uiHidden = true }
+        // Whether anything was showing: without-ui only waits for the
+        // layers to unmap when there were some.
+        function hideUi(): bool {
+            const shown = (root.recording || root.armed !== "") && !root.uiHidden
+            root.uiHidden = true
+            return shown
+        }
         function showUi(): void { root.uiHidden = false }
     }
+
+    // SUPER+SHIFT+R: the recording bar (RecordingControls.qml) comes up idle
+    // on this monitor -- Record, the audio/camera buttons and the settings --
+    // and the same bar turns into the status once the recording runs.
+    // screen-record.py `options` calls this; while recording it stops instead.
+    property string armed: ""
+    property IpcHandler _optIpc: IpcHandler {
+        target: "recordoptions"
+        function open(screen: string): void {
+            if (root.recording) root.stop()
+            else { root.refreshMics(); root.armed = screen || (Quickshell.screens[0] ? Quickshell.screens[0].name : "") }
+        }
+        function close(): void { root.armed = "" }
+    }
+    // Record from the idle bar. "Choose" hides it first (slurp's overlay,
+    // and a dragged region is recorded over KMS, which would see it); a
+    // monitor recording keeps it up -- the same bar becomes the status.
+    function recordFromBar(monitor) {
+        if (_adapter.area === "ask") {
+            root.armed = ""
+            _choose.restart()
+        } else {
+            root.starting = true
+            _startGuard.restart()
+            root.startWith(["--output", monitor], root._optsNow())
+        }
+    }
+    function _optsNow() {
+        const s = _adapter
+        return root.fixed({ audio: s.audio, mic: s.mic, format: s.format, codec: s.codec, encoder: s.encoder,
+            quality: s.quality, bitrate: s.bitrate, fps: s.fps, cursor: s.cursor, folder: s.folder }, "")
+    }
+    property bool starting: false
+    property Timer _choose: Timer { interval: 120; onTriggered: root.startWith(["--choose"], root._optsNow()) }
+    // A start that never turned into a recording (an error): drop the bar.
+    property Timer _startGuard: Timer { interval: 12000; onTriggered: { root.starting = false; if (!root.recording) root.armed = "" } }
+    onRecordingChanged: {
+        root.starting = false
+        root.armed = ""
+        root.muteDesktop = false
+        root.muteMic = false
+    }
+
+    // The bar's Desktop / Mic buttons while recording: mute gsr's own capture
+    // streams ("gsr-default_output" = desktop, the other "gsr-*" = the mic;
+    // seen in wpctl status), so only the recording goes quiet -- the
+    // speakers and the mic stay as they are for everything else. Works over
+    // KMS too, and needs no new segment. A portal segment restart makes new
+    // streams; the check below mutes those again.
+    property bool muteDesktop: false
+    property bool muteMic: false
+    readonly property var gsrStreams: Pipewire.nodes.values.filter(n => n.isStream && (n.name || "").startsWith("gsr-"))
+    property PwObjectTracker _gsrTracker: PwObjectTracker { objects: root.recording ? root.gsrStreams : [] }
+    function _applyMutes() {
+        for (const n of root.gsrStreams) {
+            if (!n.audio) continue
+            const want = n.name === "gsr-default_output" ? root.muteDesktop : root.muteMic
+            if (n.audio.muted !== want) n.audio.muted = want
+        }
+    }
+    onMuteDesktopChanged: root._applyMutes()
+    onMuteMicChanged: root._applyMutes()
+    onGsrStreamsChanged: root._applyMutes()
+    property Timer _muteTick: Timer {
+        interval: 1000
+        repeat: true
+        running: root.recording && (root.muteDesktop || root.muteMic)
+        onTriggered: root._applyMutes()
+    }
+    readonly property bool desktopInRecording: root.recording && (root.state.audio === "desktop" || root.state.audio === "both")
     function pause() { Quickshell.execDetached([root.script, "pause"]) }
 
     // Settings, read by the script too (~/.config/quickshell/screen-recording.json).
@@ -190,7 +267,10 @@ QtObject {
             property string mic: ""            // "" = default source, else a gsr device name
             property string quality: "very_high" // medium | high | very_high | ultra | custom (= bitrate)
             property int bitrate: 12000          // kbps, constant bitrate, for "custom"
-            property bool showOptions: false     // the card's "More options" open
+            property bool showOptions: false     // the bar's "More options" open
+            // The webcam overlay (RecordingCamera.qml) in the corner of what's
+            // recorded; the bar's camera button.
+            property bool camera: false
             property int fps: 60
             property bool cursor: true
             property string folder: ""         // "" = ~/Videos/Recordings

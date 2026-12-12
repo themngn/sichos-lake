@@ -262,31 +262,45 @@ portal path fails, the monitor is recorded over KMS and the pill goes to another
 stream would light the privacy pill (`PrivacyState`) in the recorded bar; it skips gpu-screen-recorder's
 reader while `ScreenRecord.state.capture` is "portal".
 
-**SUPER+SHIFT+R** runs `screen-record.py options`: a running recording stops; otherwise it opens
-`RecordingOptions.qml` (IPC `recordoptions open <monitor>`) on the pointer's monitor, or -- the IPC call
-failing, shell down -- records that monitor at once. The card *is* the settings, as the capture toolbars of
+**One bar, before and during a recording** (`RecordingControls.qml`, like macOS's Screenshot toolbar or the
+Snipping Tool bar): **SUPER+SHIFT+R** runs `screen-record.py options`: a running recording stops; otherwise
+it brings the bar up *idle* (`ScreenRecord.armed`, IPC `recordoptions open <monitor>`) on the pointer's
+monitor at the spot the recording will put it -- "Screen Recording", the saved codec · encoder · fps ·
+quality, Desktop / Mic / Camera buttons, Record and close, the settings open below -- or, the IPC call
+failing (shell down), records that monitor at once. Record (or Enter) turns the same bar into the status in
+place (a monitor recording keeps it up; Choose… hides it for slurp and brings it back as the region's
+status); SUPER+R skips the idle state. The bar's settings *are* the settings, as the capture toolbars of
 other systems are: every change is saved to `screen-recording.json` at once (the same `ScreenRecord.settings`
 the Settings page edits) and is what SUPER+R uses next. Rows: Area (this screen / Choose… = slurp), Audio,
 Microphone (only with mic audio; `gpu-screen-recorder --list-audio-devices` minus the `.monitor` outputs, the
 names gsr takes for `-a`), Quality, Bitrate (only with Custom), Pointer; under "More options" (stays as left,
 `showOptions`): Format, Codec, Encoder (GPU = VAAPI / CPU), Frame rate, Save to. Up/Down move, Left/Right
-change, Enter records (on Save to: edits the path), Esc closes. Record also passes the choices as flags, so a
-start can't beat the JsonAdapter's write. Format, codec, encoder and quality limit each other
+change, Enter records (on Save to: edits the path), Esc closes; the idle bar takes the keyboard
+(`Exclusive`). Record also passes the choices as flags, so a start can't beat the JsonAdapter's write. Format, codec, encoder and quality limit each other
 (`ScreenRecord.fixed()` in QML, `normalized()` in the script), as gsr 6.2 behaves on the 780M: CPU is H.264
 only, WebM is AV1 only, and Custom bitrate isn't AV1 -- AV1 VAAPI ignored `-bm cbr` (4000 and 16000 both
-~2 Mbit/s; 40000 aborted gsr, no moov). The card closes 120ms before the recorder starts; its window is
-`sichos-recording-options`, not `sichos-recording` (it covers the whole monitor, so with `no_screen_share` a
-screenshot of it would be one black box). A webcam overlay would be another row -- see the comment in `rows`:
-it has to be a quickshell camera surface the workspace capture draws, outside the `sichos-recording` namespace.
+~2 Mbit/s; 40000 aborted gsr, no moov).
 
-The rows are `RecordingSettingsRows.qml`, also shown by the pill's panel while a recording runs (`live`).
+The bar's **Desktop / Mic** buttons: idle they pick the Audio setting. Recording, a source that's in the
+file mutes *in the recording only* -- they mute gsr's own PipeWire capture streams (`gsr-default_output` =
+desktop, the other `gsr-*` = mic; checked: the stream showed MUTED, the speakers untouched), applied again
+when a portal segment restart makes new streams, and work over KMS too; a source that isn't in the file is
+added live (a new segment) where that's possible, else the button is dimmed. **Camera**
+(`settings.camera`, saved) shows `RecordingCamera.qml`: the default camera (QtMultimedia) in the bottom-right
+corner of the recorded monitor or region, also as a preview while the bar is idle. gsr records one video
+source, so the camera is a click-through surface the capture draws, in its own namespace
+`sichos-recording-camera` -- not `sichos-recording`, whose `no_screen_share` would leave it out (checked: it
+is in the video). The camera device is open only while it shows.
+
+The rows are `RecordingSettingsRows.qml`; while a recording runs (`live`), clicking the bar's summary line
+opens them.
 There they split into **Now** -- Pointer, Audio (Desktop / Mic / Both) and Microphone, which `screen-record.py
 live` (a request file + SIGUSR1 to the supervisor) applies by starting a new portal segment with them,
 ~0.3 s skipped, like a workspace switch -- and **Next recording** for the rest: quality, codec, format, fps,
 encoder, area and folder are fixed once the encoder runs. Not live: between no audio and some (the parts'
 streams would differ and concat -c copy fails), and nothing over KMS (a region: one recorder for the whole
 file) -- those rows sit under Next recording. Checked live: pointer off then Desktop → Both gave three parts
-joined into one file with one stereo AAC track. Changes there are saved like the card's. The panel opens
+joined into one file with one stereo AAC track. Changes there are saved too. The panel opens
 below the pill, or above it when the pill sits above a recorded region (so it doesn't reach into what KMS
 records); beside a region a tall panel can still overlap it.
 
@@ -298,7 +312,7 @@ the card's "about N MB a minute" is that rate plus the audio's nominal 160 (AAC)
 recording, the pill shows the file's real size and rate: it sums the segment files in the state's `parts`
 folder every 2 s and takes the growth over the last few samples (it read 11.6 Mbit/s for that recording).
 
-Settings (area, audio, mic, format, codec, encoder, quality, bitrate, fps, pointer, folder, showOptions) are `ScreenRecord`'s JsonAdapter in
+Settings (area, audio, mic, format, codec, encoder, quality, bitrate, fps, pointer, folder, showOptions, camera) are `ScreenRecord`'s JsonAdapter in
 `~/.config/quickshell/screen-recording.json`, edited on Settings > Apps > Screen Recording and read by the
 script at each start; files go to `~/Videos/Recordings` by default, named like the screenshots
 (`recording-YYYY-MM-DD_HH-MM-SS.mp4`).

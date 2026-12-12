@@ -40,7 +40,8 @@ ShellRoot {
 
         LocalSendDrop {}
     }
-    // Screen Recording's Stop / Pause / mic pill, never in the video.
+    // Screen Recording's bar: idle with the settings (SUPER+SHIFT+R), then the
+    // status with Stop / Pause / mutes, never in the video.
     Variants {
         model: Quickshell.screens
 
@@ -52,13 +53,17 @@ ShellRoot {
 
         RecordingBorder {}
     }
+    // ...and its webcam overlay, which is in the video.
+    Variants {
+        model: Quickshell.screens
+
+        RecordingCamera {}
+    }
     VolumeOSD {}
     BacklightOSD {}
     KbdBacklightOSD {}
     DisplayModeOSD {}
     DisplayModeMenu {}
-    // SUPER+SHIFT+R: Screen Recording's quick options before it starts
-    RecordingOptions {}
     MicOSD {}
     Notifications {}
 }

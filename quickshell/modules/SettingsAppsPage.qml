@@ -424,7 +424,7 @@ Column {
             title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText
                 : "Records the screen under the pointer"
             subtitle: ScreenRecord.recording ? "Also stops from the controls on the recorded screen"
-                : "Again to stop. SUPER+SHIFT+R opens these settings as a card, with Record"
+                : "Again to stop. SUPER+SHIFT+R opens the recording bar with these settings and Record"
             Rectangle {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 width: recKey.implicitWidth + 16
@@ -457,7 +457,7 @@ Column {
             glyph: "\u{f0379}"
             title: "Area"
             // SUPER+R always takes the pointer's screen; this is for the
-            // Control Center tile, the launcher and the SUPER+SHIFT+R card's start.
+            // Control Center tile, the launcher and the SUPER+SHIFT+R bar's start.
             subtitle: ScreenRecord.settings.area === "ask" ? "Control Center and launcher: click a monitor or drag a region"
                 : "Control Center and launcher: the monitor under the pointer"
             SettingsSegmented {

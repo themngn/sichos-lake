@@ -1,46 +1,58 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Services.Pipewire
 import Quickshell.Io
 
-// Screen Recording's on-screen controls: a pill with the REC dot + time, the
-// file's size and its real bitrate so far, and what it encodes with (codec ·
-// encoder · fps · quality) -- that part is a button opening the recording
-// settings (RecordingSettingsRows: what the running recording can still
-// take, and the rest for the next one) -- then Pause/Resume, the mic (when the recording takes the mic) and Stop. Not in
-// the video: namespace "sichos-recording" has no_screen_share
+// Screen Recording's bar -- one bar, in the same place before and during a
+// recording (like macOS's Screenshot toolbar or the Snipping Tool bar):
+// - Idle (SUPER+SHIFT+R: ScreenRecord.armed): "Screen Recording" and the
+//   saved settings' codec · encoder · fps · quality, the Desktop audio / Mic
+//   / Camera buttons, Record (Enter) and close (Esc), with the settings
+//   (RecordingSettingsRows) open below. Keyboard: Up/Down/Left/Right in the
+//   rows, Enter records.
+// - Recording (SUPER+R goes straight here): the REC dot, time, the file's
+//   real size and bitrate, what it encodes with -- that line opens the same
+//   rows, split into what the running recording can still take and what
+//   waits for the next one -- then Desktop / Mic mute (gsr's own capture
+//   streams: only the recording goes quiet), Camera, Pause/Resume and Stop.
+// Not in the video: namespace "sichos-recording" has no_screen_share
 // (window_rules.lua), which a workspace capture -- how screen-record.py
-// records a monitor -- skips entirely, so the pill sits on the recorded
-// screen itself (top centre). A region is recorded over KMS, which ignores
-// the rule, so there the script puts the pill just outside the region (or on
-// another monitor). One window per monitor (shell.qml's Variants); only the
-// planned one shows. The window is exactly the pill (PILL_W x PILL_H in the
-// script), so the planned box and what's drawn are the same.
+// records a monitor -- skips entirely, so the bar sits on the recorded screen
+// itself (top centre). A region is recorded over KMS, which ignores the rule,
+// so there the script puts the bar just outside the region (or on another
+// monitor). One window per monitor (shell.qml's Variants); only the planned
+// one shows. The bar is PILL_W x PILL_H in the script.
 PanelWindow {
     id: win
 
     required property var modelData
     screen: modelData
-    readonly property var spot: ScreenRecord.controls
-    visible: !!win.spot && win.spot.monitor === win.modelData.name && !ScreenRecord.uiHidden
+
+    readonly property bool recHere: !!ScreenRecord.controls && ScreenRecord.controls.monitor === win.modelData.name
+    readonly property bool idleHere: !ScreenRecord.recording && ScreenRecord.armed === win.modelData.name
+    readonly property bool idle: !ScreenRecord.recording
+    // Idle, the bar waits where a recording of this monitor will put it
+    // (place_controls' top centre under the bar, BAR_CLEAR = 40).
+    readonly property var spot: win.recHere ? ScreenRecord.controls
+        : win.idleHere ? { monitor: win.modelData.name, x: Math.round((win.modelData.width - win.pillW) / 2), y: 40 } : null
+    visible: (win.recHere || win.idleHere) && !ScreenRecord.uiHidden
 
     WlrLayershell.namespace: "sichos-recording"
     WlrLayershell.layer: WlrLayer.Overlay
-    // The keyboard only while the settings panel is open (its folder field).
-    WlrLayershell.keyboardFocus: win.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // Idle it takes the keyboard (Enter records, Esc closes); recording,
+    // only while the settings are open (their folder field).
+    WlrLayershell.keyboardFocus: win.idleHere ? WlrKeyboardFocus.Exclusive
+        : win.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     anchors { top: true; left: true }
-    // The pill is PILL_W x PILL_H (screen-record.py) at the planned spot; the
-    // gear's settings panel (the SUPER+SHIFT+R card's rows,
-    // RecordingSettingsRows `live`) widens the window around it and opens
-    // below -- or above, when the pill sits above a recorded region, so the
-    // panel doesn't reach into what KMS records. Beside a region (left/right
-    // spot) a tall panel can still overlap it; then it's in that video.
-    readonly property int pillW: 420
+    // The settings panel widens the window around the bar and opens below --
+    // or above, when the bar sits above a recorded region, so the panel
+    // doesn't reach into what KMS records. Beside a region (left/right spot)
+    // a tall panel can still overlap it; then it's in that video.
+    readonly property int pillW: 460
     readonly property int pillH: 44
-    readonly property int panelW: 500
+    readonly property int panelW: 520
     property bool expanded: false
     readonly property bool upward: {
         const r = ScreenRecord.recording ? ScreenRecord.state.rect : null
@@ -54,19 +66,34 @@ PanelWindow {
     implicitWidth: win.expanded ? win.panelW : win.pillW
     implicitHeight: win.pillH + win.panelH
 
+    // Opening idle shows the settings; starting folds them away.
+    onIdleHereChanged: {
+        if (win.idleHere) { win.expanded = true; rows.selected = 0; keys.forceActiveFocus() }
+    }
+    Connections {
+        target: ScreenRecord
+        function onRecordingChanged() { if (ScreenRecord.recording) win.expanded = false }
+    }
+
+    function quality(q, kbps) {
+        return q === "custom" ? ScreenRecord.rateText(kbps)
+            : ({ medium: "Medium", high: "High", very_high: "Very high", ultra: "Ultra" })[q] || q
+    }
+    // Codec · encoder · fps · quality: the recording's own (state file),
+    // else -- idle -- the saved settings it will start with.
+    readonly property string summary: {
+        const st = ScreenRecord.recording ? ScreenRecord.state : ScreenRecord._optsNow()
+        if (!st || !st.codec) return ""
+        return [ScreenRecord.codecLabels[st.codec] || st.codec, (st.encoder || "gpu").toUpperCase(),
+                st.fps + " fps", win.quality(st.quality, st.bitrate)].join(" · ")
+    }
+
     // Size and rate, measured: the segment files' bytes (the supervisor's
     // `parts` folder; gsr writes the mp4/mkv/webm data as it goes, the index
-    // only at the end) every 2 s while the pill shows. The rate is the
-    // growth over the last few samples -- video + audio as written, so it's
-    // the real bitrate, including a constant-quality preset's. A stat of a
-    // handful of files, not a decode.
-    readonly property string summary: {
-        const st = ScreenRecord.state
-        if (!st || !st.codec) return ""
-        const q = st.quality === "custom" ? ScreenRecord.rateText(st.bitrate)
-            : ({ medium: "Medium", high: "High", very_high: "Very high", ultra: "Ultra" })[st.quality] || st.quality
-        return [ScreenRecord.codecLabels[st.codec] || st.codec, (st.encoder || "gpu").toUpperCase(), st.fps + " fps", q].join(" · ")
-    }
+    // only at the end) every 2 s while recording. The rate is the growth over
+    // the last few samples -- video + audio as written, so it's the real
+    // bitrate, including a constant-quality preset's. A stat of a handful of
+    // files, not a decode.
     property real bytes: 0
     property real rateKbps: -1
     property var _samples: []
@@ -101,14 +128,70 @@ PanelWindow {
         }
     }
 
-    // The mic being recorded: a chosen one by its node name (gsr's device
-    // names are PipeWire node names), else the default source.
-    readonly property var source: {
-        const name = ScreenRecord.recording ? ScreenRecord.state.mic || "" : ""
-        return (name && Pipewire.nodes.values.find(n => n.name === name)) || Pipewire.defaultAudioSource
+    // Desktop / Mic buttons. Idle they pick what's recorded (the Audio
+    // setting). Recording, a source that's in the file mutes in it; one
+    // that isn't can be added live (portal, the file already has audio:
+    // a new segment) -- else it waits for the next recording.
+    readonly property string aud: ScreenRecord.settings.audio
+    function audioWith(desktop, mic) { return desktop && mic ? "both" : desktop ? "desktop" : mic ? "mic" : "none" }
+    function toggleSource(which) {
+        const st = ScreenRecord.settings
+        const d = st.audio === "desktop" || st.audio === "both"
+        const m = st.audio === "mic" || st.audio === "both"
+        if (!ScreenRecord.recording) {
+            st.audio = which === "desktop" ? win.audioWith(!d, m) : win.audioWith(d, !m)
+            return
+        }
+        const inRec = which === "desktop" ? ScreenRecord.desktopInRecording : ScreenRecord.micInRecording
+        if (inRec) {
+            if (which === "desktop") ScreenRecord.muteDesktop = !ScreenRecord.muteDesktop
+            else ScreenRecord.muteMic = !ScreenRecord.muteMic
+        } else if (win.canAdd) {
+            const a = win.audioWith(which === "desktop" || ScreenRecord.desktopInRecording, which === "mic" || ScreenRecord.micInRecording)
+            st.audio = a
+            ScreenRecord.live("audio", a)
+        }
     }
-    readonly property bool micMuted: !!(win.source && win.source.audio && win.source.audio.muted)
-    PwObjectTracker { objects: win.source ? [win.source] : [] }
+    readonly property bool canAdd: ScreenRecord.liveChanges && ScreenRecord.state.audio !== "none"
+    function sourceOn(which) {
+        if (!ScreenRecord.recording)
+            return which === "desktop" ? (win.aud === "desktop" || win.aud === "both") : (win.aud === "mic" || win.aud === "both")
+        return which === "desktop" ? ScreenRecord.desktopInRecording && !ScreenRecord.muteDesktop
+            : ScreenRecord.micInRecording && !ScreenRecord.muteMic
+    }
+    function sourceTip(which) {
+        const name = which === "desktop" ? "desktop audio" : "the mic"
+        if (!ScreenRecord.recording) return (win.sourceOn(which) ? "Don't record " : "Record ") + name
+        const inRec = which === "desktop" ? ScreenRecord.desktopInRecording : ScreenRecord.micInRecording
+        if (inRec) return (win.sourceOn(which) ? "Mute " : "Unmute ") + name + " in the recording"
+        return win.canAdd ? "Add " + name : "Not in this recording"
+    }
+
+    Item {
+        id: keys
+        focus: true
+        Keys.onPressed: event => {
+            if (!win.idleHere) return
+            const n = rows.rows.length
+            const row = rows.rows[rows.selected]
+            if (event.key === Qt.Key_Escape) ScreenRecord.armed = ""
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                if (!win.expanded || rows.enter() === "record") win.record()
+            }
+            else if (!win.expanded) return
+            else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) rows.selected = (rows.selected + 1) % n
+            else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) rows.selected = (rows.selected - 1 + n) % n
+            else if (event.key === Qt.Key_Right) rows.stepValue(row, 1)
+            else if (event.key === Qt.Key_Left) rows.stepValue(row, -1)
+            else return
+            event.accepted = true
+        }
+    }
+    function record() {
+        if (ScreenRecord.starting) return
+        win.expanded = false
+        ScreenRecord.recordFromBar(win.modelData.name)
+    }
 
     Item {
         id: pill
@@ -116,6 +199,7 @@ PanelWindow {
         y: win.upward ? win.panelH : 0
         width: win.pillW
         height: win.pillH
+        Behavior on x { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
         Squircle {
             anchors.fill: parent
             // Solid: its own namespace gets none of sichos-glass's blur, so the
@@ -126,9 +210,8 @@ PanelWindow {
             borderWidth: Theme.surfaceBorderWidth
         }
 
-        // The left part (time, size, and what it's encoding with) is a
-        // button: it opens the settings panel below, as the summary line's
-        // chevron says.
+        // The left part (state, and what it encodes with) is a button: it
+        // opens the settings panel, as the summary line's chevron says.
         Rectangle {
             id: infoBtn
             x: 6
@@ -156,9 +239,13 @@ PanelWindow {
                 width: 10
                 height: 10
                 radius: 5
-                color: ScreenRecord.paused ? Theme.textDim : Theme.danger
+                // Idle: a hollow ring -- not recording yet.
+                color: win.idle ? "transparent" : ScreenRecord.paused ? Theme.textDim : Theme.danger
+                border.color: win.idle ? Theme.danger : "transparent"
+                border.width: 2
+                Behavior on color { ColorAnimation { duration: 200 } }
                 SequentialAnimation on opacity {
-                    running: win.visible && !ScreenRecord.paused && !Theme.reduceMotion
+                    running: win.visible && !win.idle && !ScreenRecord.paused && !Theme.reduceMotion
                     loops: Animation.Infinite
                     onRunningChanged: if (!running) dot.opacity = 1
                     NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
@@ -171,7 +258,8 @@ PanelWindow {
                 Row {
                     spacing: 8
                     Text {
-                        text: (ScreenRecord.paused ? "Paused " : "") + ScreenRecord.elapsedText
+                        text: win.idle ? (ScreenRecord.starting ? "Starting…" : "Screen Recording")
+                            : (ScreenRecord.paused ? "Paused " : "") + ScreenRecord.elapsedText
                         font.family: Theme.uiFontFamily
                         font.pixelSize: Theme.fontSize - 1
                         font.bold: true
@@ -179,7 +267,7 @@ PanelWindow {
                         color: Theme.text
                     }
                     Text {
-                        visible: win.sizeLine !== ""
+                        visible: !win.idle && win.sizeLine !== ""
                         text: win.sizeLine
                         font.family: Theme.uiFontFamily
                         font.pixelSize: Theme.fontSize - 2
@@ -187,8 +275,6 @@ PanelWindow {
                         color: Theme.textMuted
                     }
                 }
-                // What this recording encodes with (the state file's, so a
-                // change for the next recording doesn't show here).
                 Row {
                     spacing: 4
                     Text {
@@ -217,24 +303,69 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
             RoundButton {
+                glyph: win.sourceOn("desktop") ? "\u{f04c3}" : "\u{f0581}" // speaker / speaker-off
+                tip: win.sourceTip("desktop")
+                lit: !win.sourceOn("desktop")
+                enabled: win.idle || ScreenRecord.desktopInRecording || win.canAdd
+                onClicked: win.toggleSource("desktop")
+            }
+            RoundButton {
+                glyph: win.sourceOn("mic") ? "\u{f036c}" : "\u{f036d}" // microphone / off
+                tip: win.sourceTip("mic")
+                lit: !win.sourceOn("mic")
+                enabled: win.idle || ScreenRecord.micInRecording || win.canAdd
+                onClicked: win.toggleSource("mic")
+            }
+            RoundButton {
+                glyph: ScreenRecord.settings.camera ? "\u{f0100}" : "\u{f05df}" // camera / camera-off
+                tip: ScreenRecord.settings.camera ? "Hide the camera" : "Show the camera"
+                lit: !ScreenRecord.settings.camera
+                onClicked: ScreenRecord.settings.camera = !ScreenRecord.settings.camera
+            }
+            RoundButton {
+                visible: !win.idle
                 glyph: ScreenRecord.paused ? "\u{f040a}" : "\u{f03e4}" // play / pause
                 tip: ScreenRecord.paused ? "Resume" : "Pause"
                 onClicked: ScreenRecord.pause()
             }
-            // The default mic's own mute (the same as the mic key and the
-            // bar's mic toggle): it silences the mic everywhere, not just here.
             RoundButton {
-                visible: ScreenRecord.micInRecording
-                glyph: win.micMuted ? "\u{f036d}" : "\u{f036c}"
-                tip: win.micMuted ? "Unmute mic" : "Mute mic"
-                lit: win.micMuted
-                onClicked: if (win.source && win.source.audio) win.source.audio.muted = !win.source.audio.muted
-            }
-            RoundButton {
+                visible: !win.idle
                 glyph: "\u{f04db}" // stop
                 tip: "Stop"
                 danger: true
                 onClicked: ScreenRecord.stop()
+            }
+            // Idle: Record (Enter) and close (Esc).
+            Rectangle {
+                visible: win.idle
+                anchors.verticalCenter: parent.verticalCenter
+                width: recLabel.implicitWidth + 26
+                height: 32
+                radius: 16
+                color: Theme.danger
+                opacity: ScreenRecord.starting ? 0.6 : recArea.containsMouse ? 0.85 : 1
+                Text {
+                    id: recLabel
+                    anchors.centerIn: parent
+                    text: "Record"
+                    color: "white"
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontSize - 1
+                    font.bold: true
+                }
+                MouseArea {
+                    id: recArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: win.record()
+                }
+            }
+            RoundButton {
+                visible: win.idle
+                glyph: "\u{f0156}" // close
+                tip: "Close"
+                onClicked: ScreenRecord.armed = ""
             }
         }
     }
@@ -246,11 +377,12 @@ PanelWindow {
         y: win.upward ? 0 : win.pillH + 8
         width: win.panelW
         height: rowsCol.implicitHeight + 2 * Theme.surfacePadding
-        // Solid, like the pill: this namespace gets no blur.
+        // Solid, like the bar: this namespace gets no blur.
         color: Theme.surface
         radius: Theme.surfaceSquircleRadius
         borderColor: Theme.surfaceBorder
         borderWidth: Theme.surfaceBorderWidth
+        SurfaceAppear { target: panel; shown: panel.visible }
         MouseArea { anchors.fill: parent }
         Column {
             id: rowsCol
@@ -258,10 +390,14 @@ PanelWindow {
             y: Theme.surfacePadding
             width: parent.width - 2 * Theme.surfacePadding
             RecordingSettingsRows {
+                id: rows
                 width: parent.width
-                live: true
-                controlWidth: 300
-                onFolderOpened: win.expanded = false
+                live: !win.idle
+                controlWidth: 320
+                selected: win.idleHere ? 0 : -1
+                onSelectedRow: i => rows.selected = i
+                onFolderOpened: { win.expanded = false; ScreenRecord.armed = "" }
+                onEditDone: keys.forceActiveFocus()
             }
         }
     }
@@ -275,11 +411,13 @@ PanelWindow {
         signal clicked()
         Accessible.role: Accessible.Button
         Accessible.name: rb.tip
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: 32
         height: 32
         radius: 16
+        opacity: rb.enabled ? 1 : 0.35
         color: rb.danger ? (rbArea.containsMouse ? Qt.lighter(Theme.danger, 1.15) : Theme.danger)
-            : rb.lit ? Theme.selectedFill : rbArea.containsMouse ? Theme.hoverFill : Theme.controlFill
+            : rb.lit ? Theme.selectedFill : rbArea.containsMouse && rb.enabled ? Theme.hoverFill : Theme.controlFill
         Text {
             anchors.centerIn: parent
             text: rb.glyph
@@ -291,8 +429,8 @@ PanelWindow {
             id: rbArea
             anchors.fill: parent
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: rb.clicked()
+            cursorShape: rb.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (rb.enabled) rb.clicked()
         }
     }
 }

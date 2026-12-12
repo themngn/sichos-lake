@@ -636,8 +636,9 @@ hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/quickshell/scr
 -- Screen Recording (gpu-screen-recorder in a detached supervisor -- see the
 -- script's header; the bar's red indicator, Control Center tile and
 -- launcher call it too). SUPER+R: record the screen under the pointer at
--- once with the saved settings. SUPER+SHIFT+R: those settings as a card
--- first, then Record (RecordingOptions.qml; changes there are saved).
+-- once with the saved settings. SUPER+SHIFT+R: the recording bar idle with
+-- those settings first, then Record turns it into the status
+-- (RecordingControls.qml; changes there are saved).
 -- Either again stops it.
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/screen-record.py toggle --here"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/screen-record.py options"))
