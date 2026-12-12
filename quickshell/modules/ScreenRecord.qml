@@ -271,6 +271,13 @@ QtObject {
             // The webcam overlay (RecordingCamera.qml) in the corner of what's
             // recorded; the bar's camera button.
             property bool camera: false
+            // Where it jumps when the pointer reaches it: between the two
+            // corners of an edge ("bottom", "top", "left", "right") or round
+            // all four ("corners"); the camera button's hover menu.
+            property string cameraJump: "bottom"
+            // The bar at the bottom of the screen instead of the top (its
+            // up/down button). Only where it sits on the recorded monitor.
+            property bool barBottom: false
             property int fps: 60
             property bool cursor: true
             property string folder: ""         // "" = ~/Videos/Recordings

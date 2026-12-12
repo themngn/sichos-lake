@@ -32,9 +32,18 @@ PanelWindow {
     readonly property bool idleHere: !ScreenRecord.recording && ScreenRecord.armed === win.modelData.name
     readonly property bool idle: !ScreenRecord.recording
     // Idle, the bar waits where a recording of this monitor will put it
-    // (place_controls' top centre under the bar, BAR_CLEAR = 40).
-    readonly property var spot: win.recHere ? ScreenRecord.controls
-        : win.idleHere ? { monitor: win.modelData.name, x: Math.round((win.modelData.width - win.pillW) / 2), y: 40 } : null
+    // (place_controls' top centre under the bar, BAR_CLEAR = 40). On the
+    // recorded monitor itself (a workspace capture, which leaves it out) the
+    // up/down button puts it at the bottom instead (settings.barBottom).
+    // Next to a region (KMS) it stays where the script found room, outside
+    // the region.
+    readonly property bool movable: win.idleHere || (win.recHere && ScreenRecord.state.kind === "monitor"
+        && ScreenRecord.state.capture === "portal" && ScreenRecord.controls.monitor === ScreenRecord.state.target)
+    readonly property bool atBottom: win.movable && ScreenRecord.settings.barBottom
+    readonly property var spot: !win.recHere && !win.idleHere ? null
+        : !win.movable ? ScreenRecord.controls
+        : { monitor: win.modelData.name, x: Math.round((win.modelData.width - win.pillW) / 2),
+            y: win.atBottom ? win.modelData.height - win.pillH - 16 : 40 }
     visible: (win.recHere || win.idleHere) && !ScreenRecord.uiHidden
 
     WlrLayershell.namespace: "sichos-recording"
@@ -54,12 +63,15 @@ PanelWindow {
     readonly property int pillH: 44
     readonly property int panelW: 560
     property bool expanded: false
+    // Panels (settings, the camera menu) open above the bar when it's at the
+    // bottom, or above a recorded region.
     readonly property bool upward: {
+        if (win.atBottom) return true
         const r = ScreenRecord.recording ? ScreenRecord.state.rect : null
         if (!r || !win.spot || ScreenRecord.state.kind !== "region") return false
         return win.modelData.y + win.spot.y + win.pillH <= r[1]
     }
-    readonly property int panelH: win.expanded ? panel.height + 8 : 0
+    readonly property int panelH: win.expanded ? panel.height + 8 : win.camMenu ? camMenuCard.height + 8 : 0
     readonly property int sideW: win.expanded ? (win.panelW - win.pillW) / 2 : 0
     margins.left: win.spot ? Math.max(0, win.spot.x - win.sideW) : 0
     margins.top: win.spot ? Math.max(0, win.spot.y - (win.upward ? win.panelH : 0)) : 0
@@ -330,6 +342,14 @@ PanelWindow {
                 tip: ScreenRecord.settings.camera ? "Hide the camera" : "Show the camera"
                 lit: !ScreenRecord.settings.camera
                 onClicked: ScreenRecord.settings.camera = !ScreenRecord.settings.camera
+                HoverHandler { id: camHover; onHoveredChanged: win.camHoverChanged() }
+                id: camBtn
+            }
+            RoundButton {
+                visible: win.movable
+                glyph: win.atBottom ? "\u{f005d}" : "\u{f0045}" // arrow up / down
+                tip: win.atBottom ? "Move the bar to the top" : "Move the bar to the bottom"
+                onClicked: ScreenRecord.settings.barBottom = !ScreenRecord.settings.barBottom
             }
             RoundButton {
                 visible: !win.idle
@@ -407,6 +427,91 @@ PanelWindow {
                 onSelectedRow: i => rows.selected = i
                 onFolderOpened: { win.expanded = false; ScreenRecord.armed = "" }
                 onEditDone: keys.forceActiveFocus()
+            }
+        }
+    }
+
+    // The camera button's hover menu: where the webcam jumps to when the
+    // pointer reaches it (RecordingCamera.qml). Not while the settings are
+    // open (one panel at a time); closes a moment after the pointer leaves
+    // both the button and the menu.
+    property bool camMenu: false
+    function camHoverChanged() {
+        if (camHover.hovered || menuHover.hovered) { camClose.stop(); if (!win.expanded) win.camMenu = true }
+        else camClose.restart()
+    }
+    Timer { id: camClose; interval: 300; onTriggered: if (!camHover.hovered && !menuHover.hovered) win.camMenu = false }
+    onExpandedChanged: if (win.expanded) win.camMenu = false
+    readonly property var jumpChoices: [
+        ["bottom", "Bottom corners", "\u{f0045}"],
+        ["top", "Top corners", "\u{f005d}"],
+        ["left", "Left corners", "\u{f004d}"],
+        ["right", "Right corners", "\u{f0054}"],
+        ["corners", "All four corners", "\u{f0293}"] ]
+    Squircle {
+        id: camMenuCard
+        visible: win.camMenu
+        // Under (or over) the camera button, inside the window.
+        x: Math.max(0, Math.min(win.width - width, pill.x + buttons.x + camBtn.x + camBtn.width / 2 - width / 2))
+        y: win.upward ? 0 : win.pillH + 8
+        width: 230
+        height: menuCol.implicitHeight + 16
+        color: Theme.surface
+        radius: Theme.surfaceSquircleRadius
+        borderColor: Theme.surfaceBorder
+        borderWidth: Theme.surfaceBorderWidth
+        HoverHandler { id: menuHover; onHoveredChanged: win.camHoverChanged() }
+        Column {
+            id: menuCol
+            x: 8
+            y: 8
+            width: parent.width - 16
+            spacing: 2
+            Text {
+                x: 8
+                text: "Camera jumps between"
+                font.family: Theme.uiFontFamily
+                font.pixelSize: Theme.fontSize - 3
+                font.bold: true
+                color: Theme.textDim
+                bottomPadding: 4
+            }
+            Repeater {
+                model: win.jumpChoices
+                Rectangle {
+                    required property var modelData
+                    readonly property bool on: ScreenRecord.settings.cameraJump === modelData[0]
+                    width: menuCol.width
+                    height: 30
+                    radius: Theme.controlRadius
+                    color: on ? Theme.selectedFill : jArea.containsMouse ? Theme.hoverFill : "transparent"
+                    Row {
+                        x: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData[2]
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize - 1
+                            color: Theme.text
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData[1]
+                            font.family: Theme.uiFontFamily
+                            font.pixelSize: Theme.fontSize - 2
+                            color: Theme.text
+                        }
+                    }
+                    MouseArea {
+                        id: jArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ScreenRecord.settings.cameraJump = modelData[0]
+                    }
+                }
             }
         }
     }
