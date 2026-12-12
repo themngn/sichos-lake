@@ -128,24 +128,51 @@ Column {
     // Rows come and go (Microphone, Bitrate, More options).
     onRowsChanged: if (root.selected >= root.rows.length) root.selectedRow(root.rows.length - 1)
 
+    // Stable delegates: one per row key (per section, live), shown while
+    // `rows` has it, reading its spec from there. A Repeater over `rows`
+    // itself -- a new array on every change of any setting -- destroyed and
+    // recreated every row on each click: the accent never slid, and the
+    // panel flickered (a frame of unlaid-out rows). Option lists are only
+    // handed over when they really change, for the same reason one level
+    // down (Segmented's own Repeater).
+    readonly property var allKeys: ["area", "audio", "mic", "quality", "bitrate", "cursor", "more",
+                                    "format", "codec", "encoder", "fps", "folder"]
     Repeater {
-        model: root.rows
+        model: root.live ? ["Now", "Next recording"] : [""]
         delegate: Column {
+          id: sectionCol
+          required property var modelData
+          width: root.width
+          spacing: 2
+          Repeater {
+          model: root.allKeys
+          delegate: Column {
             id: rowWrap
-            required property var modelData
-            required property int index
+            required property var modelData   // the row's key
+            readonly property int rowIndex: root.rows.findIndex(r => r.key === rowWrap.modelData
+                && (r.section || "") === sectionCol.modelData)
+            readonly property var spec: rowWrap.rowIndex >= 0 ? root.rows[rowWrap.rowIndex] : ({ key: rowWrap.modelData, label: "" })
+            property var opts: []
+            property string _optsJson: ""
+            onSpecChanged: {
+                const o = rowWrap.spec.options || []
+                const j = JSON.stringify(o)
+                if (j !== rowWrap._optsJson) { rowWrap._optsJson = j; rowWrap.opts = o }
+            }
+            Component.onCompleted: rowWrap.specChanged()
+            visible: rowWrap.rowIndex >= 0
             width: root.width
             spacing: 2
-            readonly property bool firstOfSection: !!rowWrap.modelData.section
-                && (rowWrap.index === 0 || root.rows[rowWrap.index - 1].section !== rowWrap.modelData.section)
+            readonly property bool firstOfSection: !!rowWrap.spec.section
+                && (rowWrap.rowIndex === 0 || root.rows[rowWrap.rowIndex - 1].section !== rowWrap.spec.section)
             SectionLabel {
                 visible: rowWrap.firstOfSection
-                text: rowWrap.modelData.section || ""
-                topPadding: rowWrap.index === 0 ? 0 : 8
+                text: rowWrap.spec.section || ""
+                topPadding: rowWrap.rowIndex === 0 ? 0 : 8
                 leftPadding: 10
             }
             Text {
-                visible: rowWrap.firstOfSection && rowWrap.modelData.section === "Now"
+                visible: rowWrap.firstOfSection && rowWrap.spec.section === "Now"
                 leftPadding: 10
                 width: root.width
                 wrapMode: Text.WordWrap
@@ -156,8 +183,8 @@ Column {
             }
             Rectangle {
                 id: rowItem
-                readonly property var modelData: rowWrap.modelData
-                readonly property bool isSel: root.selected === rowWrap.index
+                readonly property var modelData: rowWrap.spec
+                readonly property bool isSel: root.selected === rowWrap.rowIndex
                 readonly property string kind: rowItem.modelData.kind || "seg"
                 readonly property int ctlW: root.controlWidth
                 width: root.width
@@ -167,7 +194,7 @@ Column {
 
                 MouseArea {
                     anchors.fill: parent
-                    onPressed: root.selectedRow(rowWrap.index)
+                    onPressed: root.selectedRow(rowWrap.rowIndex)
                     onClicked: if (rowItem.kind === "more") root.stepValue(rowItem.modelData, 1)
                 }
                 Column {
@@ -192,9 +219,9 @@ Column {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: rowItem.ctlW
-                            options: rowItem.modelData.options || []
+                            options: rowWrap.opts
                             current: root.cur[rowItem.modelData.key]
-                            onPicked: v => { root.selectedRow(rowWrap.index); root.set(rowItem.modelData.key, v) }
+                            onPicked: v => { root.selectedRow(rowWrap.rowIndex); root.set(rowItem.modelData.key, v) }
                         }
                         Row {
                             visible: rowItem.kind === "stepper"
@@ -252,7 +279,7 @@ Column {
                                     selectionColor: Theme.selectedFill
                                     font.family: Theme.uiFontFamily
                                     font.pixelSize: Theme.fontSize - 2
-                                    Component.onCompleted: if (rowItem.kind === "folder") folderEdit.input = folderInput
+                                    Component.onCompleted: if (rowWrap.modelData === "folder" && sectionCol.modelData !== "Now") folderEdit.input = folderInput
                                     onActiveFocusChanged: if (!activeFocus && rowItem.kind === "folder") folderEdit.save()
                                     Keys.onPressed: event => {
                                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { folderEdit.save(); folderEdit.done() }
@@ -310,14 +337,15 @@ Column {
                     }
                 }
             }
+          }
+          }
         }
     }
     signal folderOpened()
     // The folder field gave the keyboard back (Enter / Esc).
     signal editDone()
 
-    // The folder row's field (the Repeater recreates it when rows change,
-    // so it registers itself here).
+    // The folder row's field (it registers itself here).
     QtObject {
         id: folderEdit
         property var input: null

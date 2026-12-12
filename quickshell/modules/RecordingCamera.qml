@@ -51,7 +51,7 @@ PanelWindow {
     // jumps along settings.cameraJump's list (the bar's camera button menu),
     // starting bottom-right where that's on the list.
     readonly property var jumpList: ({ bottom: [2, 3], top: [1, 0], left: [3, 0], right: [2, 1],
-                                       corners: [2, 3, 0, 1] })[ScreenRecord.settings.cameraJump] || [2, 3]
+                                       diag1: [2, 0], diag2: [3, 1] })[ScreenRecord.settings.cameraJump] || [2, 3]
     property int step: 0
     onJumpListChanged: win.step = 0
     readonly property int corner: win.jumpList[win.step % win.jumpList.length]

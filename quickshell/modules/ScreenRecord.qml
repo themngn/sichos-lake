@@ -272,8 +272,9 @@ QtObject {
             // recorded; the bar's camera button.
             property bool camera: false
             // Where it jumps when the pointer reaches it: between the two
-            // corners of an edge ("bottom", "top", "left", "right") or round
-            // all four ("corners"); the camera button's hover menu.
+            // corners of an edge ("bottom", "top", "left", "right") or a
+            // diagonal ("diag1" top-left/bottom-right, "diag2" top-right/
+            // bottom-left); the camera button's hover menu.
             property string cameraJump: "bottom"
             // The bar at the bottom of the screen instead of the top (its
             // up/down button). Only where it sits on the recorded monitor.

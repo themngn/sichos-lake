@@ -54,9 +54,27 @@ PanelWindow {
         : win.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    anchors { top: true; left: true }
-    // The settings panel widens the window around the bar and opens below --
-    // or above, when the bar sits above a recorded region, so the panel
+    // The window never changes size or place while it shows: it has the
+    // room for the panels from the start, and the input mask (below) is
+    // just the bar and what's open, so the rest is click-through. Resizing
+    // it for each panel flickered, checked frame by frame at 60 fps: on
+    // shrinking Hyprland drew the old, taller picture squeezed into the new
+    // box for a frame, and on growing the new strip showed stale pixels
+    // (half-drawn rows, a block of accent) for a frame or two. When the
+    // panels open upward it's anchored by its bottom edge, the bar at the
+    // bottom of the window. Within the monitor, or the compositor would
+    // push it back in -- moving the bar.
+    anchors { top: !win.upward; bottom: win.upward; left: true }
+    readonly property int winH: !win.spot ? win.pillH
+        : Math.max(win.pillH, Math.min(win.pillH + 8 + 760,
+              win.upward ? win.spot.y + win.pillH : win.modelData.height - win.spot.y))
+    mask: Region {
+        item: pill
+        Region { item: panel.visible ? panel : null }
+        Region { item: camMenuCard.visible ? camMenuCard : null }
+    }
+    // The settings panel opens below the bar -- or above, when the bar sits
+    // at the bottom or above a recorded region, so the panel
     // doesn't reach into what KMS records. Beside a region (left/right spot)
     // a tall panel can still overlap it; then it's in that video.
     readonly property int pillW: 540
@@ -71,12 +89,12 @@ PanelWindow {
         if (!r || !win.spot || ScreenRecord.state.kind !== "region") return false
         return win.modelData.y + win.spot.y + win.pillH <= r[1]
     }
-    readonly property int panelH: win.expanded ? panel.height + 8 : win.camMenu ? camMenuCard.height + 8 : 0
-    readonly property int sideW: win.expanded ? (win.panelW - win.pillW) / 2 : 0
+    readonly property int sideW: (win.panelW - win.pillW) / 2
     margins.left: win.spot ? Math.max(0, win.spot.x - win.sideW) : 0
-    margins.top: win.spot ? Math.max(0, win.spot.y - (win.upward ? win.panelH : 0)) : 0
-    implicitWidth: win.expanded ? win.panelW : win.pillW
-    implicitHeight: win.pillH + win.panelH
+    margins.top: win.spot && !win.upward ? win.spot.y : 0
+    margins.bottom: win.spot && win.upward ? win.modelData.height - win.spot.y - win.pillH : 0
+    implicitWidth: win.panelW
+    implicitHeight: win.winH
 
     // Opening idle shows the settings; starting folds them away.
     onIdleHereChanged: {
@@ -208,7 +226,7 @@ PanelWindow {
     Item {
         id: pill
         x: win.sideW
-        y: win.upward ? win.panelH : 0
+        y: win.upward ? win.winH - win.pillH : 0
         width: win.pillW
         height: win.pillH
         Squircle {
@@ -402,7 +420,7 @@ PanelWindow {
         id: panel
         visible: win.expanded
         x: 0
-        y: win.upward ? 0 : win.pillH + 8
+        y: win.upward ? win.winH - win.pillH - 8 - height : win.pillH + 8
         width: win.panelW
         height: rowsCol.implicitHeight + 2 * Theme.surfacePadding
         // Solid, like the bar: this namespace gets no blur.
@@ -442,20 +460,23 @@ PanelWindow {
     }
     Timer { id: camClose; interval: 300; onTriggered: if (!camHover.hovered && !menuHover.hovered) win.camMenu = false }
     onExpandedChanged: if (win.expanded) win.camMenu = false
-    readonly property var jumpChoices: [
-        ["bottom", "Bottom corners", "\u{f0045}"],
-        ["top", "Top corners", "\u{f005d}"],
-        ["left", "Left corners", "\u{f004d}"],
-        ["right", "Right corners", "\u{f0054}"],
-        ["corners", "All four corners", "\u{f0293}"] ]
+    // The jump pairs as lines of a little box (the screen): its four edges
+    // and two diagonals; each joins the two corners the webcam jumps
+    // between (RecordingCamera.qml's jumpList). Corners 0 top-left,
+    // 1 top-right, 2 bottom-right, 3 bottom-left.
+    readonly property var jumpLines: [
+        ["top", 0, 1, "Top corners"], ["bottom", 3, 2, "Bottom corners"],
+        ["left", 0, 3, "Left corners"], ["right", 1, 2, "Right corners"],
+        ["diag1", 0, 2, "Top-left and bottom-right"], ["diag2", 1, 3, "Top-right and bottom-left"] ]
+    readonly property var jumpNow: win.jumpLines.find(l => l[0] === ScreenRecord.settings.cameraJump) || win.jumpLines[1]
     Squircle {
         id: camMenuCard
         visible: win.camMenu
         // Under (or over) the camera button, inside the window.
         x: Math.max(0, Math.min(win.width - width, pill.x + buttons.x + camBtn.x + camBtn.width / 2 - width / 2))
-        y: win.upward ? 0 : win.pillH + 8
+        y: win.upward ? win.winH - win.pillH - 8 - height : win.pillH + 8
         width: 230
-        height: menuCol.implicitHeight + 16
+        height: menuCol.implicitHeight + 20
         color: Theme.surface
         radius: Theme.surfaceSquircleRadius
         borderColor: Theme.surfaceBorder
@@ -464,56 +485,90 @@ PanelWindow {
         SurfaceAppear { target: camMenuCard; shown: camMenuCard.visible; origin: win.upward ? Item.Bottom : Item.Top }
         Column {
             id: menuCol
-            x: 8
-            y: 8
-            width: parent.width - 16
-            spacing: 2
+            x: 12
+            y: 10
+            width: parent.width - 24
+            spacing: 6
             Text {
-                x: 8
                 text: "Camera jumps between"
                 font.family: Theme.uiFontFamily
                 font.pixelSize: Theme.fontSize - 3
                 font.bold: true
                 color: Theme.textDim
-                bottomPadding: 4
             }
-            Repeater {
-                model: win.jumpChoices
-                Rectangle {
-                    required property var modelData
-                    readonly property bool on: ScreenRecord.settings.cameraJump === modelData[0]
-                    width: menuCol.width
-                    height: 30
-                    radius: Theme.controlRadius
-                    color: on ? Theme.selectedFill : jArea.containsMouse ? Theme.hoverFill : "transparent"
-                    Row {
-                        x: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData[2]
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize - 1
-                            color: Theme.text
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData[1]
-                            font.family: Theme.uiFontFamily
-                            font.pixelSize: Theme.fontSize - 2
-                            color: Theme.text
-                        }
+            // The screen, 16:10: click an edge or a diagonal.
+            Item {
+                id: jumpBox
+                width: menuCol.width
+                height: Math.round(width * 10 / 16)
+                readonly property int inset: 10
+                readonly property var pts: [[inset, inset], [width - inset, inset],
+                                            [width - inset, height - inset], [inset, height - inset]]
+                Repeater {
+                    model: win.jumpLines
+                    JumpLine {
+                        required property var modelData
+                        value: modelData[0]
+                        x1: jumpBox.pts[modelData[1]][0]
+                        y1: jumpBox.pts[modelData[1]][1]
+                        x2: jumpBox.pts[modelData[2]][0]
+                        y2: jumpBox.pts[modelData[2]][1]
                     }
-                    MouseArea {
-                        id: jArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: ScreenRecord.settings.cameraJump = modelData[0]
+                }
+                // The corners; the chosen pair lit.
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        readonly property bool lit: win.jumpNow[1] === index || win.jumpNow[2] === index
+                        x: jumpBox.pts[index][0] - width / 2
+                        y: jumpBox.pts[index][1] - height / 2
+                        width: lit ? 12 : 8
+                        height: width
+                        radius: width / 2
+                        color: lit ? Theme.accent : Theme.textDim
                     }
                 }
             }
+            Text {
+                width: menuCol.width
+                horizontalAlignment: Text.AlignHCenter
+                text: win.jumpNow[3]
+                font.family: Theme.uiFontFamily
+                font.pixelSize: Theme.fontSize - 3
+                color: Theme.textMuted
+            }
+        }
+    }
+
+    // One line of the jump box: a click target 18 px thick along it.
+    component JumpLine: Item {
+        id: jl
+        property string value
+        property real x1
+        property real y1
+        property real x2
+        property real y2
+        readonly property bool on: ScreenRecord.settings.cameraJump === jl.value
+        readonly property real len: Math.hypot(jl.x2 - jl.x1, jl.y2 - jl.y1)
+        x: (jl.x1 + jl.x2) / 2 - jl.len / 2
+        y: (jl.y1 + jl.y2) / 2 - height / 2
+        width: jl.len
+        height: 18
+        rotation: Math.atan2(jl.y2 - jl.y1, jl.x2 - jl.x1) * 180 / Math.PI
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            height: jl.on ? 4 : 2
+            radius: height / 2
+            color: jl.on ? Theme.accent : jlArea.containsMouse ? Theme.text : Theme.controlBorder
+        }
+        MouseArea {
+            id: jlArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ScreenRecord.settings.cameraJump = jl.value
         }
     }
 

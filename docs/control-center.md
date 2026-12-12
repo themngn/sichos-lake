@@ -291,8 +291,9 @@ corner of the recorded monitor or region, also as a preview while the bar is idl
 source, so the camera is a surface the capture draws (no border; when the pointer reaches it, it jumps to the other bottom corner), in its own namespace
 `sichos-recording-camera` -- not `sichos-recording`, whose `no_screen_share` would leave it out (checked: it
 is in the video). The camera device is open only while it shows. Hovering the bar's camera button opens a
-small menu of where it jumps: between the bottom, top, left or right corners, or round all four
-(`settings.cameraJump`, saved); on the top corners of a monitor recording it stays clear of the bar.
+small box standing for the screen, its four edges and two diagonals drawn as lines: click one and the webcam
+jumps between the two corners it joins (`settings.cameraJump`, saved); on the top corners of a monitor
+recording it stays clear of the bar.
 
 The bar's **up/down arrow** moves it between the top and the bottom of the screen (`settings.barBottom`,
 saved; the settings and the camera menu then open upward). Only where the bar sits on the recorded monitor

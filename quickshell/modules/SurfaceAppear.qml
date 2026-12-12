@@ -31,7 +31,13 @@ Item {
             appear.target.scale = Theme.openScaleFrom
         }
     }
-    Component.onCompleted: if (appear.shown) appear.play()
+    // Hidden from the start too: a card that starts closed was fully opaque
+    // until its first close, so its first open flashed it for a frame
+    // before the fade began.
+    Component.onCompleted: {
+        if (appear.shown) appear.play()
+        else { appear.target.opacity = 0; appear.target.scale = Theme.openScaleFrom }
+    }
 
     ParallelAnimation {
         id: anim
