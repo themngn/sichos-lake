@@ -59,7 +59,10 @@ SUPER+SHIFT+R card, RecordingOptions.qml, passes its choices that way).
 Commands: toggle [start args] | start [--here | --choose | --output NAME |
 --region WxH+X+Y] [overrides] | stop | pause | options (SUPER+SHIFT+R: stop
 a running recording, else open the card on the pointer's monitor, else --
-shell down -- record that monitor at once).
+shell down -- record that monitor at once) | live [--cursor B] [--audio A]
+[--mic M] (change a running portal recording: a new segment with them) |
+without-ui CMD... (run CMD -- the Print screenshot tool -- with the pill,
+frame and card hidden, so a screenshot doesn't get them as black boxes).
 """
 import fcntl
 import json
@@ -75,6 +78,8 @@ LOCK = os.path.join(RUNTIME, "sichos-recording.lock")
 LOG = os.path.join(RUNTIME, "sichos-recording.log")
 THUMBS = os.path.join(RUNTIME, "sichos-recording-thumbs")
 REQUEST = os.path.join(RUNTIME, "sichos-recording-share.json")  # screen-record-picker.py reads it
+LIVE = os.path.join(RUNTIME, "sichos-recording-live.json")  # `live` -> the supervisor (SIGUSR1)
+LIVE_KEYS = ("cursor", "audio", "mic")
 SETTINGS = os.path.expanduser("~/.config/quickshell/screen-recording.json")
 
 DEFAULTS = {"area": "screen", "audio": "desktop", "format": "mp4", "quality": "very_high",
@@ -216,7 +221,7 @@ def under_pointer(mons):
 
 # The controls pill (RecordingControls.qml uses the same size, so a planned
 # spot is never too small) and its gap from the recorded box / bar.
-PILL_W, PILL_H, GAP, BAR_CLEAR = 380, 44, 16, 40  # RecordingControls.qml's size
+PILL_W, PILL_H, GAP, BAR_CLEAR = 420, 44, 16, 40  # RecordingControls.qml's size
 BORDER = 3  # RecordingBorder.qml's line width
 
 
@@ -403,6 +408,8 @@ def supervise(s, target, path, lock_fd):
     signal.signal(signal.SIGINT, lambda *_: flags.update(stop=True))
     signal.signal(signal.SIGTERM, lambda *_: flags.update(stop=True))
     signal.signal(signal.SIGUSR2, lambda *_: flags.update(pause=True))
+    flags["live"] = False
+    signal.signal(signal.SIGUSR1, lambda *_: flags.update(live=True))
 
     mons = monitors()
     rect = rect_of(target, mons)
@@ -443,6 +450,11 @@ def supervise(s, target, path, lock_fd):
     portal = capture == "portal"
     state = {"pid": os.getpid(), "started": int(started * 1000), "file": path,
              "target": target[1], "kind": target[0], "capture": capture, "audio": s.get("audio"), "mic": s.get("mic") or "", "parts": parts,
+             "cursor": bool(s.get("cursor", True)),
+             # What this recording is encoding with, for the pill's summary
+             # line (codec · encoder · fps · quality), after normalized().
+             "codec": normalized(s)["codec"], "encoder": normalized(s)["encoder"],
+             "fps": int(s.get("fps") or 60), "quality": s.get("quality"), "bitrate": normalized(s)["bitrate"],
              "rect": list(rect) if rect else None,
              # The pill and border stay on the recorded screen only where the
              # capture leaves them out (portal); else outside the recorded box.
@@ -475,6 +487,31 @@ def supervise(s, target, path, lock_fd):
                     else:
                         seg.proc.send_signal(signal.SIGUSR2)
                 write_state(state)
+            if flags["live"]:
+                # The pill's live rows (pointer, audio source, mic): a new
+                # portal segment with them, as a workspace switch does. Not
+                # between no audio and some -- the parts would have
+                # different streams and wouldn't join -- and not over KMS
+                # (one recorder for the whole file).
+                flags["live"] = False
+                try:
+                    with open(LIVE) as f:
+                        req = json.load(f)
+                    os.unlink(LIVE)
+                except (OSError, ValueError):
+                    req = {}
+                new = dict(s)
+                new.update({k: req[k] for k in LIVE_KEYS if k in req})
+                new = normalized(new)
+                if (new.get("audio") == "none") != (s.get("audio") == "none"):
+                    new["audio"], new["mic"] = s.get("audio"), s.get("mic")
+                if portal and any(new.get(k) != s.get(k) for k in LIVE_KEYS):
+                    s = new
+                    state.update(audio=s.get("audio"), mic=s.get("mic") or "", cursor=bool(s.get("cursor", True)))
+                    write_state(state)
+                    if seg is not None and not state["paused"]:
+                        seg.finish()
+                        seg = start_portal()
             if seg is not None and seg.proc.poll() is not None:
                 if not portal:
                     break  # the KMS recorder ended (or died): done
@@ -629,6 +666,42 @@ def pause():
     return 0
 
 
+def live(argv):
+    st = read_state()
+    if not st:
+        return 0
+    req = {}
+    for key in LIVE_KEYS:
+        flag = "--" + key
+        if flag in argv and argv.index(flag) + 1 < len(argv):
+            req[key] = argv[argv.index(flag) + 1]
+    tmp = LIVE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(req, f)
+    os.replace(tmp, LIVE)
+    os.kill(st["pid"], signal.SIGUSR1)
+    return 0
+
+
+def without_ui(cmd):
+    """Run CMD with Screen Recording's pill, frame and card hidden.
+    They're no_screen_share (kept out of the video), and a screencopy --
+    grim, HyprQuickFrame's live view -- paints such a surface as a black
+    box; Hyprland has no rule for "hide from the recording, show to
+    screenshots" (workspace capture skips them, screencopy blacks them
+    out, both from the same flag). So the Print keys come through here."""
+    if not cmd:
+        return 2
+    if not read_state():
+        os.execvp(cmd[0], cmd)
+    subprocess.run(["quickshell", "ipc", "call", "screenrecord", "hideUi"], capture_output=True)
+    time.sleep(0.1)  # a frame or two for the layers to unmap before the tool's first screencopy
+    try:
+        return subprocess.run(cmd).returncode
+    finally:
+        subprocess.run(["quickshell", "ipc", "call", "screenrecord", "showUi"], capture_output=True)
+
+
 def options():
     """SUPER+SHIFT+R: the quick-options card before recording, on the
     pointer's monitor. A running recording stops instead; with the shell
@@ -648,6 +721,10 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "toggle"
     if cmd == "options":
         return options()
+    if cmd == "live":
+        return live(sys.argv[2:])
+    if cmd == "without-ui":
+        return without_ui(sys.argv[2:])
     if cmd == "stop":
         return stop()
     if cmd == "pause":

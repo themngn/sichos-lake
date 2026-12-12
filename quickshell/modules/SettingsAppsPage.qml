@@ -577,8 +577,9 @@ Column {
             text: (page.recCount < 0 ? "" : page.recCount + (page.recCount === 1 ? " recording there. " : " recordings there. "))
                 + "Empty = ~/Videos/Recordings. A notification after each one opens it or shows it in its folder. "
                 + "While recording, a red frame and the Stop / Pause pill show on the recorded screen but not in the video "
-                + "(around a dragged area they sit just outside it). Scratchpads aren't recorded, and switching workspaces "
-                + "skips a moment of the video."
+                + "(around a dragged area they sit just outside it); the pill's codec line opens these settings, and "
+                + "screenshots from the Print keys leave the pill out. Scratchpads aren't recorded, and switching "
+                + "workspaces skips a moment of the video."
         }
     }
 

@@ -225,8 +225,10 @@ and border go) and removes it at the end; `ScreenRecord.qml` only watches that f
 Callers: SUPER+R (`toggle --here`: the pointer's monitor at once, whatever Settings' area says; straight to
 the script, so it works with the shell down), SUPER+SHIFT+R (`options`, below), the Control Center tile
 `record` and the launcher's Controls entry (both follow the area setting and close themselves first),
-`RecordingControls.qml` (a pill with the time, Pause/Resume, the recorded mic's mute -- the chosen one by its
-node name, else the default -- when the recording takes the mic, Stop) and
+`RecordingControls.qml` (a pill with the time, the file's real size and bitrate, what it encodes with --
+codec · encoder · fps · quality, from the state file -- Pause/Resume, the recorded mic's mute -- the chosen one
+by its node name, else the default -- when the recording takes the mic, and Stop; the left part is a button
+that opens the settings panel, below) and
 `RecordingIndicator.qml` right of the clock (red dot + time, only on bars outside `rect`: the bar is in the
 video and can't take the rule below).
 
@@ -241,8 +243,13 @@ What that rule does depends on the capture, all checked live on Hyprland 0.57.2:
   stock `hyprland-share-picker`. xdph reads `xdph.conf` only when it starts: after it changes, `systemctl
   --user restart xdg-desktop-portal-hyprland` (or log in again).
 - **Monitor capture** (screencopy: grim, a browser's screen share, a portal "monitor") copies the finished frame
-  and paints such surfaces as black boxes -- so a screenshot taken while recording shows the strips and the
-  pill black. (One full-screen frame surface blacked out the whole monitor; hence strips.)
+  and paints such surfaces as black boxes. (One full-screen frame surface blacked out the whole monitor; hence
+  strips.) Hyprland has no "hide from the recording, show to screenshots": both come from the one flag, and
+  every layer (Overlay and Top included, checked with a magenta test layer) is drawn in a workspace capture
+  without it. So the Print keys run HyprQuickFrame through `screen-record.py without-ui`, which hides the pill,
+  frame and panel (IPC `screenrecord hideUi`/`showUi`, `ScreenRecord.uiHidden`) while it's open -- its live
+  view and its grim both see the screen as the video does. Any other screencopy (a browser sharing the
+  screen, a bare `grim`) still gets the black boxes.
 - **KMS capture** (gsr `-w <monitor>` / `-w region`) reads the scanout buffer and ignores the rule.
 
 So a monitor recording follows a *workspace*: each switch on that monitor (socket2 `workspacev2` & co.) ends a
@@ -271,6 +278,17 @@ only, WebM is AV1 only, and Custom bitrate isn't AV1 -- AV1 VAAPI ignored `-bm c
 `sichos-recording-options`, not `sichos-recording` (it covers the whole monitor, so with `no_screen_share` a
 screenshot of it would be one black box). A webcam overlay would be another row -- see the comment in `rows`:
 it has to be a quickshell camera surface the workspace capture draws, outside the `sichos-recording` namespace.
+
+The rows are `RecordingSettingsRows.qml`, also shown by the pill's panel while a recording runs (`live`).
+There they split into **Now** -- Pointer, Audio (Desktop / Mic / Both) and Microphone, which `screen-record.py
+live` (a request file + SIGUSR1 to the supervisor) applies by starting a new portal segment with them,
+~0.3 s skipped, like a workspace switch -- and **Next recording** for the rest: quality, codec, format, fps,
+encoder, area and folder are fixed once the encoder runs. Not live: between no audio and some (the parts'
+streams would differ and concat -c copy fails), and nothing over KMS (a region: one recorder for the whole
+file) -- those rows sit under Next recording. Checked live: pointer off then Desktop → Both gave three parts
+joined into one file with one stereo AAC track. Changes there are saved like the card's. The panel opens
+below the pill, or above it when the pill sits above a recorded region (so it doesn't reach into what KMS
+records); beside a region a tall panel can still overlap it.
 
 **Bitrates, what's real.** The quality presets are gsr's default constant quality (QP, variable frame rate):
 their bitrate follows the screen -- on a near-still 1920x1200 desktop "medium" measured 3.4 Mbit/s and

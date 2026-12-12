@@ -18,7 +18,8 @@ QtObject {
 
     // {pid (the script's supervisor), started (ms), file, target,
     // kind: "monitor"|"region", capture: "portal"|"kms", audio, mic ("" =
-    // the default source, else its node name),
+    // the default source, else its node name), cursor, parts (the segment
+    // folder),
     // rect: [x, y, w, h] (layout coords), controls: {monitor, x, y} | null,
     // border: {monitor, x, y, w, h} | null, paused, pausedAt, pausedTotal (ms)}
     // while recording, else null.
@@ -121,6 +122,22 @@ QtObject {
         return m ? m.label : name
     }
     function stop() { Quickshell.execDetached([root.script, "stop"]) }
+    // The pill's live rows: a running portal recording takes the new
+    // pointer / audio source / mic in a new segment (screen-record.py live).
+    // Over KMS (regions) they only apply from the next recording.
+    readonly property bool liveChanges: root.recording && root.state.capture === "portal"
+    function live(key, value) {
+        if (root.liveChanges) Quickshell.execDetached([root.script, "live", "--" + key, String(value)])
+    }
+    // While a screenshot tool runs (screen-record.py without-ui, the Print
+    // keys): the pill, frame and card are no_screen_share, which a
+    // screencopy paints as black boxes, so they're hidden for it instead.
+    property bool uiHidden: false
+    property IpcHandler _ipc: IpcHandler {
+        target: "screenrecord"
+        function hideUi(): void { root.uiHidden = true }
+        function showUi(): void { root.uiHidden = false }
+    }
     function pause() { Quickshell.execDetached([root.script, "pause"]) }
 
     // Settings, read by the script too (~/.config/quickshell/screen-recording.json).

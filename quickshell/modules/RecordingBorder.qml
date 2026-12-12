@@ -18,7 +18,7 @@ Scope {
 
     required property var modelData
     readonly property var box: ScreenRecord.border
-    readonly property bool here: !!root.box && root.box.monitor === root.modelData.name
+    readonly property bool here: !!root.box && root.box.monitor === root.modelData.name && !ScreenRecord.uiHidden
     readonly property int t: 3 // screen-record.py's BORDER
     readonly property color tint: ScreenRecord.paused ? Theme.textDim : Theme.danger
 

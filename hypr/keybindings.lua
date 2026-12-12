@@ -622,9 +622,14 @@ hl.bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("quickshell ipc call emoji toggl
 -- HyprQuickFrame would never resolve while that file exists. -p bypasses
 -- that lookup entirely and just loads the given path directly.
 local hqfPath = "$HOME/.config/quickshell/HyprQuickFrame"
-hl.bind("Print",         hl.dsp.exec_cmd("quickshell -p " .. hqfPath .. " -n")) -- decides region/window/save/copy on the fly
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("env HQF_MODE=window quickshell -p " .. hqfPath .. " -n"))
-hl.bind("CTRL + Print",  hl.dsp.exec_cmd("env HQF_ACTION=temp quickshell -p " .. hqfPath .. " -n")) -- clipboard-only
+-- Through screen-record.py without-ui: while a recording runs, its pill,
+-- frame and card are no_screen_share (kept out of the video), which any
+-- screencopy -- HyprQuickFrame's live view and its grim -- paints as black
+-- boxes; it hides them for the screenshot. Without a recording it just execs.
+local hqfRun = "$HOME/.config/quickshell/scripts/screen-record.py without-ui "
+hl.bind("Print",         hl.dsp.exec_cmd(hqfRun .. "quickshell -p " .. hqfPath .. " -n")) -- decides region/window/save/copy on the fly
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(hqfRun .. "env HQF_MODE=window quickshell -p " .. hqfPath .. " -n"))
+hl.bind("CTRL + Print",  hl.dsp.exec_cmd(hqfRun .. "env HQF_ACTION=temp quickshell -p " .. hqfPath .. " -n")) -- clipboard-only
 -- Text grab: drag a region, its text (tesseract OCR) goes to the clipboard.
 -- Same key as Windows' Text Extractor.
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/text-grab.py"))

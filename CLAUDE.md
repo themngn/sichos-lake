@@ -243,7 +243,9 @@ own files.
   supervisor, not under quickshell, so a hot-reload can't kill it mid-file; `ScreenRecord.qml` just watches
   its state file. A monitor is recorded as its workspace through the portal (our picker,
   `hypr/xdph.conf`), whose fresh render skips the `no_screen_share` red frame and controls pill on that same
-  screen; regions stay on KMS with both just outside → [docs/control-center.md](docs/control-center.md#screen-recording).
+  screen; regions stay on KMS with both just outside. The pill shows size/bitrate and codec · encoder · fps ·
+  quality, which opens the same settings rows as the card (`RecordingSettingsRows.qml`; pointer/audio change
+  live); the Print keys hide it via `screen-record.py without-ui`, or screencopy shows it black → [docs/control-center.md](docs/control-center.md#screen-recording).
 - **Phone mirror** (SUPER+X; `PhoneMirrorState.qml`, `PhoneMirrorPanel.qml`, `scripts/phone-mirror.sh`: a
   real scrcpy window docked to a monitor edge with quickshell surfaces lined up with it) and **Phone**
   (`Sichlink.qml`, Control Center page `qs-phone`: front end for the separate sichlink daemon,
