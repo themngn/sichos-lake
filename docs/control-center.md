@@ -222,8 +222,22 @@ quickshell, and a recorder that dies with a QML `Process` leaves an mp4 without 
 The supervisor writes `$XDG_RUNTIME_DIR/sichos-recording.json` (recorder pid, start ms, file) and removes it
 when the recorder exits; `ScreenRecord.qml` only watches that file and calls the script. Callers: SUPER+SHIFT+R
 (straight to the script, so it works with the shell down), the Control Center tile `record` and the
-launcher's Controls entry (both close themselves first, or they'd be under slurp and in the video), and
-`RecordingIndicator.qml` right of the clock (red dot + elapsed time on every screen; a click stops).
+launcher's Controls entry (both close themselves first, or they'd be under slurp and in the video),
+`RecordingIndicator.qml` right of the clock (red dot + elapsed time; a click stops) and
+`RecordingControls.qml` (a pill with the time, Pause/Resume = SIGUSR2 via `screen-record.py pause`, the
+default mic's mute when the recording takes the mic, and Stop).
+
+**Nothing that says "recording" may be in the video, and nothing can be excluded from it, so it's placed out
+of it.** gpu-screen-recorder's KMS capture reads the scanout buffer: no compositor rule reaches it.
+Hyprland 0.57's layer rule `no_screen_share` was checked live and is no fix either way -- KMS capture
+recorded the test layer in full colour, and screencopy (grim, so the portal / wf-recorder path too) drew the
+layer's *whole surface* as a black box, transparent margins included. So switching capture paths would
+trade "visible" for "a black box" plus a consent prompt; don't add that rule. Instead the state file carries
+the recorded box (`rect`) and the script's planned pill spot (`controls`, `place_controls`): another monitor
+the recording doesn't touch (the focused one, else the pointer's), top centre under the bar; else, for a
+region, just outside it on its own monitor (below, above, right, left); else none. The bar's dot shows only
+on bars outside `rect` (`ScreenRecord.covers`). Recording the only monitor whole therefore shows nothing at
+all -- SUPER+SHIFT+R (or the tile, which then is in the video) stops it.
 Settings (area, audio, format, quality, fps, pointer, folder) are `ScreenRecord`'s JsonAdapter in
 `~/.config/quickshell/screen-recording.json`, edited on Settings > Apps > Screen Recording and read by the
 script at each start; files go to `~/Videos/Recordings` by default, named like the screenshots

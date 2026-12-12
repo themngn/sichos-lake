@@ -40,6 +40,12 @@ ShellRoot {
 
         LocalSendDrop {}
     }
+    // Screen Recording's Stop / Pause / mic pill, only where the recording can't see it.
+    Variants {
+        model: Quickshell.screens
+
+        RecordingControls {}
+    }
     VolumeOSD {}
     BacklightOSD {}
     KbdBacklightOSD {}

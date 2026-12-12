@@ -5,6 +5,7 @@ the launcher's Controls and the bar's red indicator all call this too).
     screen-record.py toggle        start, or stop the running recording
     screen-record.py start [--output NAME | --region WxH+X+Y]
     screen-record.py stop
+    screen-record.py pause         pause / resume (SIGUSR2)
 
 `start` without a target asks with slurp -o: a click picks a whole monitor,
 a drag a region, Esc cancels (no notification, like text-grab.py). With
@@ -26,6 +27,19 @@ time, file) for the shell's ScreenRecord singleton to watch, waits for the
 recorder, removes STATE and sends the "saved" notification (Open / Show in
 folder) itself, so it arrives however the recording was stopped. `stop` only
 signals the pid in STATE.
+
+Controls that stay out of the video: the shell shows a Stop / Pause / mic
+pill (RecordingControls.qml) and the bar's red dot only where the recording
+can't see them -- STATE carries the recorded box and where the pill goes
+(place_controls). Nothing on screen can be *excluded* from this capture:
+Hyprland's no_screen_share layer rule exists in this build, but checked
+live it (a) paints the layer's whole surface as a black rectangle in
+screencopy/portal captures (grim showed a solid black box, transparent
+margins included) and (b) is ignored by gpu-screen-recorder's KMS capture,
+which reads the scanout buffer (the test layer recorded in full colour).
+So the portal / wf-recorder path would only swap "visible" for "a black
+box" plus a consent prompt. Recording the only monitor whole leaves no
+place: then nothing is shown, and SUPER+SHIFT+R stops.
 
 Settings: ~/.config/quickshell/screen-recording.json (Settings > Apps >
 Screen Recording writes it); read here so the keybinding honours them with
@@ -140,6 +154,62 @@ def pick_target(s):
     return ("region", f"{w - w % 2}x{h - h % 2}+{x}+{y}")
 
 
+# The controls pill (RecordingControls.qml uses the same size, so a planned
+# spot is never too small) and its gap from the recorded box / bar.
+PILL_W, PILL_H, GAP, BAR_CLEAR = 300, 44, 16, 40
+
+
+def rect_of(target, mons):
+    """The recorded box in layout (logical) coordinates."""
+    if target[0] == "monitor":
+        m = next((m for m in mons if m["name"] == target[1]), None)
+        return (m["x"], m["y"], m["w"], m["h"]) if m else None
+    wh, x, y = target[1].split("+")
+    w, h = wh.split("x")
+    return (int(x), int(y), int(w), int(h))
+
+
+def intersects(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def place_controls(rect, mons):
+    """{monitor, x, y} (x/y relative to that monitor) for the pill, or None
+    when every spot is inside the recording."""
+    if not rect:
+        return None
+    free = [m for m in mons if not intersects(rect, (m["x"], m["y"], m["w"], m["h"]))]
+    if free:
+        # The monitor the user is on (focus), else the pointer's, else any:
+        # top centre, under the bar.
+        try:
+            cx, cy = (int(v) for v in subprocess.run(["hyprctl", "cursorpos"], capture_output=True,
+                                                      text=True).stdout.replace(",", " ").split())
+        except ValueError:
+            cx = cy = None
+        m = (next((m for m in free if m["focused"]), None)
+             or next((m for m in free if cx is not None and m["x"] <= cx < m["x"] + m["w"]
+                      and m["y"] <= cy < m["y"] + m["h"]), None) or free[0])
+        return {"monitor": m["name"], "x": (m["w"] - PILL_W) // 2, "y": BAR_CLEAR}
+    # A region: just outside it on its own monitor -- below, above, right, left.
+    rx, ry, rw, rh = rect
+    m = next((m for m in mons if m["x"] <= rx + rw // 2 < m["x"] + m["w"]
+              and m["y"] <= ry + rh // 2 < m["y"] + m["h"]), None)
+    if not m:
+        return None
+    mx, my, mw, mh = m["x"], m["y"], m["w"], m["h"]
+    top = my + BAR_CLEAR  # not over the bar
+    cxs = min(max(rx + (rw - PILL_W) // 2, mx + GAP), mx + mw - PILL_W - GAP)
+    cys = min(max(ry + (rh - PILL_H) // 2, top), my + mh - PILL_H - GAP)
+    spots = [(cxs, ry + rh + GAP), (cxs, ry - GAP - PILL_H), (rx + rw + GAP, cys), (rx - GAP - PILL_W, cys)]
+    for x, y in spots:
+        box = (x, y, PILL_W, PILL_H)
+        if (x >= mx and y >= top and x + PILL_W <= mx + mw and y + PILL_H <= my + mh
+                and not intersects(box, rect)):
+            return {"monitor": m["name"], "x": x - mx, "y": y - my}
+    return None
+
+
 def recorder_cmd(s, target, path):
     vcodec, acodec = FORMATS.get(s.get("format"), FORMATS["mp4"])
     cmd = ["gpu-screen-recorder"]
@@ -170,18 +240,37 @@ def supervise(s, target, path, lock_fd):
     rec = subprocess.Popen(recorder_cmd(s, target, path), stdout=log, stderr=subprocess.STDOUT,
                            stdin=subprocess.DEVNULL)
     started = time.time()
+    mons = monitors()
+    rect = rect_of(target, mons)
     write_state({"pid": rec.pid, "supervisor": os.getpid(), "started": int(started * 1000),
-                 "file": path, "target": target[1], "kind": target[0], "audio": s.get("audio")})
+                 "file": path, "target": target[1], "kind": target[0], "audio": s.get("audio"),
+                 "rect": list(rect) if rect else None, "controls": place_controls(rect, mons),
+                 "paused": False, "pausedAt": 0, "pausedTotal": 0})
     os.close(lock_fd)  # selection's over and STATE says we're recording
+    paused_ms = [0]
     try:
-        rc = rec.wait()
+        while True:
+            try:
+                rc = rec.wait(timeout=1)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            try:
+                with open(STATE) as f:
+                    st = json.load(f)
+                now = int(time.time() * 1000)
+                paused_ms[0] = st.get("pausedTotal", 0) + (now - st["pausedAt"] if st.get("paused") else 0)
+            except (OSError, ValueError, KeyError):
+                pass
     finally:
         try:
             os.unlink(STATE)
         except OSError:
             pass
     log.close()
-    secs = int(time.time() - started)
+    # The video's length: wall time minus the paused stretches. STATE is
+    # gone by now, so the pause bookkeeping came along in `paused_ms`.
+    secs = int(time.time() - started - paused_ms[0] / 1000)
     size = os.path.getsize(path) if os.path.exists(path) else 0
     if rc != 0 or size == 0:
         try:
@@ -253,10 +342,29 @@ def stop():
     return 0
 
 
+def pause():
+    """Pause / resume: SIGUSR2 to the recorder, and the bookkeeping in STATE
+    so the shell's clock stops with it."""
+    st = read_state()
+    if not st:
+        return 0
+    os.kill(st["pid"], signal.SIGUSR2)
+    now = int(time.time() * 1000)
+    if st.get("paused"):
+        st["pausedTotal"] = st.get("pausedTotal", 0) + now - st.get("pausedAt", now)
+        st["paused"], st["pausedAt"] = False, 0
+    else:
+        st["paused"], st["pausedAt"] = True, now
+    write_state(st)
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "toggle"
     if cmd == "stop":
         return stop()
+    if cmd == "pause":
+        return pause()
     if cmd == "start":
         return start(sys.argv[2:])
     if cmd == "toggle":

@@ -422,8 +422,9 @@ PanelWindow {
         LocalSendIndicator { screenName: bar.screen.name }
 
         // Screen Recording: red dot + elapsed time while recording, on
-        // every screen; a click stops it (modules/RecordingIndicator.qml).
-        RecordingIndicator {}
+        // the bars the recording doesn't see; a click stops it
+        // (modules/RecordingIndicator.qml).
+        RecordingIndicator { barScreen: bar.screen }
 
         // User-local, not part of this repo — see CustomWidget.qml's own
         // comment and CustomWidgets.qml. One entry per

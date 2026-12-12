@@ -409,7 +409,8 @@ Column {
             active: ScreenRecord.recording
             glyph: "\u{f044a}"
             title: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText : "Click a screen or drag an area"
-            subtitle: ScreenRecord.recording ? "Also stops from the red dot in the bar" : "Esc cancels; again to stop"
+            subtitle: ScreenRecord.recording ? "Also stops from the controls and the red dot, wherever the video can't see them"
+                : "Esc cancels; again to stop"
             Rectangle {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 width: recKey.implicitWidth + 16
@@ -514,7 +515,9 @@ Column {
         }
         SettingsCaption {
             text: (page.recCount < 0 ? "" : page.recCount + (page.recCount === 1 ? " recording there. " : " recordings there. "))
-                + "Empty = ~/Videos/Recordings. A notification after each one opens it or shows it in its folder."
+                + "Empty = ~/Videos/Recordings. A notification after each one opens it or shows it in its folder. "
+                + "While recording, Stop / Pause and the timer show only where the video can't see them: on another monitor, "
+                + "or next to a recorded area -- recording your only screen whole shows nothing, so stop with SUPER+SHIFT+R."
         }
     }
 

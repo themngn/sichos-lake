@@ -15,12 +15,30 @@ QtObject {
 
     readonly property string script: Quickshell.env("HOME") + "/.config/quickshell/scripts/screen-record.py"
 
-    // {pid, started (ms), file, target, kind: "monitor"|"region", audio}
-    // while recording, else null.
+    // {pid, started (ms), file, target, kind: "monitor"|"region", audio,
+    // rect: [x, y, w, h] (layout coords), controls: {monitor, x, y} | null,
+    // paused, pausedAt, pausedTotal (ms)} while recording, else null.
     property var state: null
     readonly property bool recording: root.state !== null
+    readonly property bool paused: root.recording && !!root.state.paused
     property double _now: Date.now()
-    readonly property int elapsed: root.recording ? Math.max(0, Math.floor((root._now - root.state.started) / 1000)) : 0
+    readonly property int elapsed: {
+        if (!root.recording) return 0
+        const st = root.state
+        const end = st.paused ? st.pausedAt : root._now
+        return Math.max(0, Math.floor((end - st.started - (st.pausedTotal || 0)) / 1000))
+    }
+    // Nothing the recording can see may show it's recording (the user's
+    // ask: controls that aren't in the video). Whether a box -- a bar, in
+    // layout coordinates -- overlaps the recorded area; the script plans the
+    // controls pill's spot the same way (screen-record.py's place_controls).
+    function covers(x, y, w, h) {
+        const r = root.recording ? root.state.rect : null
+        if (!r) return root.recording // unknown area: assume it's seen
+        return x < r[0] + r[2] && r[0] < x + w && y < r[1] + r[3] && r[1] < y + h
+    }
+    readonly property var controls: root.recording ? root.state.controls || null : null
+    readonly property bool micInRecording: root.recording && (root.state.audio === "mic" || root.state.audio === "both")
     readonly property string elapsedText: {
         const s = root.elapsed
         const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60
@@ -31,6 +49,7 @@ QtObject {
     // over the Control Center / launcher, and they'd be in the recording.
     function toggle() { Quickshell.execDetached([root.script, "toggle"]) }
     function stop() { Quickshell.execDetached([root.script, "stop"]) }
+    function pause() { Quickshell.execDetached([root.script, "pause"]) }
 
     // Settings, read by the script too (~/.config/quickshell/screen-recording.json).
     readonly property alias settings: _adapter
@@ -43,7 +62,7 @@ QtObject {
     property Timer _tick: Timer {
         interval: 1000
         repeat: true
-        running: root.recording
+        running: root.recording && !root.paused
         onTriggered: root._now = Date.now()
     }
 
