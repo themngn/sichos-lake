@@ -7,7 +7,7 @@ import Quickshell.Io
 // under ~/.cache/sichos/lyrics). One place for every screen: QuickSettings
 // (and with it each source slot) exists once per bar, so a fetch started
 // from a slot would run once per monitor. Results are kept in memory by
-// track key; LyricsView and the bar ticker read entry(keyFor(player)).
+// track key; LyricsView and LyricsBar read entry(keyFor(player)).
 QtObject {
     id: root
 

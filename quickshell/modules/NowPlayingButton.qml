@@ -8,7 +8,9 @@ import Quickshell
 // a paused player is also dimmed. Hidden while there's no source. For a few
 // seconds after a Spotify track change (NowPlayingState.visible) the typed
 // "artist: title" line slides out right after Spotify's icon, pushing the
-// icons after it along -- it used to replace the workspaces instead.
+// icons after it along -- it used to replace the workspaces instead. With
+// "Lyrics on the bar" on, the line being sung comes out of the lead's icon
+// the same way (LyricsBar), each new line typed in like a new title.
 Pill {
     id: root
     property string screenName: ""
@@ -62,7 +64,7 @@ Pill {
     readonly property Item cardAnchor: Item {
         parent: root
         x: 0
-        width: root.width - root._lineWidth - root._tickerWidth
+        width: root.width - root._lineWidth - root._lyricWidth
         height: root.height
     }
     accessibleName: "Now playing"
@@ -77,6 +79,7 @@ Pill {
             delegate: Row {
                 id: slot
                 required property var modelData
+                required property int index
                 // Centred on its own: while Spotify's slot holds the line it's
                 // a bar height tall, the others 14px, and top-aligned they
                 // jumped up as the Row grew.
@@ -142,65 +145,48 @@ Pill {
                         maxWidth: root.lineMaxWidth
                     }
                 }
-            }
-        }
-        Item {
-            id: ticker
-            readonly property bool open: root._tickerOn && root._tickerText !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            height: Theme.barHeight
-            width: ticker.open ? Math.min(240, root.lineMaxWidth) : 0
-            Behavior on width { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
-            onWidthChanged: root._tickerWidth = width + (width > 0 ? parent.spacing : 0)
-            clip: true
-            visible: width > 0
-            Text {
-                id: tickerText
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(240, root.lineMaxWidth)
-                elide: Text.ElideRight
-                text: root._tickerText
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSize - 1
-                color: Theme.textMuted
-                // Each new line fades in rather than cutting over.
-                onTextChanged: tickerFade.restart()
-                NumberAnimation on opacity { id: tickerFade; from: 0.2; to: 1; duration: 260 }
+                // The lyrics line (LyricsBar), out of the lead's icon in the
+                // Spotify line's way: same slide, font and bold title look.
+                Item {
+                    id: lyricSlot
+                    readonly property bool open: slot.index === 0 && LyricsBar.open
+                    property bool _writer: false
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.barHeight
+                    width: open ? lyric.width + 6 : 0
+                    Behavior on width { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+                    // Only one slot is ever out, but the lead can change while
+                    // it closes: the one that last had a width owns the value.
+                    onWidthChanged: {
+                        if (width > 0) { _writer = true; root._lyricWidth = width }
+                        else if (_writer) { _writer = false; root._lyricWidth = 0 }
+                    }
+                    Component.onDestruction: if (_writer) root._lyricWidth = 0
+                    clip: true
+                    visible: width > 0
+                    Text {
+                        id: lyric
+                        x: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, root.lineMaxWidth)
+                        elide: Text.ElideRight
+                        text: LyricsBar.shown
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize
+                        font.bold: true
+                        color: Theme.text
+                    }
+                }
             }
         }
     }
 
-    // The lead's current lyrics line (Lyrics, LyricsSettings.ticker; off by
-    // default), after the icons: synced lyrics only, while the lead plays and
-    // the Spotify line isn't out. A fixed width that elides, so the item
-    // doesn't grow and shrink with every line. With the ticker on, the lead's
-    // lyrics are looked up on every track change, card open or not.
+    property real _lyricWidth: 0
     readonly property var _lead: root.controlCenter && root.controlCenter.players.length > 0
         ? root.controlCenter.players[0] : null
-    readonly property var _tickerEntry: LyricsSettings.ticker ? Lyrics.entry(Lyrics.keyFor(root._lead)) : null
-    readonly property bool _tickerOn: !!root._tickerEntry && root._tickerEntry.status === "synced"
-        && root._lead.isPlaying && !NowPlayingState.visible
-    property real _tickerPos: 0
-    readonly property int _tickerLine: Lyrics.lineAt(root._tickerEntry, root._tickerPos + 0.15)
-    readonly property string _tickerText: root._tickerLine >= 0 ? root._tickerEntry.lines[root._tickerLine].text : ""
-    property real _tickerWidth: 0
-    readonly property string _leadKey: LyricsSettings.ticker ? Lyrics.keyFor(root._lead) : ""
-    on_LeadKeyChanged: _tickerAsk.restart()
-    // A reload starts Lyrics empty, and a change handler doesn't run for the first value.
-    Component.onCompleted: _tickerAsk.restart()
-    Timer {
-        id: _tickerAsk
-        interval: 400
-        onTriggered: if (root._leadKey !== "") Lyrics.request(root._lead)
-    }
-    // MprisPlayer.position is worked out on every read, so a read is enough.
-    Timer {
-        interval: 250
-        repeat: true
-        running: root._tickerOn
-        triggeredOnStart: true
-        onTriggered: root._tickerPos = root._lead ? root._lead.position : 0
-    }
+    // Every screen's button sets the same player (see LyricsBar.lead).
+    on_LeadChanged: LyricsBar.lead = root._lead
+    Component.onCompleted: LyricsBar.lead = root._lead
 
     readonly property Item _highlight: BarItemHighlight { parent: root; held: root.cardOpen }
 }

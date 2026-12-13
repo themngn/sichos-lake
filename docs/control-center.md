@@ -162,13 +162,19 @@ preferring time-synced LRC over plain; a title with no artist isn't looked up --
 a song would get a stranger's lyrics, nor anything over 20 minutes -- a video or a mix; generic User-Agent) and caches every answer but "offline" in
 `~/.cache/sichos/lyrics/` ("none" is retried after a week). The `Lyrics` singleton runs it once per track for
 every screen, 400 ms after the metadata settles, and only while the card is open with lyrics on (or the
-ticker is on). Synced lines follow `MediaSource`'s position (its Firefox-gap and pause handling), counted on
+bar line is on). Synced lines follow `MediaSource`'s position (its Firefox-gap and pause handling), counted on
 every 100 ms and re-read on the player's Seeked, the current line kept a third of the way down
 (`Theme.dur`-scrolled; a hand scroll pauses that for 4 s); a click on a line seeks there. Plain lyrics just
 scroll. The header's "Hide lyrics" / "Show lyrics" link flips `LyricsSettings.shown` and, while on, says
-"No lyrics" / "Instrumental" / "Lyrics offline" instead. The bar ticker (`LyricsSettings.ticker`, off by
-default) shows the lead's current synced line after the Now playing icons at a fixed 240px that elides, so
-the item doesn't change width per line, and steps aside for the Spotify line; on, it looks up every track.
+"No lyrics" / "Instrumental" / "Lyrics offline" instead. "Lyrics on the bar" (`LyricsSettings.ticker`,
+off by default) shows the lead's current synced line the way the Spotify song name is shown: it slides out
+of the lead's icon in `NowPlayingButton` (same font, bold `Theme.text`, width following the text up to
+`lineMaxWidth`), and each line is backspaced and the next typed in at the title's 14 ms a character -- a long
+line several characters a tick, so the erase is done in ~170 ms and the typing in ~400 ms and it keeps up
+with the singing (the line is looked up 0.17 s early for the erase). An empty LRC line (a break) or a pause
+erases it and the slot closes. The song name wins: while `NowPlayingState`'s line is out (a Spotify track
+change or resume) the lyric erases and waits, then types back in. All of it is one `LyricsBar` singleton so
+every screen types the same characters at the same moment; on, it looks up every track.
 
 ## Pages
 
@@ -219,7 +225,7 @@ schedule, and Bluetooth on/off (BlueZ's AutoEnable re-powers it every boot other
 screen off when another monitor is connected; `LidSettings`, read by `hypr/keybindings.lua`'s lid binds on
 every close) in `lid-close.json`; the pen tablet in `tablet.json`; DNS (Default / Mullvad Base over DNS
 over TLS; `DnsSettings` + `scripts/dns.sh`, set per connection and re-applied as networks connect -- NM's
-global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; Now playing's lyrics and the bar ticker
+global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; Now playing's lyrics and the bar line
 (`LyricsSettings`) in `lyrics.json`; Dictation (`Dictation`, read by `scripts/dictation.py` on every press) in
 `dictation.json`; HDR in `hdr-monitors.json` (re-applied
 after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own
