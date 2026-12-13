@@ -181,6 +181,15 @@ QtObject {
         src._syncedAt = Date.now()
     }
 
+    // A lyrics line (LyricsView) knows its time in seconds, not a fraction.
+    function seekSeconds(t) {
+        if (!src.canSeek) return
+        const target = Math.max(0, Math.min(src.length, t))
+        src.player.position = target
+        src.position = target
+        src._syncedAt = Date.now()
+    }
+
     function setVolume(v) { if (src.app) AudioInfo.setAppVolume(src.app, v) }
     function toggleMute() { if (src.app) AudioInfo.setAppMuted(src.app, !src.muted) }
     // This source leads and plays alone: it becomes NowPlayingState's

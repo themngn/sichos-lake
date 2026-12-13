@@ -261,7 +261,8 @@ own files.
   glance, iOS-style, with a dot for the current temperature on today's bar), `claude-usage.py`, `agy-usage.py`, `save-monitor-config.py` (writes the Display
   widget's changes, including VRR, back into the deployed `~/.config/hypr/monitors.lua`),
   `clipboard-list.py` (cliphist history as JSON, image entries decoded once into a thumbnail cache
-  under `$XDG_RUNTIME_DIR/sichos-clipboard/`).
+  under `$XDG_RUNTIME_DIR/sichos-clipboard/`), `lyrics.py` (LRCLIB lyrics for the Now playing card, synced
+  LRC parsed to `{t, text}` lines, cached in `~/.cache/sichos/lyrics/` -- see docs/control-center.md's "Media list").
 - **Custom widgets** (`CustomWidget { name: "..." }`, `modules/CustomWidget.qml`) load
   `~/.config/quickshell/custom/<name>/main.qml` — user-local, kept outside this repo
   (e.g. `alert-widget`, whose source is `~/Work/sichos/alert-widget`). To use shared modules from such a file, `import

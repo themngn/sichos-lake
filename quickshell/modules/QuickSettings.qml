@@ -2291,6 +2291,35 @@ Pill {
                                 onClicked: { for (const p of pauseAll.playing) if (p.canPause) p.pause() }
                             }
                         }
+                        // Lyrics under the lead (LyricsView in its slot) on or
+                        // off, LyricsSettings.shown; while on, what the lookup found.
+                        Text {
+                            id: lyricsLink
+                            readonly property var lead: root.players.length > 0 ? root.players[0] : null
+                            readonly property var entry: Lyrics.entry(Lyrics.keyFor(lyricsLink.lead))
+                            readonly property string status: lyricsLink.entry ? lyricsLink.entry.status : ""
+                            readonly property bool note: LyricsSettings.shown && !Lyrics.hasLyrics(lyricsLink.entry)
+                            visible: !!lyricsLink.lead && !!lyricsLink.lead.trackTitle
+                            anchors.right: pauseAll.visible ? pauseAll.left : parent.right
+                            anchors.rightMargin: pauseAll.visible ? 14 : 0
+                            text: !LyricsSettings.shown ? "Show lyrics"
+                                : lyricsLink.status === "loading" || lyricsLink.status === "" ? "Lyrics…"
+                                : lyricsLink.status === "instrumental" ? "Instrumental"
+                                : lyricsLink.status === "none" ? "No lyrics"
+                                : lyricsLink.status === "error" ? "Lyrics offline"
+                                : "Hide lyrics"
+                            font.family: Theme.uiFontFamily
+                            font.pixelSize: Theme.fontSize - 2
+                            color: lyricsArea.containsMouse ? Theme.text : lyricsLink.note ? Theme.textDim : Theme.accent
+                            MouseArea {
+                                id: lyricsArea
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: LyricsSettings.setShown(!LyricsSettings.shown)
+                            }
+                        }
                         Text {
                             id: noSources
                             visible: parent.sourceCount === 0

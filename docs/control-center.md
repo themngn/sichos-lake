@@ -154,6 +154,22 @@ slides half way behind it; no cover is the app's icon, which slides aside for th
 process's `SteamAppId` (`scripts/steam-game.py`, by PID or, for a stream through pipewire-pulse, via its
 client; `scripts/icon-file.py` gives ColorQuantizer a file for a theme icon).
 
+**Lyrics** hang under the lead player's banner or card, in its slot (`LyricsView` in `MediaSourceSlot`, so
+the slot's height -- and through `leadHeight` the card's grow-but-don't-shrink sizing -- takes them in like a
+taller banner; nothing is drawn, and no room kept, for none found, an instrumental, offline or lyrics off).
+`scripts/lyrics.py` asks LRCLIB (`lrclib.net/api/get` by artist, title, album and duration, then `/search`,
+preferring time-synced LRC over plain; a title with no artist isn't looked up -- a YouTube video named like
+a song would get a stranger's lyrics; generic User-Agent) and caches every answer but "offline" in
+`~/.cache/sichos/lyrics/` ("none" is retried after a week). The `Lyrics` singleton runs it once per track for
+every screen, 400 ms after the metadata settles, and only while the card is open with lyrics on (or the
+ticker is on). Synced lines follow `MediaSource`'s position (its Firefox-gap and pause handling), counted on
+every 100 ms and re-read on the player's Seeked, the current line kept a third of the way down
+(`Theme.dur`-scrolled; a hand scroll pauses that for 4 s); a click on a line seeks there. Plain lyrics just
+scroll. The header's "Hide lyrics" / "Show lyrics" link flips `LyricsSettings.shown` and, while on, says
+"No lyrics" / "Instrumental" / "Lyrics offline" instead. The bar ticker (`LyricsSettings.ticker`, off by
+default) shows the lead's current synced line after the Now playing icons at a fixed 240px that elides, so
+the item doesn't change width per line, and steps aside for the Spotify line; on, it looks up every track.
+
 ## Pages
 
 - Bluetooth/Display submenus are hidden BluetoothIndicator/DisplaySettings instances with their own
@@ -203,7 +219,8 @@ schedule, and Bluetooth on/off (BlueZ's AutoEnable re-powers it every boot other
 screen off when another monitor is connected; `LidSettings`, read by `hypr/keybindings.lua`'s lid binds on
 every close) in `lid-close.json`; the pen tablet in `tablet.json`; DNS (Default / Mullvad Base over DNS
 over TLS; `DnsSettings` + `scripts/dns.sh`, set per connection and re-applied as networks connect -- NM's
-global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; HDR in `hdr-monitors.json` (re-applied
+global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; Now playing's lyrics and the bar ticker
+(`LyricsSettings`) in `lyrics.json`; HDR in `hdr-monitors.json` (re-applied
 after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own
 owner (NetworkManager, WirePlumber, power-profiles-daemon, systemd-backlight,
 `hyprsunset.conf`/`hypridle.conf`, `monitors.lua`). A new setting needs the same.

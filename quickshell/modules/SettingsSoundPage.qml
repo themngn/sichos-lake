@@ -136,6 +136,34 @@ Column {
         text: "No apps are playing or recording right now."
     }
 
+    // Lyrics in the Now playing card and on the bar (LyricsSettings, Lyrics.qml).
+    Column {
+        visible: page.shows("sound-apps")
+        width: parent.width
+        spacing: 6
+        SectionLabel { text: "Now playing" }
+        SettingsRow {
+            glyph: "\u{f075a}" // nf-md-music_note
+            active: LyricsSettings.shown
+            title: "Lyrics"
+            subtitle: "In the Now playing card, time-synced where available · lrclib.net"
+            trailing: Switch {
+                checked: LyricsSettings.shown
+                onToggled: LyricsSettings.setShown(!LyricsSettings.shown)
+            }
+        }
+        SettingsRow {
+            glyph: "\u{f075a}"
+            active: LyricsSettings.ticker
+            title: "Lyrics on the bar"
+            subtitle: "The line being sung, after the Now playing icons"
+            trailing: Switch {
+                checked: LyricsSettings.ticker
+                onToggled: LyricsSettings.setTicker(!LyricsSettings.ticker)
+            }
+        }
+    }
+
     Row {
         visible: page.shows("sound-apps")
         spacing: 8

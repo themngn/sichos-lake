@@ -36,7 +36,7 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   Power Mode, Solid Background, Private DNS, Custom Widgets, About this System) -- keep the CC tile, launcher
   Controls and Settings labels in step. Every catalogue entry is built (`pending` is for new ones). Pages
   (`SettingsXPage.qml`, plus shared `SettingsSlider`/`SettingsStepRow`/`SettingsChoiceRow` -- the last an inline dropdown): Network (NetInfo, the Wi-Fi list with the
-  password asked inline, DnsSettings, Hotspot), Proton VPN (VpnStatus), Sound (AudioInfo), Displays (Display
+  password asked inline, DnsSettings, Hotspot), Proton VPN (VpnStatus), Sound (AudioInfo; Applications also has the Now playing lyrics switches, LyricsSettings), Displays (Display
   Configuration = `SettingsDisplayConfig.qml` over **`DisplayConfig`** -- mode/scale/rotation/position/VRR apply+save,
   moved out of DisplaySettings' popup, which forwards to it -- laid out like other desktops: the arrangement map
   (**`MonitorArrangement.qml`**, shared with the popup: click picks, drag moves) over the picked monitor's dropdowns,

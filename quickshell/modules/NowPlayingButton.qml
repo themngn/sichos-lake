@@ -62,7 +62,7 @@ Pill {
     readonly property Item cardAnchor: Item {
         parent: root
         x: 0
-        width: root.width - root._lineWidth
+        width: root.width - root._lineWidth - root._tickerWidth
         height: root.height
     }
     accessibleName: "Now playing"
@@ -144,6 +144,60 @@ Pill {
                 }
             }
         }
+        Item {
+            id: ticker
+            readonly property bool open: root._tickerOn && root._tickerText !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            height: Theme.barHeight
+            width: ticker.open ? Math.min(240, root.lineMaxWidth) : 0
+            Behavior on width { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+            onWidthChanged: root._tickerWidth = width + (width > 0 ? parent.spacing : 0)
+            clip: true
+            visible: width > 0
+            Text {
+                id: tickerText
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(240, root.lineMaxWidth)
+                elide: Text.ElideRight
+                text: root._tickerText
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize - 1
+                color: Theme.textMuted
+                // Each new line fades in rather than cutting over.
+                onTextChanged: tickerFade.restart()
+                NumberAnimation on opacity { id: tickerFade; from: 0.2; to: 1; duration: 260 }
+            }
+        }
+    }
+
+    // The lead's current lyrics line (Lyrics, LyricsSettings.ticker; off by
+    // default), after the icons: synced lyrics only, while the lead plays and
+    // the Spotify line isn't out. A fixed width that elides, so the item
+    // doesn't grow and shrink with every line. With the ticker on, the lead's
+    // lyrics are looked up on every track change, card open or not.
+    readonly property var _lead: root.controlCenter && root.controlCenter.players.length > 0
+        ? root.controlCenter.players[0] : null
+    readonly property var _tickerEntry: LyricsSettings.ticker ? Lyrics.entry(Lyrics.keyFor(root._lead)) : null
+    readonly property bool _tickerOn: !!root._tickerEntry && root._tickerEntry.status === "synced"
+        && root._lead.isPlaying && !NowPlayingState.visible
+    property real _tickerPos: 0
+    readonly property int _tickerLine: Lyrics.lineAt(root._tickerEntry, root._tickerPos + 0.15)
+    readonly property string _tickerText: root._tickerLine >= 0 ? root._tickerEntry.lines[root._tickerLine].text : ""
+    property real _tickerWidth: 0
+    readonly property string _leadKey: LyricsSettings.ticker ? Lyrics.keyFor(root._lead) : ""
+    on_LeadKeyChanged: _tickerAsk.restart()
+    Timer {
+        id: _tickerAsk
+        interval: 400
+        onTriggered: if (root._leadKey !== "") Lyrics.request(root._lead)
+    }
+    // MprisPlayer.position is worked out on every read, so a read is enough.
+    Timer {
+        interval: 250
+        repeat: true
+        running: root._tickerOn
+        triggeredOnStart: true
+        onTriggered: root._tickerPos = root._lead ? root._lead.position : 0
     }
 
     readonly property Item _highlight: BarItemHighlight { parent: root; held: root.cardOpen }

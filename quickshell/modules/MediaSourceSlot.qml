@@ -29,7 +29,7 @@ Item {
     readonly property bool asBanner: slot.lead && src.hasArt
     visible: slot.rank >= 0
     width: slot.stack.width
-    height: slot.asBanner ? banner.height : slot.cardHeight
+    height: slot.ownHeight
     y: slot.rank <= 0 ? 0 : slot.stack.leadHeight + slot.gap + (slot.rank - 1) * (slot.cardHeight + slot.gap)
     // The lead slides over the others while they pass under it.
     z: slot.lead ? 1 : 0
@@ -40,7 +40,12 @@ Item {
     // Set by hand: a Binding with `when: slot.lead` kept the card's height for
     // a new lead (its value flips to the banner's in the same change, and that
     // update was lost), which left the old lead hidden under the new banner.
-    readonly property real ownHeight: slot.asBanner ? banner.height : slot.cardHeight
+    readonly property real topHeight: slot.asBanner ? banner.height : slot.cardHeight
+    // The lead's lyrics hang under it (LyricsView), as part of its slot, so
+    // the list's height -- and with it the card's grow-but-don't-shrink
+    // sizing (QuickSettings' _fitMediaList) -- takes them in like a taller banner.
+    readonly property bool showsLyrics: slot.lead && src.isPlayer && lyrics.wanted
+    readonly property real ownHeight: slot.topHeight + (slot.showsLyrics ? slot.gap + lyrics.boxHeight : 0)
     function _pushLead() { if (slot.lead) slot.stack.leadHeight = slot.ownHeight }
     onLeadChanged: slot._pushLead()
     onOwnHeightChanged: slot._pushLead()
@@ -112,6 +117,16 @@ Item {
         opacity: slot.asBanner ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.InOutQuad } }
+    }
+    LyricsView {
+        id: lyrics
+        y: slot.topHeight + slot.gap
+        width: parent.width
+        source: src
+        active: slot.lead && slot.visible
+        opacity: slot.showsLyrics ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutQuad } }
     }
     // Darkens the card while it sinks (sinkAnim).
     Rectangle {
