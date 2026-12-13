@@ -186,6 +186,8 @@ Pill {
     property real _tickerWidth: 0
     readonly property string _leadKey: LyricsSettings.ticker ? Lyrics.keyFor(root._lead) : ""
     on_LeadKeyChanged: _tickerAsk.restart()
+    // A reload starts Lyrics empty, and a change handler doesn't run for the first value.
+    Component.onCompleted: _tickerAsk.restart()
     Timer {
         id: _tickerAsk
         interval: 400

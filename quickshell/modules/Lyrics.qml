@@ -53,9 +53,10 @@ QtObject {
         root._set(key, { status: "loading" })
         root._queue = root._queue.concat([{
             key: key,
-            args: ["--artist", p.trackArtist || "", "--title", p.trackTitle,
-                   "--album", p.trackAlbum || "",
-                   "--length", String(p.lengthSupported && p.length > 0 ? p.length : 0)]
+            // --opt=value: a value starting with "-" ("-M-") would read as an option.
+            args: ["--artist=" + (p.trackArtist || ""), "--title=" + p.trackTitle,
+                   "--album=" + (p.trackAlbum || ""),
+                   "--length=" + String(p.lengthSupported && p.length > 0 ? p.length : 0)]
         }])
         root._next()
     }

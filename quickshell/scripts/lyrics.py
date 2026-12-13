@@ -184,7 +184,12 @@ def main():
     if not title or not artist:
         print(json.dumps({"status": "none"}))
         return
-    length = a.length if 0 < a.length <= 3600 else 0
+    # Over 20 minutes is a video, a mix or a podcast, not a song: don't send
+    # its name off to be looked up.
+    if a.length > 1200:
+        print(json.dumps({"status": "none"}))
+        return
+    length = a.length if a.length > 0 else 0
 
     key = hashlib.sha1("\n".join([artist.lower(), title.lower(), a.album.lower(),
                                   str(int(round(length)))]).encode()).hexdigest()

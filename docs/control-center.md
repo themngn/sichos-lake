@@ -159,7 +159,7 @@ the slot's height -- and through `leadHeight` the card's grow-but-don't-shrink s
 taller banner; nothing is drawn, and no room kept, for none found, an instrumental, offline or lyrics off).
 `scripts/lyrics.py` asks LRCLIB (`lrclib.net/api/get` by artist, title, album and duration, then `/search`,
 preferring time-synced LRC over plain; a title with no artist isn't looked up -- a YouTube video named like
-a song would get a stranger's lyrics; generic User-Agent) and caches every answer but "offline" in
+a song would get a stranger's lyrics, nor anything over 20 minutes -- a video or a mix; generic User-Agent) and caches every answer but "offline" in
 `~/.cache/sichos/lyrics/` ("none" is retried after a week). The `Lyrics` singleton runs it once per track for
 every screen, 400 ms after the metadata settles, and only while the card is open with lyrics on (or the
 ticker is on). Synced lines follow `MediaSource`'s position (its Firefox-gap and pause handling), counted on

@@ -46,7 +46,9 @@ ClippingRectangle {
     // Seconds into the track, now: the source's last read plus the time since.
     property real now: Date.now()
     readonly property real position: view.source.isPlaying
-        ? Math.min(view.source.length || 1e9, view.source.position + Math.max(0, view.now - view.source._syncedAt) / 1000 * (view.player ? view.player.rate : 1))
+        // Not clamped to the source's length: a player's early length guess
+        // can be short (VLC reported half an MP3's), and the last line just stays lit.
+        ? view.source.position + Math.max(0, view.now - view.source._syncedAt) / 1000 * (view.player ? view.player.rate : 1)
         : view.source.position
     // Sung lines are stamped at their first syllable; lighting the line a
     // touch early reads as on time rather than late.
@@ -114,7 +116,7 @@ ClippingRectangle {
                     x: 8
                     height: lineText.implicitHeight + 6
                     radius: Theme.controlRadius
-                    color: lineArea.containsMouse && line.canSeek ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                    color: lineArea.containsMouse && line.canSeek ? Theme.hoverFill : "transparent"
                     Text {
                         id: lineText
                         x: 6
