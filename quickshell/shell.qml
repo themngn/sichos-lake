@@ -65,5 +65,6 @@ ShellRoot {
     DisplayModeOSD {}
     DisplayModeMenu {}
     MicOSD {}
+    DictationOSD {}
     Notifications {}
 }

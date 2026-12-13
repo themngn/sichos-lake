@@ -117,7 +117,9 @@ Singleton {
             { id: "screenshots", name: "Screenshots", glyph: "\u{f0100}", pending: false,
               keywords: "screenshot print screen folder hyprquickframe text grab ocr extract copy text" },
             { id: "screen-recording", name: "Screen Recording", glyph: "\u{f044a}", pending: false,
-              keywords: "record video screencast capture recorder audio microphone mp4 gpu-screen-recorder" }
+              keywords: "record video screencast capture recorder audio microphone mp4 gpu-screen-recorder" },
+            { id: "dictation", name: "Dictation", glyph: "\u{f036c}", pending: false,
+              keywords: "voice typing speech to text dictate whisper microphone transcribe talk" }
           ] },
         { id: "windows", group: "Apps & Windows", name: "Windows & Workspaces", glyph: "\u{f056e}", pending: false,
           keywords: "tiling windows",

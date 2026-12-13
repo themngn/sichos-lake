@@ -144,7 +144,10 @@ PanelWindow {
               aliases: ["localsend", "airdrop", "receive files", "share files"] },
             { type: "toggle", id: "record", group: f, name: "Screen Recording", active: ScreenRecord.recording,
               sub: ScreenRecord.recording ? "Recording · " + ScreenRecord.elapsedText : "SUPER+SHIFT+R",
-              aliases: ["record screen", "screen recorder", "screencast", "capture video", "rec"] }
+              aliases: ["record screen", "screen recorder", "screencast", "capture video", "rec"] },
+            { type: "toggle", id: "dictation", group: f, name: "Dictation", active: Dictation.busy,
+              sub: Dictation.listening ? "Listening… again to type it" : Dictation.phase === "transcribing" ? "Transcribing…" : "Hold SUPER+H and speak",
+              aliases: ["voice typing", "speech to text", "dictate", "whisper", "talk to type"] }
         )
         return items
     }
@@ -1146,6 +1149,12 @@ PanelWindow {
             case "record":
                 launcher.close()
                 ScreenRecord.toggle()
+                break
+            // The launcher closes first, so the text goes to the window
+            // that had focus before it.
+            case "dictation":
+                launcher.close()
+                Dictation.toggle()
                 break
             case "use24hour": TimeRegion.setUse24Hour(!TimeRegion.use24Hour); break
             case "ntp": TimeRegion.setNtp(!TimeRegion.ntp); break

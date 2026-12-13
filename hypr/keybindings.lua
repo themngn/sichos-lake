@@ -643,6 +643,47 @@ hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/quickshell/scr
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/screen-record.py toggle --here"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("$HOME/.config/quickshell/scripts/screen-record.py options"))
 
+-- Dictation (local Whisper in a detached daemon -- see the script's header):
+-- hold SUPER+H, speak, let go and the text is typed into the focused window;
+-- a quick tap instead starts it, and another tap stops it. Same key as
+-- Windows' voice typing. The script decides hold vs tap from the two halves.
+-- Telling when the key comes up is the hard part (all checked with a
+-- uinput keyboard): a "SUPER + H" release bind -- or a bare H / Super_L one
+-- with ignore_mods -- never fires when SUPER comes up before H; it kept
+-- listening. Key repeat does stop at the first of the two releases, either
+-- order. So the press bind repeats, and each repeat re-arms a timer; when
+-- the repeats stop, the key is up. The H release bind below is only for
+-- speed in the usual order (H first): it fires at once, while the timer
+-- needs the repeat delay to pass. Either one ends it, once.
+local dictation = "$HOME/.config/quickshell/scripts/dictation.py "
+local dictationHeld = false
+local dictationTimer = nil
+local dictationRelease
+local function dictationUp()
+    if not dictationHeld then return end
+    dictationHeld = false
+    dictationRelease:set_enabled(false)
+    if dictationTimer then dictationTimer:set_enabled(false) end
+    hl.exec_cmd(dictation .. "release")
+end
+dictationRelease = hl.bind("H", dictationUp, { release = true, ignore_mods = true, non_consuming = true })
+dictationRelease:set_enabled(false)
+hl.bind(mainMod .. " + H", function()
+    local timeout
+    if not dictationHeld then
+        dictationHeld = true
+        dictationRelease:set_enabled(true)
+        hl.exec_cmd(dictation .. "press")
+        -- The first repeat comes after repeat_delay (keyboard.json, 600 by
+        -- default), the rest every 1000/repeat_rate ms.
+        timeout = (tonumber(hl.get_config("input.repeat_delay")) or 600) + 200
+    else
+        timeout = math.floor(3000 / math.max(tonumber(hl.get_config("input.repeat_rate")) or 25, 1)) + 80
+    end
+    if dictationTimer then dictationTimer:set_enabled(false) end
+    dictationTimer = hl.timer(dictationUp, { timeout = timeout, type = "oneshot" })
+end, { repeating = true })
+
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))

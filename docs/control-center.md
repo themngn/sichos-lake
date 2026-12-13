@@ -220,7 +220,8 @@ screen off when another monitor is connected; `LidSettings`, read by `hypr/keybi
 every close) in `lid-close.json`; the pen tablet in `tablet.json`; DNS (Default / Mullvad Base over DNS
 over TLS; `DnsSettings` + `scripts/dns.sh`, set per connection and re-applied as networks connect -- NM's
 global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; Now playing's lyrics and the bar ticker
-(`LyricsSettings`) in `lyrics.json`; HDR in `hdr-monitors.json` (re-applied
+(`LyricsSettings`) in `lyrics.json`; Dictation (`Dictation`, read by `scripts/dictation.py` on every press) in
+`dictation.json`; HDR in `hdr-monitors.json` (re-applied
 after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own
 owner (NetworkManager, WirePlumber, power-profiles-daemon, systemd-backlight,
 `hyprsunset.conf`/`hypridle.conf`, `monitors.lua`). A new setting needs the same.

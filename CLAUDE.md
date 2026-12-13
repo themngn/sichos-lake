@@ -247,6 +247,10 @@ own files.
   settings card and the status: size/bitrate, codec · encoder · fps · quality (opens `RecordingSettingsRows.qml`;
   pointer/audio/quality/bitrate change live), Desktop/Mic mute of gsr's own streams, a webcam overlay (`RecordingCamera.qml`,
   in the video); the Print keys hide it via `screen-record.py without-ui`, or screencopy shows it black → [docs/control-center.md](docs/control-center.md#screen-recording).
+- **Dictation** (hold SUPER+H, or tap/tap; Settings > Apps > Dictation, launcher Controls; `Dictation.qml`,
+  `DictationOSD.qml`, `scripts/dictation.py`): local Whisper (faster-whisper on the CPU, in a venv made on
+  first use) in a detached daemon that types the text with wtype. The key's release is detected by key
+  repeat stopping, since no release bind fires when SUPER comes up first → [docs/dictation.md](docs/dictation.md).
 - **Phone mirror** (SUPER+X; `PhoneMirrorState.qml`, `PhoneMirrorPanel.qml`, `scripts/phone-mirror.sh`: a
   real scrcpy window docked to a monitor edge with quickshell surfaces lined up with it) and **Phone**
   (`Sichlink.qml`, Control Center page `qs-phone`: front end for the separate sichlink daemon,

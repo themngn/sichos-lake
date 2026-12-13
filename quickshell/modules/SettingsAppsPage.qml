@@ -9,7 +9,7 @@ import Quickshell.Io
 // Hidden Apps (HiddenApps, what the launcher leaves out), Search &
 // Launcher, Clipboard & Emoji and Screenshots (what each keeps, and
 // clearing it), Screen Recording (ScreenRecord's settings, which
-// scripts/screen-record.py reads).
+// scripts/screen-record.py reads), Dictation (SettingsDictation.qml).
 Column {
     id: page
     spacing: Theme.sectionSpacing + 6
@@ -592,6 +592,14 @@ Column {
                 + "screenshots from the Print keys leave the pill out. Scratchpads aren't recorded, and switching "
                 + "workspaces skips a moment of the video."
         }
+    }
+
+    // ── Dictation ── (its own file; the Loader only builds it while shown)
+    Loader {
+        active: page.shows("dictation")
+        visible: active
+        width: parent.width
+        sourceComponent: SettingsDictation {}
     }
 
     onSectionChanged: page.loadFor(page.section)
