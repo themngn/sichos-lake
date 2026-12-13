@@ -17,7 +17,27 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   current mode is a chip in the search field, and typing inside a category searches only it
   (`scopeItems`); only Suggested searches everything (`allItems`), with a calculator row on top when the query
   is a sum (`calculate()`, a small parser, never eval; Enter copies) or `rand 1 30` (`randomFor()`,
-  inclusive, stable until the query changes), and a web search row last. A YouTube video link (watch, youtu.be,
+  inclusive, stable until the query changes), and a web search row last. Not a sum, the same row can be a
+  quick answer (`QuickAnswers` singleton, `rowsFor()`; Enter copies with a "Copied" flash on the row, then
+  closes): unit conversion, local and always on ("5 km in mi", "70 f to c", "3.5 gb to mib", "2h30m in
+  minutes", "5ft 11in in cm", "5 км в м": length, mass, temperature, volume, area, speed, data, time; split
+  at the *last* in/to/=/as/→ whose right side is a unit, so "10 in in cm" works; "m" is metres or minutes
+  by the other side; numbers in Settings' Number Format, copied without the thousands separator), and
+  three online ones, all off with Settings > Apps > Search & Launcher's "Online answers"
+  (`~/.config/quickshell/quick-answers.json`): currency ("100 usd to uah", "50€ in zł", "$20 = грн"),
+  converted locally from `~/.cache/sichos/fx-rates.json` -- open.er-api.com (ECB/frankfurter has no UAH),
+  refreshed by `scripts/quick-answer.py rates` when a currency query finds it older than 8h (one try per
+  10 min), used as is offline, its date on the row; translation ("tr hello to uk", "en>uk good morning",
+  "tr доброго ранку" -- no target means Ukrainian, or English for Cyrillic; a trailing "to xx" counts only
+  for a known language, so "tr how to cook" stays whole) via MyMemory; definitions ("define serendipity")
+  via dictionaryapi.dev, Ukrainian words via en.wiktionary's REST definitions (English glosses only:
+  uk.wiktionary has no such endpoint). Translate/define run the script once per query after a 500ms
+  pause (results kept by query for the session); `QuickAnswers.request()`, called on every root query
+  change, returns at once for anything that doesn't match one of these patterns, so a plain search never
+  starts a process or touches the network (checked by watching quickshell's children while typing).
+  Privacy: each matched query's text (and the machine's IP) goes to that service -- MyMemory keeps
+  submitted text as translation memory; Google's unofficial `translate_a` endpoint would translate
+  better but was passed over as undocumented. A YouTube video link (watch, youtu.be,
   shorts, live, music.youtube.com) pasted into Suggested replaces the results with a downloader
   (`ytItems`, `YtDownload` singleton, `scripts/yt-download.py`): Audio Only, Download Best Quality
   (highlighted first; downloads straight away -- H.264 up to 1080p via `-t mp4`, AV1 above it), each

@@ -299,8 +299,19 @@ Column {
             onClicked: SettingsState.show("hidden-apps")
             onMore: SettingsState.show("hidden-apps")
         }
+        SettingsRow {
+            clickable: false
+            active: QuickAnswers.online
+            glyph: "\u{f05ca}"
+            title: "Online answers"
+            subtitle: QuickAnswers.online ? "Currency, \"tr hello to uk\" and \"define word\" look things up online" : "Off: only sums and unit conversions"
+            Switch {
+                checked: QuickAnswers.online
+                onToggled: QuickAnswers.setOnline(!QuickAnswers.online)
+            }
+        }
         SettingsCaption {
-            text: "Typing a sum calculates it (Enter copies), \"rand 1 30\" picks a number, and the last row searches the web with DuckDuckGo. Tab moves between categories."
+            text: "Typing a sum calculates it and \"5 km in mi\" converts units (Enter copies either), \"rand 1 30\" picks a number, and the last row searches the web with DuckDuckGo. Online answers send only those queries: rates to open.er-api.com (cached, refreshed a few times a day), translations to MyMemory, definitions to dictionaryapi.dev or Wiktionary. Tab moves between categories."
         }
     }
 

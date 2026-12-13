@@ -846,8 +846,10 @@ PanelWindow {
         // search always last.
         const value = launcher.calculate(launcher.query)
         const roll = launcher.randomFor(launcher.query)
+        // Not a sum: maybe a quick answer (QuickAnswers: units, currency,
+        // translate, define), drawn as the same kind of row.
         const calc = roll ? [roll]
-            : value === null ? [] : [{ type: "calc", name: "= " + launcher.formatNumber(value),
+            : value === null ? QuickAnswers.rowsFor(launcher.query) : [{ type: "calc", name: "= " + launcher.formatNumber(value),
                                        expression: launcher.query.trim(), value: launcher.formatNumber(value) }]
         return calc.concat(launcher.allItems
             .map((item, idx) => ({ item: item, idx: idx, rank: launcher.itemMatchRank(item, q),
@@ -1015,6 +1017,20 @@ PanelWindow {
     function close() {
         launcher.visible = false
     }
+    // Enter on a calculator/quick-answer row: the row says "Copied" for
+    // a moment before the launcher closes.
+    property string copiedValue: ""
+    Timer {
+        id: copiedClose
+        interval: 450
+        onTriggered: { launcher.close(); launcher.copiedValue = "" }
+    }
+    // Only a query matching a quick-answer pattern (QuickAnswers.request)
+    // can start a lookup; everything else returns there at once.
+    onQueryChanged: {
+        launcher.copiedValue = ""
+        if (launcher.mode === "root") QuickAnswers.request(launcher.query)
+    }
     function toggleApps() {
         if (launcher.visible) launcher.close()
         else launcher.openApps()
@@ -1144,8 +1160,12 @@ PanelWindow {
             return
         }
         if (item.type === "calc") {
+            // A quick answer still loading (or failed) has nothing to copy.
+            if (item.pending || !item.value) return
             Quickshell.execDetached(["wl-copy", item.value])
-            launcher.close()
+            // "Copied" on the row for a moment, then close.
+            launcher.copiedValue = item.value
+            copiedClose.restart()
             return
         }
         if (item.type === "ytdl" && item.more) {
@@ -1356,7 +1376,8 @@ PanelWindow {
                       micmute: item.active ? "\uf130" : "\uf131", silence: "\uf1f6", gamefocus: "\uf11b",
                       lid: "\uf109", shazam: "\uf130", shazamauto: "\uf001", record: "\uf03d" })[item.id] || "\uf205"
         if (item.type === "choice") return "\uf0e7"
-        if (item.type === "calc") return "\uf1ec"
+        if (item.type === "calc")
+            return ({ unit: "\u{f046d}", currency: "\u{f0116}", translate: "\u{f05ca}", define: "\u{f05da}" })[item.kind] || "\uf1ec"
         if (item.type === "websearch") return "\uf0ac"
         if (item.type === "ytdl") return item.preset.indexOf("audio") === 0 ? "\uf001" : item.more ? "\uf03d" : "\uf019"
         if (item.type === "ytdl-open") return "\u{f05c3}"
@@ -1379,6 +1400,8 @@ PanelWindow {
     function typeLabel(item) {
         if (!item) return ""
         if (item.type === "app") return item.steam ? "Steam game" : "Application"
+        if (item.type === "calc" && item.kind)
+            return ({ unit: "Unit conversion", currency: "Currency", translate: "Translation", define: "Definition" })[item.kind]
         return ({ "phone-app": "Phone app", folder: "Folder", toggle: "Control", choice: "Control", power: "Session", reload: "Reload",
                   calc: "Calculator", websearch: "Web search", ytdl: "YouTube video", "ytdl-open": "YouTube video",
                   "autostart-app": "Autostart app", "bar-widget": "Bar widget", plugin: "Custom plugin",
@@ -1425,6 +1448,7 @@ PanelWindow {
                                               ["Currency", launcher.currencySample(launcher.currencyLocale)], ["Takes effect", "The next time you log in"]]
         if (item.id === "edit-date" || item.id === "edit-number" || item.id === "edit-currency")
             return [["Current", item.sub], ["Takes effect", "The next time you log in"]]
+        if (item.type === "calc" && item.details) return item.details
         if (item.type === "calc") return [[item.random ? "Range" : "Expression", item.random ? item.expression.replace(/^Random integer, /, "") : item.expression], ["Result", item.value]]
         return []
     }
@@ -1448,6 +1472,7 @@ PanelWindow {
             acts = [{ id: "activate", label: "Next Profile", key: "↵" }]
                 .concat(opts.map(o => ({ id: o.id, label: (UP.PowerProfiles.profile === o.p ? "✓  " : "") + o.label, key: "" })))
         }
+        else if (t === "calc" && item.pending) acts = []
         else if (t === "calc") acts = [{ id: "activate", label: "Copy Result", key: "↵" }]
             .concat(item.random ? [{ id: "reroll", label: "Roll Again", key: "" }] : [])
         else if (t === "websearch") acts = [{ id: "activate", label: "Search", key: "↵" }]
@@ -2149,6 +2174,17 @@ PanelWindow {
                                     }
                                 }
 
+                                Text {
+                                    visible: row.modelData.type === "calc" && row.selected && launcher.copiedValue !== ""
+                                        && launcher.copiedValue === row.modelData.value
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Copied"
+                                    color: Theme.accent
+                                    font.family: Theme.uiFontFamily
+                                    font.pixelSize: Theme.fontSize - 1
+                                    font.bold: true
+                                }
+
                                 Switch {
                                     visible: row.isToggleLike
                                     checked: !!row.modelData.active
@@ -2351,7 +2387,7 @@ PanelWindow {
                         wrapMode: Text.Wrap
                         maximumLineCount: ytThumb.isYt ? 3 : 2
                         elide: Text.ElideRight
-                        text: launcher.detailItem ? (launcher.detailItem.videoTitle || launcher.detailItem.name) : ""
+                        text: launcher.detailItem ? (launcher.detailItem.videoTitle || launcher.detailItem.title || launcher.detailItem.name) : ""
                         color: Theme.text
                         font.family: Theme.uiFontFamily
                         font.pixelSize: Theme.fontSize + 6
@@ -2376,9 +2412,13 @@ PanelWindow {
                                 font.family: Theme.uiFontFamily
                                 font.pixelSize: Theme.fontSize - 1
                             }
+                            // A third element: wrap (a translation, a
+                            // definition) instead of eliding.
                             Text {
                                 width: 268 - 64 - 12
-                                elide: Text.ElideMiddle
+                                elide: modelData[2] ? Text.ElideRight : Text.ElideMiddle
+                                wrapMode: modelData[2] ? Text.Wrap : Text.NoWrap
+                                maximumLineCount: modelData[2] ? 5 : 1
                                 text: modelData[1]
                                 color: Theme.textMuted
                                 font.family: Theme.uiFontFamily
