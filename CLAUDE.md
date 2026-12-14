@@ -247,6 +247,11 @@ own files.
   settings card and the status: size/bitrate, codec · encoder · fps · quality (opens `RecordingSettingsRows.qml`;
   pointer/audio/quality/bitrate change live), Desktop/Mic mute of gsr's own streams, a webcam overlay (`RecordingCamera.qml`,
   in the video); the Print keys hide it via `screen-record.py without-ui`, or screencopy shows it black → [docs/control-center.md](docs/control-center.md#screen-recording).
+- **Folder Sync** (Syncthing; Control Center tile `foldersync` + page `qs-sync`, Settings > Folder Sync,
+  launcher Controls; `FolderSync.qml`, `scripts/folder-sync.py`): a front end for Syncthing's packaged
+  user unit and REST API -- Syncthing keeps all of its own state, nothing is mirrored into quickshell JSON.
+  An always-on device (e.g. a phone) is meant as the hub; `install.sh` opens firewalld's `syncthing`
+  service → [docs/control-center.md](docs/control-center.md#pages).
 - **Dictation** (hold SUPER+H, or tap/tap; Settings > Apps > Dictation, launcher Controls; `Dictation.qml`,
   `DictationOSD.qml`, `scripts/dictation.py`): local Whisper (faster-whisper on the CPU, in a venv made on
   first use) in a detached daemon that types the text with wtype. The key's release is detected by key

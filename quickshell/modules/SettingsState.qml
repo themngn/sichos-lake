@@ -41,6 +41,8 @@ Singleton {
           ] },
         { id: "vpn", group: "Network", name: "Proton VPN", glyph: "\u{f0582}", pending: false,
           keywords: "vpn proton tunnel server country" },
+        { id: "foldersync", group: "Network", name: "Folder Sync", glyph: "\u{f0d0b}", pending: false,
+          keywords: "syncthing sync folders devices phone share between computers backup device id qr" },
         { id: "sound", group: "Devices", name: "Sound", glyph: "\u{f057e}", pending: false,
           keywords: "audio volume output input microphone speakers",
           children: [

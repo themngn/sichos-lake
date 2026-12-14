@@ -205,6 +205,16 @@ every screen shows the same line at the same moment; on, it looks up every track
   app). State still comes from nmcli's active "ProtonVPN <server>" connection, so connections made in the
   app show too. The app's 26 MB `serverlist.json` is summarised by `scripts/vpn-servers.py` (countries,
   then one country's servers on expand).
+- Folder Sync (`FolderSyncPage.qml`, `qs-sync`, the Folder Sync tile's chevron; the tap starts/stops
+  Syncthing's packaged user unit `syncthing.service` -- `enable --now`, so it starts with every login -- and from boot, logged in or not, where the user has
+  lingering on (`loginctl enable-linger`)): requests from other devices (a device to add, a folder offered -- Accept puts it at
+  `~/<its label>`, "Elsewhere…" opens Settings > Folder Sync to pick a path), each folder with its state
+  and a Pause/Resume, the devices (online / last seen, "Hub" = Syncthing's introducer flag). All of it
+  is the `FolderSync` singleton over `scripts/folder-sync.py`, which talks to Syncthing's REST API with
+  the API key from its own `config.xml` (`~/.local/state/syncthing` on 2.x, `~/.config/syncthing` on
+  1.x; `STHOMEDIR`/`STCONFDIR` point it at a sandbox instance for testing), polled every 2 s while the
+  Control Center, this page, launcher Controls or the Settings page is open. Adding folders and
+  devices takes text fields, so it lives on the Settings page (see settings-app.md).
 - Pen tablet (`TabletSettings`; the Pen tablet tile -- its tap opens `TabletPage.qml`, `qs-tablet`:
   display, keep proportions, area size, rotation, pen/mouse mode, pressure range, hide cursor, side-button
   bindings -- and the Display page's per-monitor row, shown while `hyprctl devices` lists a tablet). All
@@ -238,7 +248,7 @@ are listed in `~/.local/state/sichos/dns-connections`) in `dns.json`; Now playin
 `dictation.json`; HDR in `hdr-monitors.json` (re-applied
 after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own
 owner (NetworkManager, WirePlumber, power-profiles-daemon, systemd-backlight,
-`hyprsunset.conf`/`hypridle.conf`, `monitors.lua`). A new setting needs the same.
+`hyprsunset.conf`/`hypridle.conf`, `monitors.lua`, Syncthing's own `config.xml` for Folder Sync). A new setting needs the same.
 
 Night Light's schedule is run by `ShellState._checkScheduleBoundary`, not hyprsunset: `hyprsunset.conf`'s
 profiles are commented out (the shell still reads and writes their times), because hyprsunset fires any

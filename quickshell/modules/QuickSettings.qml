@@ -198,7 +198,7 @@ Pill {
     property bool grabbing: false
     readonly property bool typing: ShellState.keySink !== null && ShellState.keySinkScreen === root.screenName
     readonly property var pageIds: ["quicksettings", "qs-audio", "qs-wifi", "qs-bluetooth", "qs-display",
-        "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-tablet", "qs-music", "qs-display-color"]
+        "qs-update", "qs-hdr", "qs-sunset", "qs-idle", "qs-gamefocus", "qs-phone", "qs-vpn", "qs-hotspot", "qs-sync", "qs-tablet", "qs-music", "qs-display-color"]
     // Every card of the split hub: this card's pages plus Notifications,
     // Today, Weather and Now playing (ShellState.hubCardIds). One group with
     // one lock and this one focus grab, so moving between the cards (a click
@@ -558,6 +558,16 @@ Pill {
                 glyph: "\u{f0565}", label: "Proton VPN",
                 sub: VpnStatus.busy ? "Disconnecting…" : VpnStatus.connected ? VpnStatus.server : VpnStatus.connecting ? "Connecting…" : "Off",
                 active: VpnStatus.connected, busy: VpnStatus.busy || VpnStatus.connecting, more: "qs-vpn" }
+            // Folder Sync (FolderSync.qml, Syncthing): the tap starts or
+            // stops its user unit, the chevron opens its page. Lit while it
+            // runs; spins while a folder is catching up.
+            case "foldersync": return {
+                glyph: FolderSync.problemFolders.length > 0 && FolderSync.running ? "\u{f04e7}" : "\u{f0d0b}",
+                label: "Folder Sync", short: "Sync",
+                sub: FolderSync.summary,
+                detail: FolderSync.running ? [FolderSync.foldersText(), FolderSync.devicesText()].filter(t => t).join(" · ") : "",
+                active: FolderSync.running,
+                busy: FolderSync.busy || (FolderSync.running && FolderSync.syncingFolders.length > 0), more: "qs-sync" }
             // What closing the lid does with another monitor connected
             // (LidSettings.qml, hypr/keybindings.lua). `short`: the 1x1
             // tile's label, which has to carry the state on its own.
@@ -661,6 +671,11 @@ Pill {
             }
             case "sound": if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted; break
             case "vpn": VpnStatus.toggle(); break
+            // Not installed: the page says how.
+            case "foldersync":
+                if (!FolderSync.installed) root.openPopup("qs-sync")
+                else FolderSync.toggle()
+                break
             // Network's own <-> the last Mullvad resolver used.
             case "lid": LidSettings.setSleep(!LidSettings.sleep); break
             case "tablet": root.openPopup("qs-tablet"); break
@@ -883,6 +898,10 @@ Pill {
                 v.lines = VpnStatus.connected ? [VpnStatus.server, VpnStatus.city].filter(t => t) : ["Off"]
                 break
             }
+            case "foldersync":
+                v.short = FolderSync.running ? "Sync" : "Sync off"
+                v.lines = FolderSync.running ? [FolderSync.summary, FolderSync.devicesText()].filter(t => t) : [v.sub]
+                break
             case "lid": {
                 if (w <= 2) { v.title = "Lid closes"; v.label = "Lid closes" }
                 v.control = extraLid
@@ -2577,6 +2596,15 @@ Pill {
         shown: ShellState.activePopup === "qs-vpn" && ShellState.activePopupScreen === root.screenName
         contentWidth: root.cardWidth
         screenName: root.screenName
+        onBack: root.openPopup(root.popupId)
+    }
+
+    // --- Folder Sync page ---
+    readonly property Item _syncContent: FolderSyncPage {
+        parent: root.popupHost
+        anchorItem: root
+        shown: ShellState.activePopup === "qs-sync" && ShellState.activePopupScreen === root.screenName
+        contentWidth: root.cardWidth
         onBack: root.openPopup(root.popupId)
     }
 

@@ -555,6 +555,22 @@ EOF
     fi
 fi
 
+echo "==> Folder Sync firewall"
+# Folder Sync (Syncthing, packages.txt): 22000 tcp/udp for transfers,
+# 21027 udp for finding devices on the LAN. Same reason as LocalSend's
+# above -- the default zone drops unsolicited inbound, and without it LAN
+# peers fall back to Syncthing's public relays (slow, and over the
+# internet). Fedora's firewalld ships the "syncthing" service itself.
+# Outside the Flatpak step: syncthing is a dnf package. Opened whether
+# or not Folder Sync gets turned on: nothing listens on
+# those ports until it is. Settings > Folder Sync has the same as a button.
+if systemctl is-active --quiet firewalld \
+    && ! sudo firewall-cmd --query-service=syncthing >/dev/null 2>&1; then
+    sudo firewall-cmd --permanent --add-service=syncthing
+    sudo firewall-cmd --reload
+    echo "    opened syncthing (tcp/udp 22000, udp 21027) in firewalld"
+fi
+
 echo "==> Default apps (images, text) + user dirs"
 
 # Set explicitly rather than left to whichever installed app's .desktop

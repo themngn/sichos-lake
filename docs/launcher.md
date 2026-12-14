@@ -8,7 +8,7 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   `~/.config/quickshell/launcher-recent.json`, a few controls, every app; Apps; Games = Steam
   titles, `folder:games`; the phone; Controls = every Control Center switch, same calls as
   QuickSettings' `tileToggle`, plus the power profile; Session = power actions + the reloads;
-  Settings — Tab/Shift+Tab cycle it; Hotspot/VpnStatus poll while Controls show, via
+  Settings — Tab/Shift+Tab cycle it; Hotspot/VpnStatus/FolderSync poll while Controls show, via
   `ShellState.launcherControlsShown`), the list, and a detail pane (open by default; the
   header's info button or Ctrl+I hide/show it) whose action buttons (`actionsFor`/`runAction`;
   Ctrl+H hide, Ctrl+F add to folder) replaced the old app/plugin submenus. ← moves the arrows to the

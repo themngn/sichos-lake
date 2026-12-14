@@ -153,6 +153,15 @@ Item {
         0xf0219: [0, -74, 60, 76],
         0xf0226: [0, -66, 60, 60],
         0xf024b: [0, -60, 60, 48],
+        // Folder Sync (FolderSyncPage / SettingsFolderSyncPage)
+        0xf0d0b: [0, -63, 59, 53],  // folder sync
+        0xf04e6: [1, -75, 58, 79],  // sync
+        0xf04e7: [1, -62, 58, 52],  // sync alert
+        0xf0257: [0, -60, 60, 48],  // folder plus
+        0xf19e8: [0, -64, 60, 56],  // folder arrow down (offered folder)
+        0xf0121: [0, -56, 60, 40],  // cellphone link (a device)
+        0xf03e4: [0, -70, 60, 68],  // pause
+        0xf1a11: [0, -62, 59, 52],  // wall fire (firewall)
         0xf0255: [0, -61, 60, 50],
         0xf0284: [0, -66, 60, 60],
         0xf02a2: [0, -66, 60, 60],

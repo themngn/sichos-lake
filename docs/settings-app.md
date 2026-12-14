@@ -36,7 +36,14 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   Power Mode, Solid Background, DNS, Custom Widgets, About this System) -- keep the CC tile, launcher
   Controls and Settings labels in step. Every catalogue entry is built (`pending` is for new ones). Pages
   (`SettingsXPage.qml`, plus shared `SettingsSlider`/`SettingsStepRow`/`SettingsChoiceRow` -- the last an inline dropdown): Network (NetInfo, the Wi-Fi list with the
-  password asked inline, DNS = DnsSettings: the servers resolved really uses + Test, Automatic or a provider + blocking level, custom resolver, DNS over HTTPS, DNSSEC, Hotspot), Proton VPN (VpnStatus), Sound (AudioInfo; Applications also has the Now playing lyrics switches, LyricsSettings), Displays (Display
+  password asked inline, DNS = DnsSettings: the servers resolved really uses + Test, Automatic or a provider + blocking level, custom resolver, DNS over HTTPS, DNSSEC, Hotspot), Proton VPN (VpnStatus), Folder Sync
+  (`SettingsFolderSyncPage.qml` over `FolderSync`, see control-center.md: on/off, requests -- an offered folder
+  gets a path field --, Add a folder (path typed or picked with `zenity --file-selection --directory`, an
+  optional name, which devices get it), each folder's state/Open/Pause/Rescan/Remove and per-device sharing
+  chips, devices with Hub (introducer) / Accept its folders (autoAcceptFolders) / Pause, Add a device by ID
+  (+ optional name and address: a bare host means `tcp://host:22000`), this device's name, ID, Copy and QR
+  code (`qrencode`, what Syncthing's Android apps scan), Allow Syncthing in the firewall (`pkexec`, Fedora's
+  stock `syncthing` firewalld service) and the web UI; Remove takes a second click), Sound (AudioInfo; Applications also has the Now playing lyrics switches, LyricsSettings), Displays (Display
   Configuration = `SettingsDisplayConfig.qml` over **`DisplayConfig`** -- mode/scale/rotation/position/VRR apply+save,
   moved out of DisplaySettings' popup, which forwards to it -- laid out like other desktops: the arrangement map
   (**`MonitorArrangement.qml`**, shared with the popup: click picks, drag moves) over the picked monitor's dropdowns,
@@ -59,7 +66,7 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   `set-config` stays root-only even then, so settings go through pkexec, −/+ clicks batched into one prompt;
   restoring is Btrfs Assistant's, no `snapper rollback` on Fedora's layout), Storage & Drives (df/lsblk,
   udisksctl), About.
-  Polling singletons get a `settingsShown`/`active` the page binds (Hotspot, VpnStatus, Sichlink, AudioInfo,
+  Polling singletons get a `settingsShown`/`active` the page binds (Hotspot, VpnStatus, FolderSync, Sichlink, AudioInfo,
   NetInfo, PowerInfo), and the Loader only builds a page while the window is open. Hyprland-side settings it adds
   go in JSON the Lua reads, never edits to deployed `.lua` files, each applied live with `hyprctl eval`, the
   JSON's missing keys = the old hardcoded values: `pointer.json` (MouseSettings -> input.lua; the swipe is an

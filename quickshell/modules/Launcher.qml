@@ -110,6 +110,9 @@ PanelWindow {
             { type: "toggle", id: "vpn", group: c, name: "Proton VPN", active: VpnStatus.connected || VpnStatus.connecting,
               sub: VpnStatus.busy ? "Disconnecting…" : VpnStatus.connecting ? "Connecting…" : VpnStatus.connected ? VpnStatus.server : "",
               aliases: ["vpn", "proton"] },
+            { type: "toggle", id: "foldersync", group: c, name: "Folder Sync", active: FolderSync.running || FolderSync.pending === "on",
+              sub: FolderSync.loaded ? FolderSync.summary : "",
+              aliases: ["syncthing", "sync folders", "sync between pcs"] },
             { type: "toggle", id: "dns", group: c, name: "DNS", active: DnsSettings.active,
               sub: DnsSettings.busy ? "Switching…" : DnsSettings.error || DnsSettings.name,
               aliases: ["private dns", "dns over tls", "mullvad", "cloudflare", "quad9", "adguard"] },
@@ -1132,6 +1135,7 @@ PanelWindow {
             case "hotspot": Hotspot.toggle(); break
             case "vpn": VpnStatus.toggle(); break
             case "dns": DnsSettings.toggle(); break
+            case "foldersync": FolderSync.toggle(); break
             case "nightlight": ShellState.forceSunsetWarm(!ShellState.sunsetWarm); break
             case "hdr": HdrSettings.toggleActive(); break
             case "opaque": ShellState.setTransparencyOpaque(!ShellState.transparencyOpaque); break

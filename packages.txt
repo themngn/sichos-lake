@@ -62,6 +62,9 @@ iw                        # udev/70-sichos-hotspot.rules (adds the hotspot inter
                           # and hotspot.py (channel, connected devices)
 qrencode                  # "join this network" QR codes on the Wi-Fi and Hotspot pages
                           # (quickshell/scripts/wifi-share.py)
+syncthing                 # Folder Sync (quickshell/scripts/folder-sync.py): its packaged
+                          # user unit, started by the tile/Settings switch, not by default
+zenity                    # Settings > Folder Sync's "Choose…" folder picker
 power-profiles-daemon    # quickshell/modules/PowerProfile.qml
 pavucontrol               # quickshell/modules/Volume.qml on-click
 gnome-keyring             # secrets/SSH-agent service — pam_gnome_keyring.so's auto_start

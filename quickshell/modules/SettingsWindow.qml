@@ -340,6 +340,7 @@ FloatingWindow {
         case "snapshots": return snapshotsPage
         case "shortcuts": return shortcutsPage
         case "vpn": return vpnPage
+        case "foldersync": return folderSyncPage
         case "phone": return phonePage
         case "effects": return effectsPage
         case "accessibility": return accessibilityPage
@@ -367,6 +368,7 @@ FloatingWindow {
     Component { id: snapshotsPage; SettingsSnapshotsPage {} }
     Component { id: shortcutsPage; SettingsShortcutsPage {} }
     Component { id: vpnPage; SettingsVpnPage {} }
+    Component { id: folderSyncPage; SettingsFolderSyncPage {} }
     Component { id: phonePage; SettingsPhonePage {} }
     Component { id: effectsPage; SettingsEffectsPage {} }
     Component { id: accessibilityPage; SettingsAccessibilityPage {} }
