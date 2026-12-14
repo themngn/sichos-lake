@@ -13,7 +13,7 @@ import Quickshell.Wayland
 // video). It never sits in the way: when the pointer reaches it, it jumps to
 // the next corner of its jump list (so it takes hover -- an empty input mask would
 // make it click-through but blind to the pointer too). The camera is
-// only open while it shows -- the privacy pill's camera then lights, rightly.
+// only open while it shows (the Loader below) -- the privacy pill's camera then lights, rightly.
 // One window per monitor (shell.qml's Variants); only the one with the
 // recording (or the idle bar) shows.
 PanelWindow {
@@ -67,21 +67,32 @@ PanelWindow {
     HoverHandler { onHoveredChanged: if (hovered) win.step = (win.step + 1) % win.jumpList.length }
 
     MediaDevices { id: devices }
-    CaptureSession {
-        camera: Camera {
-            active: win.shown
-            cameraDevice: devices.defaultVideoInput
-        }
-        videoOutput: video
-    }
+    // The Camera only exists while it shows: an inactive one still holds
+    // the device open (Qt's V4L2 backend opens it for its controls as soon
+    // as cameraDevice is set -- checked in a throwaway instance, fd on
+    // /dev/video1 with active: false), which lit the privacy pill's camera
+    // all session.
     Rectangle {
         anchors.fill: parent
         color: "black"
         radius: 12
-        VideoOutput {
-            id: video
+        Loader {
             anchors.fill: parent
-            fillMode: VideoOutput.PreserveAspectCrop
+            active: win.shown
+            sourceComponent: Item {
+                CaptureSession {
+                    camera: Camera {
+                        active: true
+                        cameraDevice: devices.defaultVideoInput
+                    }
+                    videoOutput: video
+                }
+                VideoOutput {
+                    id: video
+                    anchors.fill: parent
+                    fillMode: VideoOutput.PreserveAspectCrop
+                }
+            }
         }
     }
 }
