@@ -385,14 +385,16 @@ Column {
                 required property var modelData
                 compact: true
                 clickable: false
-                active: !modelData.muted
+                // No accent badge behind the app's own icon (it framed every
+                // icon in a coloured square); the switch and the dimmed icon
+                // already say shown/muted. The icon fills the slot instead.
                 glyph: "\u{f011c}"
                 badge: Image {
                     visible: status === Image.Ready
                     anchors.centerIn: parent
-                    width: 18
-                    height: 18
-                    sourceSize: Qt.size(36, 36)
+                    width: 24
+                    height: 24
+                    sourceSize: Qt.size(48, 48)
                     asynchronous: true
                     opacity: modelData.muted ? 0.5 : 1
                     source: modelData.icon ? "file://" + modelData.icon : ""
