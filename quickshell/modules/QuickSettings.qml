@@ -2320,6 +2320,26 @@ Pill {
                                 onClicked: LyricsSettings.setShown(!LyricsSettings.shown)
                             }
                         }
+                        // The lead's current line on the bar (LyricsBar), on or
+                        // off: LyricsSettings.ticker, also in Settings > Sound.
+                        Text {
+                            id: barLyricsLink
+                            visible: lyricsLink.visible
+                            anchors.right: lyricsLink.left
+                            anchors.rightMargin: 14
+                            text: LyricsSettings.ticker ? "Hide from bar" : "Show on bar"
+                            font.family: Theme.uiFontFamily
+                            font.pixelSize: Theme.fontSize - 2
+                            color: barLyricsArea.containsMouse ? Theme.text : Theme.accent
+                            MouseArea {
+                                id: barLyricsArea
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: LyricsSettings.setTicker(!LyricsSettings.ticker)
+                            }
+                        }
                         Text {
                             id: noSources
                             visible: parent.sourceCount === 0

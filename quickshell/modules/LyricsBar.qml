@@ -3,11 +3,14 @@ import QtQuick
 import Quickshell
 
 // The lead's current lyrics line on the bar (LyricsSettings.ticker, off by
-// default; NowPlayingButton draws it), shown the way the Spotify song name
-// is (NowPlaying.qml / NowPlayingState): it slides out of the lead's icon and
-// each new line is typed in over the old one being backspaced. One state for
-// every screen, like NowPlayingState: per-bar position timers switched lines
-// up to a tick apart, so the typing ran out of step across monitors.
+// default; NowPlayingButton draws it), in the Spotify song name's look
+// (NowPlaying.qml / NowPlayingState), after the lead's icon -- which goes to
+// the end of the row while the line is up, so a line's width changing moves
+// nothing else. Unlike the song name it isn't backspaced and typed in: with a
+// line every couple of seconds that kept the eye on the bar all song. The old
+// line and the new one crossfade instead, at once, so the text never dims in
+// between. One state for every screen, like NowPlayingState: per-bar position
+// timers switched lines up to a tick apart, out of step across monitors.
 QtObject {
     id: root
 
@@ -23,35 +26,35 @@ QtObject {
         && !!root.lead && root.lead.isPlaying && !NowPlayingState.visible
 
     property real _pos: 0
-    // Looked up a little ahead so the old line's erase is done by the time
-    // the new one is sung; +0.15 is LyricsView's own lead.
-    readonly property int _line: Lyrics.lineAt(root.entry, root._pos + 0.15 + 0.17)
-    // LRC's empty lines (instrumental breaks) are "", which erases and closes.
+    // Looked up a little ahead so the crossfade is half done by the time the
+    // new line is sung; +0.15 is LyricsView's own lead.
+    readonly property int _line: Lyrics.lineAt(root.entry, root._pos + 0.15 + 0.1)
+    // LRC's empty lines (instrumental breaks) are "", which fades out and closes.
     readonly property string target: root.on && root._line >= 0 ? root.entry.lines[root._line].text : ""
+    // The line coming in and the one going out; fade 0..1 is how far between.
     property string shown: ""
-    // Out while there's text or text on its way -- not shut between two lines.
+    property string previous: ""
+    property real fade: 1
+    // Out while there's text, text on its way or a line still fading out --
+    // not shut between two lines.
     readonly property bool open: root.shown !== "" || root.target !== ""
+        || (root.previous !== "" && root.fade < 1)
+    // Whether the lead's track has a line to show at all: NowPlayingButton
+    // moves the lead's icon last on this, not on open, so the icons don't
+    // swap places at every instrumental break or pause.
+    readonly property bool synced: !!root.entry && root.entry.status === "synced"
 
-    onTargetChanged: _type.start()
+    onTargetChanged: {
+        // A quick flip back to the line going out just carries on.
+        root.previous = root.fade < 0.5 ? root.previous : root.shown
+        root.shown = root.target
+        root.fade = 0
+        _fade.restart()
+    }
 
-    // NowPlayingState.typeTimer's 14 ms a character, but a long line is
-    // erased in ~12 ticks and typed in ~28 (several characters a tick), or
-    // lines a couple of seconds apart spent all their time mid-animation and
-    // lagged the singing by a second. Short lines go exactly like a title.
-    property Timer _type: Timer {
-        id: _type
-        interval: 14
-        repeat: true
-        onTriggered: {
-            const s = root.shown, t = root.target
-            if (s !== "" && !t.startsWith(s)) {
-                root.shown = s.slice(0, Math.max(0, s.length - Math.max(1, Math.ceil(s.length / 12))))
-            } else if (s.length < t.length) {
-                root.shown = t.slice(0, s.length + Math.max(1, Math.ceil(t.length / 28)))
-            } else {
-                stop()
-            }
-        }
+    // A fade, not motion, so it keeps its timing under Reduce motion.
+    property NumberAnimation _fade: NumberAnimation {
+        target: root; property: "fade"; from: 0; to: 1; duration: 260; easing.type: Easing.InOutQuad
     }
 
     // MprisPlayer.position is worked out on every read, so a read is enough.

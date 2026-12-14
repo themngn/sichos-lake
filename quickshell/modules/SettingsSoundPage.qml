@@ -156,7 +156,7 @@ Column {
             glyph: "\u{f075a}"
             active: LyricsSettings.ticker
             title: "Lyrics on the bar"
-            subtitle: "The line being sung, typed in beside the playing app's icon like a song name"
+            subtitle: "The line being sung, beside the playing app's icon like a song name"
             trailing: Switch {
                 checked: LyricsSettings.ticker
                 onToggled: LyricsSettings.setTicker(!LyricsSettings.ticker)

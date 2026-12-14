@@ -10,7 +10,8 @@ import Quickshell
 // "artist: title" line slides out right after Spotify's icon, pushing the
 // icons after it along -- it used to replace the workspaces instead. With
 // "Lyrics on the bar" on, the line being sung comes out of the lead's icon
-// the same way (LyricsBar), each new line typed in like a new title.
+// the same way (LyricsBar), each new line crossfaded in; the lead's icon goes
+// last then, so the line's width changing never moves the other icons.
 Pill {
     id: root
     property string screenName: ""
@@ -23,20 +24,27 @@ Pill {
     // Set false to drop the badges and go by the dimming alone.
     property bool badges: false
 
-    // [{ icon, playing, spotify }], icon "" = none found (a music note stands in).
+    // [{ icon, playing, spotify, lead }], icon "" = none found (a music note
+    // stands in). lead = players[0], whose slot holds the lyrics line.
     readonly property var active: {
         const cc = root.controlCenter
         if (!cc) return []
         const out = []
         for (const p of cc.players) {
             const g = AudioInfo.appForPlayer(p)
-            out.push({ icon: root._playerIcon(p, g), playing: p.isPlaying, spotify: p === NowPlayingState.spotify })
+            out.push({ icon: root._playerIcon(p, g), playing: p.isPlaying,
+                spotify: p === NowPlayingState.spotify, lead: out.length === 0 })
         }
         for (const name of cc.streamOnlyNames) {
             const g = AudioInfo.outputGroups.find(a => a.name === name)
             // Only live streams get here (AudioInfo.outputStreams).
-            out.push({ icon: g ? g.icon : "", playing: true, spotify: false })
+            out.push({ icon: g ? g.icon : "", playing: true, spotify: false, lead: false })
         }
+        // With a lyrics line for the lead, its icon goes last: the line's
+        // width changes every few seconds, and after the last icon that only
+        // moves empty bar.
+        if (LyricsSettings.ticker && LyricsBar.synced && out.length > 1 && out[0].lead)
+            out.push(out.shift())
         return out
     }
     // MediaSource.icon's lookup: the player's desktop entry, else its
@@ -146,15 +154,17 @@ Pill {
                     }
                 }
                 // The lyrics line (LyricsBar), out of the lead's icon in the
-                // Spotify line's way: same slide, font and bold title look.
+                // Spotify line's way: same slide, font and bold title look,
+                // but the old and new line crossfade (LyricsBar.fade, the
+                // total brightness staying put) instead of being typed.
                 Item {
                     id: lyricSlot
-                    readonly property bool open: slot.index === 0 && LyricsBar.open
+                    readonly property bool open: slot.modelData.lead && LyricsBar.open
                     property bool _writer: false
                     anchors.verticalCenter: parent.verticalCenter
                     height: Theme.barHeight
                     width: open ? lyric.width + 6 : 0
-                    Behavior on width { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Theme.dur(360); easing.type: Easing.InOutCubic } }
                     // Only one slot is ever out, but the lead can change while
                     // it closes: the one that last had a width owns the value.
                     onWidthChanged: {
@@ -164,17 +174,35 @@ Pill {
                     Component.onDestruction: if (_writer) root._lyricWidth = 0
                     clip: true
                     visible: width > 0
-                    Text {
+                    // The slot is as wide as the wider of the two lines while
+                    // they crossfade, so the old one isn't cut off mid-fade.
+                    Item {
                         id: lyric
                         x: 6
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, root.lineMaxWidth)
-                        elide: Text.ElideRight
-                        text: LyricsBar.shown
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.text
+                        height: lyricIn.height
+                        width: LyricsBar.fade < 1 ? Math.max(lyricIn.width, lyricOut.width) : lyricIn.width
+                        Text {
+                            id: lyricOut
+                            width: Math.min(implicitWidth, root.lineMaxWidth)
+                            elide: Text.ElideRight
+                            text: LyricsBar.previous
+                            opacity: 1 - LyricsBar.fade
+                            visible: opacity > 0
+                            font: lyricIn.font
+                            color: Theme.text
+                        }
+                        Text {
+                            id: lyricIn
+                            width: Math.min(implicitWidth, root.lineMaxWidth)
+                            elide: Text.ElideRight
+                            text: LyricsBar.shown
+                            opacity: LyricsBar.fade
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize
+                            font.bold: true
+                            color: Theme.text
+                        }
                     }
                 }
             }

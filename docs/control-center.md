@@ -167,14 +167,16 @@ every 100 ms and re-read on the player's Seeked, the current line kept a third o
 (`Theme.dur`-scrolled; a hand scroll pauses that for 4 s); a click on a line seeks there. Plain lyrics just
 scroll. The header's "Hide lyrics" / "Show lyrics" link flips `LyricsSettings.shown` and, while on, says
 "No lyrics" / "Instrumental" / "Lyrics offline" instead. "Lyrics on the bar" (`LyricsSettings.ticker`,
-off by default) shows the lead's current synced line the way the Spotify song name is shown: it slides out
+off by default; the header's "Show on bar" / "Hide from bar" link beside the lyrics one, or Settings > Sound) shows the lead's current synced line the way the Spotify song name is shown: it slides out
 of the lead's icon in `NowPlayingButton` (same font, bold `Theme.text`, width following the text up to
-`lineMaxWidth`), and each line is backspaced and the next typed in at the title's 14 ms a character -- a long
-line several characters a tick, so the erase is done in ~170 ms and the typing in ~400 ms and it keeps up
-with the singing (the line is looked up 0.17 s early for the erase). An empty LRC line (a break) or a pause
-erases it and the slot closes. The song name wins: while `NowPlayingState`'s line is out (a Spotify track
-change or resume) the lyric erases and waits, then types back in. All of it is one `LyricsBar` singleton so
-every screen types the same characters at the same moment; on, it looks up every track.
+`lineMaxWidth`). Unlike the song name it isn't typed: a line every couple of seconds backspaced and typed
+in kept the eye on the bar all song, so the old and new line crossfade at once (260 ms, both at full
+brightness between them, no movement; looked up 0.1 s early), and while the lead's track has synced
+lyrics (`LyricsBar.synced`, not the line being out, so breaks don't reshuffle) the lead's icon goes last in
+the row, so the line's width changing only moves empty bar. An empty LRC line (a break) or a pause fades it
+out and the slot closes. The song name wins: while `NowPlayingState`'s line is out (a Spotify track change
+or resume) the lyric fades out and waits, then fades back in. All of it is one `LyricsBar` singleton so
+every screen shows the same line at the same moment; on, it looks up every track.
 
 ## Pages
 

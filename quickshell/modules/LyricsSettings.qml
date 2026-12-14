@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // Lyrics in the Now playing card (Lyrics.qml, LyricsView.qml): shown or
 // hidden from the card's own "Lyrics" link and Settings > Sound >
-// Applications, plus the current line on the bar, typed out of the lead's
+// Applications, plus the current line on the bar, out of the lead's
 // icon like the Spotify song name (LyricsBar, "Lyrics on the bar"), off by
 // default. Its key is still "ticker", from when it was a fixed-width ticker.
 QtObject {
