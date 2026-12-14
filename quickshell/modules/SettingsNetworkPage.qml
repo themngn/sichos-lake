@@ -4,8 +4,8 @@ import Quickshell.Networking
 
 // Settings > Network: the connection in use (NetInfo: address, gateway,
 // band/rate), Wi-Fi (power, the scanned list -- connect, disconnect, forget,
-// password asked inline), and DNS (DnsSettings presets, same as the Control
-// Center's Wi-Fi page) and the Hotspot (Hotspot / hotspot.py, the Control
+// password asked inline), DNS (DnsSettings: what's in use and a test,
+// Automatic or a provider and its blocking level, a custom one, DNSSEC) and the Hotspot (Hotspot / hotspot.py, the Control
 // Center's Hotspot page's calls). The list rules are WifiMenu's: one row per SSID,
 // connected, then saved, then by signal; never the hotspot's sichos-ap0.
 Column {
@@ -201,29 +201,164 @@ Column {
         }
     }
 
-    // ── DNS ──
+    // ── DNS (DnsSettings, scripts/dns.py) ──
+    // One list: Automatic or a provider (no Off -- Automatic already falls
+    // back to plain DNS), the provider's blocking level, DNSSEC.
+    Binding { target: DnsSettings; property: "watching"; value: page.shows("dns") }
+    // Custom picked but no hostname applied yet: its fields show
+    property bool dnsCustomOpen: false
     Column {
         visible: page.shows("dns")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Resolver" }
-        Repeater {
-            model: DnsSettings.presets
-            delegate: SettingsOptionRow {
-                required property var modelData
-                glyph: "\u{f0b8c}" // nf-md-dns
-                title: modelData.label
-                subtitle: modelData.desc + (modelData.host ? " · " + modelData.host : "")
-                checked: DnsSettings.current === modelData.id
-                busy: DnsSettings.busy && checked
-                available: !DnsSettings.busy
-                onClicked: if (!checked) DnsSettings.set(modelData.id)
+
+        // What systemd-resolved really uses (dns.py status), not the choice
+        SettingsRow {
+            readonly property var l: DnsSettings.link
+            readonly property string dot: l ? l.dot : "no"
+            clickable: false
+            glyph: dot === "no" ? "\u{f0b8c}" : "\u{f033e}" // nf-md-dns / lock
+            active: dot !== "no"
+            title: !l ? "Not connected"
+                : dot === "https" ? "Encrypted · HTTPS" : dot === "yes" ? "Encrypted · TLS"
+                : dot === "opportunistic" ? "Encrypted when possible" : "Not encrypted"
+            subtitle: {
+                if (!l) return "No network with a DNS server"
+                const ips = l.servers.map(s => s.ip)
+                // The provider's name only once the link really is on it
+                const t = dot === "yes" || dot === "https" ? DnsSettings.target : null
+                return (t ? t.host.replace(/^https:\/\//, "").split("/")[0] + " · " : "") + (ips.length ? ips.slice(0, 3).join(", ") + (ips.length > 3 ? " …" : "") : "No DNS server")
+            }
+            SettingsButton {
+                label: DnsSettings.testing ? "Testing…" : "Test"
+                busy: DnsSettings.testing || DnsSettings.busy
+                onClicked: DnsSettings.runTest()
             }
         }
         SettingsCaption {
-            text: DnsSettings.busy ? "Switching…" : DnsSettings.error
-                || "Applied to every network this PC connects to."
-            color: DnsSettings.error ? Theme.critical : Theme.textMuted
+            visible: !!DnsSettings.test
+            readonly property var t: DnsSettings.test || {}
+            text: !t.ok ? (t.error || "The lookup failed") + " -- nothing resolves right now."
+                : t.name + " in " + t.ms + " ms · " + (t.encrypted ? "encrypted" : "not encrypted")
+                    + " · " + (t.signed ? "signature checked" : "not signature-checked")
+            color: t.ok ? Theme.textMuted : Theme.critical
+        }
+
+        SectionLabel { text: "Server"; topPadding: 12 }
+        SettingsOptionRow {
+            glyph: "\u{f0317}"
+            title: "Automatic"
+            subtitle: "The network's own, encrypted when it can be"
+            checked: DnsSettings.mode === "auto" && !page.dnsCustomOpen
+            busy: DnsSettings.busy && checked
+            available: !DnsSettings.busy
+            onClicked: { page.dnsCustomOpen = false; DnsSettings.use("auto") }
+        }
+        // Each provider with its own options right under it: the blocking
+        // level of the picked one, the custom resolver's fields.
+        Repeater {
+            model: DnsSettings.providers
+            delegate: Column {
+                id: prov
+                required property var modelData
+                readonly property bool custom: modelData.id === "custom"
+                readonly property bool picked: custom ? page.dnsCustomOpen || DnsSettings.providerId === "custom"
+                    : DnsSettings.providerId === modelData.id && !page.dnsCustomOpen
+                readonly property var variant: DnsSettings.variantOf(modelData.id)
+                width: parent.width
+                spacing: 6
+                SettingsOptionRow {
+                    glyph: prov.custom ? "\u{f0493}" : "\u{f0b8c}" // cog / dns
+                    title: prov.modelData.name
+                    subtitle: prov.custom && DnsSettings.customHost ? DnsSettings.customHost : prov.modelData.desc
+                    checked: prov.picked
+                    busy: DnsSettings.busy && checked
+                    available: !DnsSettings.busy
+                    onClicked: {
+                        page.dnsCustomOpen = prov.custom && !DnsSettings.customHost
+                        DnsSettings.use(prov.modelData.id)
+                    }
+                }
+                SettingsCard {
+                    visible: prov.picked && prov.modelData.variants.length > 1
+                    glyph: "\u{f0565}" // shield-check
+                    title: "Blocking"
+                    subtitle: prov.variant ? prov.variant.desc : ""
+                    SettingsSegmented {
+                        width: parent.width
+                        options: prov.modelData.variants.map(x => ({ value: x.id, label: x.label }))
+                        current: prov.variant ? prov.variant.id : ""
+                        busy: DnsSettings.busy
+                        onPicked: v => DnsSettings.setVariant(prov.modelData.id, v)
+                    }
+                }
+                Column {
+                    visible: prov.custom && prov.picked
+                    width: parent.width
+                    spacing: 6
+                    SettingsField {
+                        id: customHost
+                        glyph: "\u{f0b8c}"
+                        placeholder: DnsSettings.doh ? "Hostname or https:// address" : "Hostname, e.g. dns.example.com"
+                        text: DnsSettings.customHost
+                        onAccepted: customIps.focusField()
+                    }
+                    SettingsField {
+                        id: customIps
+                        glyph: "\u{f0317}"
+                        placeholder: "Addresses (optional)"
+                        text: DnsSettings.customIps
+                        onAccepted: useCustom.clicked()
+                        SettingsButton {
+                            id: useCustom
+                            accent: true
+                            label: DnsSettings.busy ? "Checking…" : "Use"
+                            busy: DnsSettings.busy || customHost.text.trim() === ""
+                            onClicked: {
+                                if (customHost.text.trim() === "") return
+                                page.dnsCustomOpen = false
+                                DnsSettings.setCustom(customHost.text, customIps.text)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SettingsCaption {
+            text: DnsSettings.busy ? "Checking the server…"
+                : DnsSettings.error || (DnsSettings.active
+                    ? "Every lookup goes to this server, encrypted, on every network. A server that can't be reached is refused before anything changes."
+                    : "Falls back to unencrypted DNS where the network's server doesn't support encryption.")
+            color: DnsSettings.error && !DnsSettings.busy ? Theme.critical : Theme.textMuted
+        }
+
+        SectionLabel { text: "Security"; topPadding: 12 }
+        SettingsRow {
+            glyph: "\u{f033e}" // lock
+            title: "DNS over HTTPS"
+            active: DnsSettings.doh && DnsSettings.active
+            available: DnsSettings.active
+            subtitle: !DnsSettings.active ? "With a provider only"
+                : DnsSettings.doh ? "Looks like web traffic, so networks that block DNS over TLS let it through"
+                : "Off · DNS over TLS"
+            Switch {
+                checked: DnsSettings.doh
+                opacity: DnsSettings.busy ? 0.5 : 1
+                onToggled: DnsSettings.setDoh(!DnsSettings.doh)
+            }
+        }
+        SettingsRow {
+            glyph: "\u{f0565}" // shield-check
+            title: "DNSSEC"
+            active: DnsSettings.dnssec
+            subtitle: !DnsSettings.dnssec ? "Off · answers aren't signature-checked"
+                : DnsSettings.active ? "Answers that aren't signed correctly are rejected"
+                : "Signatures checked when the network's server passes them on"
+            Switch {
+                checked: DnsSettings.dnssec
+                opacity: DnsSettings.busy ? 0.5 : 1
+                onToggled: DnsSettings.setDnssec(!DnsSettings.dnssec)
+            }
         }
     }
 

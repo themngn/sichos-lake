@@ -33,10 +33,10 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   `quickshell/` to see undeployed edits) -- look at the pages after a change instead of guessing. The
   sidebar is keyboard-driven like the launcher's rail (`navKeys`: ↑/↓ move and open, →/Enter open a parent, ←
   close it, Ctrl+1..9 a group, `/` or typing searches). A feature has one name on every surface (Do Not Disturb,
-  Power Mode, Solid Background, Private DNS, Custom Widgets, About this System) -- keep the CC tile, launcher
+  Power Mode, Solid Background, DNS, Custom Widgets, About this System) -- keep the CC tile, launcher
   Controls and Settings labels in step. Every catalogue entry is built (`pending` is for new ones). Pages
   (`SettingsXPage.qml`, plus shared `SettingsSlider`/`SettingsStepRow`/`SettingsChoiceRow` -- the last an inline dropdown): Network (NetInfo, the Wi-Fi list with the
-  password asked inline, DnsSettings, Hotspot), Proton VPN (VpnStatus), Sound (AudioInfo; Applications also has the Now playing lyrics switches, LyricsSettings), Displays (Display
+  password asked inline, DNS = DnsSettings: the servers resolved really uses + Test, Automatic or a provider + blocking level, custom resolver, DNS over HTTPS, DNSSEC, Hotspot), Proton VPN (VpnStatus), Sound (AudioInfo; Applications also has the Now playing lyrics switches, LyricsSettings), Displays (Display
   Configuration = `SettingsDisplayConfig.qml` over **`DisplayConfig`** -- mode/scale/rotation/position/VRR apply+save,
   moved out of DisplaySettings' popup, which forwards to it -- laid out like other desktops: the arrangement map
   (**`MonitorArrangement.qml`**, shared with the popup: click picks, drag moves) over the picked monitor's dropdowns,

@@ -189,8 +189,8 @@ every screen shows the same line at the same moment; on, it looks up every track
   their devices).
 - Wi-Fi (`qs-wifi`) is `WifiMenu.qml` -- the network list on top, and pinned to the column's bottom edge
   (the page takes its host's full height, sized from implicitHeight so it doesn't feed back) the Hotspot
-  row (switch + chevron to `qs-hotspot`, whose back arrow returns to Wi-Fi), DNS (Default / Mullvad Base)
-  and Network settings; neither is a tile anymore. Quickshell's `WifiNetwork.signalStrength` is 0..1, not
+  row (switch + chevron to `qs-hotspot`, whose back arrow returns to Wi-Fi), DNS (switch: Automatic <-> the
+  last provider; chevron opens Settings > DNS) and Network settings; neither is a tile anymore. Quickshell's `WifiNetwork.signalStrength` is 0..1, not
   a percentage.
 - The toggle-row popups (HDR, Night Light, Stay Awake, Game Focus) and System Update are also its pages
   (`qs-hdr` etc.) -- its own instances with `backPopupId` set.
@@ -225,9 +225,15 @@ Its switches persist: Stay Awake, Silence (with a timed mute's deadline), Night 
 schedule, and Bluetooth on/off (BlueZ's AutoEnable re-powers it every boot otherwise) in
 `~/.config/quickshell/shell-state.json` (`ShellState`); Game Focus in `game-focus.json`; Lid Close (sleep /
 screen off when another monitor is connected; `LidSettings`, read by `hypr/keybindings.lua`'s lid binds on
-every close) in `lid-close.json`; the pen tablet in `tablet.json`; DNS (Default / Mullvad Base over DNS
-over TLS; `DnsSettings` + `scripts/dns.sh`, set per connection and re-applied as networks connect -- NM's
-global DNS silently drops `dns+tls://` over D-Bus) in `dns.json`; Now playing's lyrics and the bar line
+every close) in `lid-close.json`; the pen tablet in `tablet.json`; DNS (Automatic = the network's servers, opportunistic
+DNS over TLS -- no Off, Automatic already falls back to plain -- or a provider: Mullvad, Cloudflare, Quad9, AdGuard,
+Google with their blocking levels, or a custom hostname, DNS over TLS required; DNSSEC switch = `yes` with a provider,
+`allow-downgrade` with Automatic; DNS over HTTPS switch (a provider only): systemd-resolved has no DoH, so `dns.py`
+runs dnscrypt-proxy (packages.txt) as the transient user unit `sichos-doh` on 127.0.0.1:5300 with the provider as
+static sdns:// stamps, and the connections point at `dns+udp://127.0.0.1:5300` (NM refuses `IP:port`); `DnsSettings` + `scripts/dns.py`, set per connection and re-applied as networks
+connect -- NM's global DNS silently drops `dns+tls://` over D-Bus; a provider is checked with a TLS handshake on 853
+before anything changes, since strict DoT to an unreachable resolver means no DNS at all; the connections it changed
+are listed in `~/.local/state/sichos/dns-connections`) in `dns.json`; Now playing's lyrics and the bar line
 (`LyricsSettings`) in `lyrics.json`; Dictation (`Dictation`, read by `scripts/dictation.py` on every press) in
 `dictation.json`; HDR in `hdr-monitors.json` (re-applied
 after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own

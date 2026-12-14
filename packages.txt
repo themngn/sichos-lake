@@ -55,6 +55,9 @@ NetworkManager-wifi      # wifi device plugin — without it NM treats wlan devi
 dnsmasq                   # NetworkManager's ipv4.method=shared runs it for DHCP/DNS on
                           # the Control Center's hotspot (quickshell/scripts/hotspot.py);
                           # without it the hotspot fails to start
+dnscrypt-proxy            # Settings > DNS's "DNS over HTTPS": quickshell/scripts/dns.py runs
+                          # it as the user's sichos-doh unit (systemd-resolved has no DoH);
+                          # its own system service stays disabled
 iw                        # udev/70-sichos-hotspot.rules (adds the hotspot interface)
                           # and hotspot.py (channel, connected devices)
 qrencode                  # "join this network" QR codes on the Wi-Fi and Hotspot pages

@@ -11,7 +11,7 @@ import Quickshell.Networking
 // network" QR code and the password (both hidden until asked for), security,
 // signal, address, connect/forget (scripts/wifi-share.py reads the secret).
 // Below the list: Hotspot (switch + its page, "qs-hotspot") and DNS
-// (Default / Mullvad Base, DnsSettings). Scans only while shown.
+// (switch; the chevron opens Settings > DNS). Scans only while shown.
 //
 // The password field isn't a TextInput: a popup surface never gets keyboard
 // focus, so while it's open this item is ShellState.keySink and the bar
@@ -460,47 +460,25 @@ MorphContent {
                 onToggled: Hotspot.toggle()
             }
         }
+        // DNS: the switch goes between Automatic and the last provider;
+        // the providers, custom resolver and DNSSEC are in Settings > DNS.
         PageRow {
             glyph: "\u{f0b8c}"
             title: "DNS"
-            clickable: false
-            active: DnsSettings.current !== "auto"
+            active: DnsSettings.active
             busy: DnsSettings.busy
-            subtitle: DnsSettings.busy ? "Switching…" : DnsSettings.error || DnsSettings.desc
-            Row {
-                spacing: 2
-                anchors.verticalCenter: parent.verticalCenter
-                Repeater {
-                    model: DnsSettings.presets
-                    delegate: Rectangle {
-                        id: dnsButton
-                        required property var modelData
-                        readonly property bool selected: DnsSettings.current === dnsButton.modelData.id
-                        width: dnsLabel.implicitWidth + 16
-                        height: Theme.controlHeight - 2
-                        radius: Theme.controlRadius
-                        color: dnsButton.selected ? Theme.selectedFill : dnsArea.containsMouse ? Theme.hoverFill : "transparent"
-                        border.color: Theme.controlBorder
-                        border.width: 1
-                        opacity: DnsSettings.busy ? 0.5 : 1
-                        Text {
-                            id: dnsLabel
-                            anchors.centerIn: parent
-                            text: dnsButton.modelData.label
-                            font.family: Theme.uiFontFamily
-                            font.pixelSize: Theme.fontSize - 2
-                            color: dnsButton.selected ? Theme.text : Theme.textMuted
-                        }
-                        MouseArea {
-                            id: dnsArea
-                            anchors.fill: parent
-                            enabled: !DnsSettings.busy
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: DnsSettings.set(dnsButton.modelData.id)
-                        }
-                    }
-                }
+            subtitle: DnsSettings.busy ? "Switching…" : DnsSettings.error
+                || (DnsSettings.active ? DnsSettings.name + " · encrypted" : "Automatic · the network's own")
+            chevron: true
+            onClicked: more()
+            onMore: {
+                ShellState.activePopup = ""
+                SettingsState.open("dns")
+            }
+            Switch {
+                checked: DnsSettings.active
+                opacity: DnsSettings.busy ? 0.5 : 1
+                onToggled: if (!DnsSettings.busy) DnsSettings.toggle()
             }
         }
 

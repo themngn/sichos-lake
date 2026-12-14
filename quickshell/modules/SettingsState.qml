@@ -34,8 +34,8 @@ Singleton {
           children: [
             { id: "wifi", name: "Wi-Fi", glyph: "\u{f05a9}", pending: false,
               keywords: "wireless network password connection ethernet ip gateway airplane" },
-            { id: "dns", name: "Private DNS", glyph: "\u{f0317}", pending: false,
-              keywords: "dns mullvad over tls privacy resolver" },
+            { id: "dns", name: "DNS", glyph: "\u{f0317}", pending: false,
+              keywords: "private dns over tls encrypted privacy resolver mullvad cloudflare quad9 adguard google ad blocking custom server cache" },
             { id: "hotspot", name: "Hotspot", glyph: "\u{f0003}", pending: false,
               keywords: "tethering share access point" }
           ] },
