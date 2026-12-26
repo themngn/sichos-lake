@@ -39,6 +39,9 @@
 # on in the sub-POLL_INTERVAL gap between a check and a same-tick reissue,
 # that reissue would still toggle it off -- far smaller window than before,
 # not eliminated.)
+# Since fixed at the source: only the string form toggles (the argument is
+# ignored); the loop now calls screen_sleep.lua's SichosDpms.on(), which
+# passes a table (a no-op when lit) and also clears its black shader.
 #
 # Also fires the same wallpaper IPC call autostart.lua uses at login,
 # backgrounded, before the loop starts: on some real resumes (confirmed
@@ -91,7 +94,7 @@ while [ "$tick" -lt "$max_ticks" ]; do
         exit 0
     fi
     if [ $(( tick % REISSUE_TICKS )) -eq 0 ]; then
-        hyprctl eval 'hl.dispatch(hl.dsp.dpms("on"))' >/dev/null 2>&1
+        hyprctl eval 'SichosDpms.on()' >/dev/null 2>&1
     fi
     sleep "$POLL_INTERVAL"
     tick=$((tick + 1))

@@ -56,7 +56,7 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   Screenshots, Screen Recording = `ScreenRecord`'s settings, see control-center.md, Dictation =
   `SettingsDictation.qml`, see dictation.md), Windows & Workspaces, Shortcuts (a hand-written cheat sheet -- a new bind in keybindings.lua belongs
   there too), Notifications & Focus (DND, toast length = `ShellState.toastSeconds`, Game Focus), Power (incl. the idle
-  timers = **`IdleSettings`**, moved out of IdlePopup, which now only shows it), Privacy & Security
+  timers = **`IdleSettings`**, moved out of IdlePopup, which now only shows it; it also writes the fixed 30s screen-off on the lock screen), Privacy & Security
   (`scripts/system-status.py`: firewalld/sshd/fail2ban state -- firewalld's queries are polkit-gated and prompt
   from the session, so its rules are read only on request -- portal permissions, History & Recents with clear
   actions), Date, Time & Language (TimeRegion; names/samples/picker rows are **`LocaleNames`**, moved out of

@@ -130,7 +130,8 @@ area you're changing, and keep it in step with the code the same way as this fil
   on save — no restart needed for most changes. Uses the Lua-config build of Hyprland from the
   `lionheartp/Hyprland` COPR (not the standard `hyprland.conf` format), split into per-concern files
   required from `hyprland.lua` (`monitors`, `autostart`, `env`, `permissions`, `look_and_feel`, `layouts`,
-  `misc`, `input`, `keybindings`, `workspaces`, `window_rules`), plus `programs.lua` (terminal/browser/
+  `misc`, `screen_sleep` (idle screen-off; black instead of dpms on monitors that can't stay in standby),
+  `input`, `keybindings`, `workspaces`, `window_rules`), plus `programs.lua` (terminal/browser/
   file manager, required by `keybindings.lua`; install.sh's browser choice patches its deployed copy and
   `update.sh`'s `patch_like_deployed` carries that over). `workspaces.lua` implements a dynamic
   workspace pool (SUPER+N binds, monitor hotplug, persisted state under `~/.local/state/sichos/`) —

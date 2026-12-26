@@ -230,6 +230,20 @@ sys_changes() {
     done
 }
 
+# Adds the lock screen's screen-off listeners to hypridle.conf $1, the same
+# text IdleSettings.qml writes (see patch_like_deployed's hypridle case)
+add_locked_off() {
+    local file="$1" lock t
+    sed -i -E 's/hl\.dispatch\(hl\.dsp\.dpms\("(on|off)"\)\)/SichosDpms.\1()/g' "$file"
+    lock="$(grep -B1 -E '^ *on-timeout *= *pidof hyprlock' "$file" | sed -n 's/^ *timeout *= *\([0-9]*\).*/\1/p' | head -1)"
+    for t in 30 ${lock:+$((lock + 30))}; do
+        printf '\nlistener {\n    timeout = %s\n' "$t"
+        [ "$t" = 30 ] && printf '    ignore_inhibit = true\n'
+        printf '    on-timeout = pgrep -x hyprlock >/dev/null && %s\n' "hyprctl eval 'SichosDpms.off()'"
+        printf '    on-resume = %s\n}\n' "hyprctl eval 'SichosDpms.on()'"
+    done >> "$file"
+}
+
 # Re-applies install.sh's deploy-time edits of hypr files, and settings the
 # shell's UI keeps in deployed files, to $2 (a staged copy of repo file $1),
 # detecting them from $3 (the deployed copy). Keep in sync with install.sh's
@@ -270,7 +284,14 @@ patch_like_deployed() {
             # Everything from the first listener block on is owned by the idle
             # idle timers (IdleSettings.qml regenerates it): keep the deployed one
             if [ -f "$ref" ] && grep -q '^listener *{' "$ref"; then
+                # Listeners written before the lock screen's own screen-off
+                # (IdleSettings._lockedOff) get it added, and the toggling
+                # dpms("off") replaced. Only when the staged version has it:
+                # rendering an older rev must still match what it deployed.
+                id=""
+                if grep -q 'pgrep -x hyprlock' "$file" && ! grep -q 'pgrep -x hyprlock' "$ref"; then id=1; fi
                 { sed '/^listener *{/,$d' "$file"; sed -n '/^listener *{/,$p' "$ref"; } > "$file.tmp" && mv -f "$file.tmp" "$file"
+                [ -n "$id" ] && add_locked_off "$file"
             fi ;;
         hypr/programs.lua)
             if [ -f "$ref" ]; then

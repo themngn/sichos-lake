@@ -51,13 +51,26 @@ Singleton {
         const text = _conf.text()
         const dimMatch = /listener\s*\{\s*timeout\s*=\s*(\d+)\s*\n\s*on-timeout\s*=\s*quickshell ipc call idledim/.exec(text)
         const lockMatch = /listener\s*\{\s*timeout\s*=\s*(\d+)\s*\n\s*on-timeout\s*=\s*pidof hyprlock/.exec(text)
-        const offMatch = /listener\s*\{\s*timeout\s*=\s*(\d+)\s*\n\s*on-timeout\s*=\s*hyprctl eval[^\n]*dpms/.exec(text)
+        const offMatch = /listener\s*\{\s*timeout\s*=\s*(\d+)\s*\n\s*on-timeout\s*=\s*hyprctl eval[^\n]*[dD]pms/.exec(text)
         root.lockNever = !lockMatch
         if (lockMatch) root.lockTotal = Math.floor(+lockMatch[1] / 60)
         root.offNever = !offMatch
         if (offMatch) root.offTotal = Math.floor(+offMatch[1] / 60)
         root.dimNever = !dimMatch
         if (dimMatch && lockMatch) root.dimSeconds = Math.max(0, +lockMatch[1] - +dimMatch[1])
+    }
+
+    readonly property int lockedOffSeconds: 30
+    // hypr/screen_sleep.lua: dpms, or black where standby doesn't hold
+    function _dpms(action) {
+        return "hyprctl eval 'SichosDpms." + action + "()'"
+    }
+    // pgrep, not pidof: _load() finds the lock timer by "pidof hyprlock"
+    function _lockedOff(seconds, ignoreInhibit) {
+        return "listener {\n    timeout = " + seconds
+            + (ignoreInhibit ? "\n    ignore_inhibit = true" : "")
+            + "\n    on-timeout = pgrep -x hyprlock >/dev/null && " + root._dpms("off")
+            + "\n    on-resume = " + root._dpms("on") + "\n}\n"
     }
 
     // Each save restarts hypridle, so not one per click
@@ -79,9 +92,14 @@ Singleton {
         }
         if (!root.offNever) {
             listeners += "listener {\n    timeout = " + root.offTotal * 60
-                + "\n    on-timeout = hyprctl eval 'hl.dispatch(hl.dsp.dpms(\"off\"))'"
-                + "\n    on-resume = hyprctl eval 'hl.dispatch(hl.dsp.dpms(\"on\"))'\n}\n"
+                + "\n    on-timeout = " + root._dpms("off")
+                + "\n    on-resume = " + root._dpms("on") + "\n}\n\n"
         }
+        // Screens off 30s into the lock screen, whatever the timers above
+        // say -- why it takes two listeners: hypridle.conf's comment.
+        listeners += root._lockedOff(root.lockedOffSeconds, true)
+        if (!root.lockNever)
+            listeners += "\n" + root._lockedOff(root.lockTotal * 60 + root.lockedOffSeconds, false)
         const text = _conf.text()
         _conf.setText(/listener\s*\{/.test(text)
             ? text.replace(/listener\s*\{[\s\S]*/, listeners)
