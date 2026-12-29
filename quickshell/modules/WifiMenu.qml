@@ -236,185 +236,190 @@ MorphContent {
             font.pixelSize: Theme.fontSize - 1
         }
 
-        SectionLabel {
+        Column {
             visible: !!menu.device && menu.wifiOn
-            text: menu.networks.length === 0 ? "Searching…" : "Networks"
-        }
-
-        // Scrolls past ~8 rows so a busy neighbourhood doesn't make the card
-        // taller than the screen.
-        Flickable {
-            id: list
-            visible: !!menu.device && menu.wifiOn && menu.networks.length > 0
             width: parent.width
-            height: Math.min(listColumn.implicitHeight, 8 * 44 + 7 * 6)
-            contentHeight: listColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            spacing: 6
+            SectionLabel {
+                visible: !!menu.device && menu.wifiOn
+                text: menu.networks.length === 0 ? "Searching…" : "Networks"
+            }
 
-            Column {
-                id: listColumn
-                width: list.width
-                spacing: 6
+            // Scrolls past ~8 rows so a busy neighbourhood doesn't make the card
+            // taller than the screen.
+            Flickable {
+                id: list
+                visible: !!menu.device && menu.wifiOn && menu.networks.length > 0
+                width: parent.width
+                height: Math.min(listColumn.implicitHeight, 8 * 44 + 7 * 6)
+                contentHeight: listColumn.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-                Repeater {
-                    model: menu.networks
+                Column {
+                    id: listColumn
+                    width: list.width
+                    spacing: 6
 
-                    delegate: Column {
-                        id: entry
-                        required property var modelData
-                        readonly property bool asking: menu.passwordFor === entry.modelData
-                        width: listColumn.width
-                        spacing: 4
+                    Repeater {
+                        model: menu.networks
 
-                        // A wrong/missing password comes back as a failed
-                        // connection: ask (again) right here.
-                        Connections {
-                            target: entry.modelData
-                            function onConnectionFailed(reason) {
-                                if (reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout
-                                    || reason === ConnectionFailReason.WifiClientFailed)
-                                    menu.askPassword(entry.modelData, "Couldn't connect — check the password")
-                            }
-                        }
+                        delegate: Column {
+                            id: entry
+                            required property var modelData
+                            readonly property bool asking: menu.passwordFor === entry.modelData
+                            width: listColumn.width
+                            spacing: 4
 
-                        PageRow {
-                            compact: true
-                            glyph: menu.signalGlyph(entry.modelData)
-                            title: entry.modelData.name
-                            subtitle: menu.statusText(entry.modelData)
-                            subtitleColor: entry.modelData.connected ? Theme.success : Theme.textMuted
-                            active: entry.modelData.connected
-                            selected: entry.modelData.connected || entry.asking
-                            // Saved networks: their details (share, forget)
-                            // -- the Control Center tiles' chevron.
-                            chevron: entry.modelData.known
-                            onMore: menu.openDetail(entry.modelData)
-                            onClicked: entry.asking ? menu.cancelPassword()
-                                : entry.modelData.connected ? menu.openDetail(entry.modelData)
-                                : menu.activate(entry.modelData)
-
-                            Rectangle {
-                                visible: entry.modelData.connected
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: discLabel.implicitWidth + 16
-                                height: Theme.controlHeight - 2
-                                radius: Theme.controlRadius
-                                color: discArea.containsMouse ? Theme.hoverFill : "transparent"
-                                border.color: Theme.controlBorder
-                                border.width: 1
-                                Text {
-                                    id: discLabel
-                                    anchors.centerIn: parent
-                                    text: "Disconnect"
-                                    color: Theme.text
-                                    font.family: Theme.uiFontFamily
-                                    font.pixelSize: Theme.fontSize - 2
-                                }
-                                MouseArea {
-                                    id: discArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: entry.modelData.disconnect()
+                            // A wrong/missing password comes back as a failed
+                            // connection: ask (again) right here.
+                            Connections {
+                                target: entry.modelData
+                                function onConnectionFailed(reason) {
+                                    if (reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout
+                                        || reason === ConnectionFailReason.WifiClientFailed)
+                                        menu.askPassword(entry.modelData, "Couldn't connect — check the password")
                                 }
                             }
-                        }
 
-                        // Password row
-                        Column {
-                            visible: entry.asking
-                            width: parent.width
-                            spacing: 6
+                            PageRow {
+                                compact: true
+                                glyph: menu.signalGlyph(entry.modelData)
+                                title: entry.modelData.name
+                                subtitle: menu.statusText(entry.modelData)
+                                subtitleColor: entry.modelData.connected ? Theme.success : Theme.textMuted
+                                active: entry.modelData.connected
+                                selected: entry.modelData.connected || entry.asking
+                                // Saved networks: their details (share, forget)
+                                // -- the Control Center tiles' chevron.
+                                chevron: entry.modelData.known
+                                onMore: menu.openDetail(entry.modelData)
+                                onClicked: entry.asking ? menu.cancelPassword()
+                                    : entry.modelData.connected ? menu.openDetail(entry.modelData)
+                                    : menu.activate(entry.modelData)
 
-                            Row {
-                                spacing: 6
                                 Rectangle {
-                                    width: entry.width - connectButton.width - 6
-                                    height: Theme.controlHeight + 4
+                                    visible: entry.modelData.connected
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: discLabel.implicitWidth + 16
+                                    height: Theme.controlHeight - 2
                                     radius: Theme.controlRadius
-                                    color: "transparent"
+                                    color: discArea.containsMouse ? Theme.hoverFill : "transparent"
+                                    border.color: Theme.controlBorder
                                     border.width: 1
-                                    border.color: Theme.accent
-
                                     Text {
-                                        id: pwText
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 10
-                                        anchors.right: eye.left
-                                        anchors.rightMargin: 6
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: menu.password.length === 0 ? "Password"
-                                            : menu.showPassword ? menu.password : "•".repeat(menu.password.length)
-                                        color: menu.password.length === 0 ? Theme.textDim : Theme.text
-                                        elide: Text.ElideLeft
-                                        font.family: Theme.uiFontFamily
-                                        font.pixelSize: Theme.fontSize - 1
-                                    }
-                                    // Caret, since there's no real TextInput.
-                                    Rectangle {
-                                        x: pwText.x + (menu.password.length === 0 ? 0 : Math.min(pwText.contentWidth, pwText.width)) + 1
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 1
-                                        height: Theme.fontSize + 2
-                                        color: Theme.text
-                                        SequentialAnimation on opacity {
-                                            running: entry.asking
-                                            loops: Animation.Infinite
-                                            NumberAnimation { to: 0; duration: 500 }
-                                            NumberAnimation { to: 1; duration: 500 }
-                                        }
-                                    }
-                                    Text {
-                                        id: eye
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 8
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: menu.showPassword ? "\u{f06d0}" : "\u{f0208}" // eye_off / eye
-                                        color: eyeArea.containsMouse ? Theme.text : Theme.textMuted
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSize + 1
-                                        MouseArea {
-                                            id: eyeArea
-                                            anchors.fill: parent
-                                            anchors.margins: -4
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: menu.showPassword = !menu.showPassword
-                                        }
-                                    }
-                                }
-                                Rectangle {
-                                    id: connectButton
-                                    width: connectLabel.implicitWidth + 20
-                                    height: Theme.controlHeight + 4
-                                    radius: Theme.controlRadius
-                                    color: connectArea.containsMouse ? Theme.accentHover : Theme.accent
-                                    opacity: menu.password.length > 0 ? 1 : 0.5
-                                    Text {
-                                        id: connectLabel
+                                        id: discLabel
                                         anchors.centerIn: parent
-                                        text: "Connect"
-                                        color: Theme.textOnLight
+                                        text: "Disconnect"
+                                        color: Theme.text
                                         font.family: Theme.uiFontFamily
-                                        font.pixelSize: Theme.fontSize - 1
-                                        font.bold: true
+                                        font.pixelSize: Theme.fontSize - 2
                                     }
                                     MouseArea {
-                                        id: connectArea
+                                        id: discArea
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: menu.submitPassword()
+                                        onClicked: entry.modelData.disconnect()
                                     }
                                 }
                             }
-                            Text {
-                                visible: menu.error !== ""
-                                text: menu.error
-                                color: Theme.danger
-                                font.family: Theme.uiFontFamily
-                                font.pixelSize: Theme.fontSize - 2
+
+                            // Password row
+                            Column {
+                                visible: entry.asking
+                                width: parent.width
+                                spacing: 6
+
+                                Row {
+                                    spacing: 6
+                                    Rectangle {
+                                        width: entry.width - connectButton.width - 6
+                                        height: Theme.controlHeight + 4
+                                        radius: Theme.controlRadius
+                                        color: "transparent"
+                                        border.width: 1
+                                        border.color: Theme.accent
+
+                                        Text {
+                                            id: pwText
+                                            anchors.left: parent.left
+                                            anchors.leftMargin: 10
+                                            anchors.right: eye.left
+                                            anchors.rightMargin: 6
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: menu.password.length === 0 ? "Password"
+                                                : menu.showPassword ? menu.password : "•".repeat(menu.password.length)
+                                            color: menu.password.length === 0 ? Theme.textDim : Theme.text
+                                            elide: Text.ElideLeft
+                                            font.family: Theme.uiFontFamily
+                                            font.pixelSize: Theme.fontSize - 1
+                                        }
+                                        // Caret, since there's no real TextInput.
+                                        Rectangle {
+                                            x: pwText.x + (menu.password.length === 0 ? 0 : Math.min(pwText.contentWidth, pwText.width)) + 1
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 1
+                                            height: Theme.fontSize + 2
+                                            color: Theme.text
+                                            SequentialAnimation on opacity {
+                                                running: entry.asking
+                                                loops: Animation.Infinite
+                                                NumberAnimation { to: 0; duration: 500 }
+                                                NumberAnimation { to: 1; duration: 500 }
+                                            }
+                                        }
+                                        Text {
+                                            id: eye
+                                            anchors.right: parent.right
+                                            anchors.rightMargin: 8
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: menu.showPassword ? "\u{f06d0}" : "\u{f0208}" // eye_off / eye
+                                            color: eyeArea.containsMouse ? Theme.text : Theme.textMuted
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Theme.fontSize + 1
+                                            MouseArea {
+                                                id: eyeArea
+                                                anchors.fill: parent
+                                                anchors.margins: -4
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: menu.showPassword = !menu.showPassword
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        id: connectButton
+                                        width: connectLabel.implicitWidth + 20
+                                        height: Theme.controlHeight + 4
+                                        radius: Theme.controlRadius
+                                        color: connectArea.containsMouse ? Theme.accentHover : Theme.accent
+                                        opacity: menu.password.length > 0 ? 1 : 0.5
+                                        Text {
+                                            id: connectLabel
+                                            anchors.centerIn: parent
+                                            text: "Connect"
+                                            color: Theme.textOnLight
+                                            font.family: Theme.uiFontFamily
+                                            font.pixelSize: Theme.fontSize - 1
+                                            font.bold: true
+                                        }
+                                        MouseArea {
+                                            id: connectArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: menu.submitPassword()
+                                        }
+                                    }
+                                }
+                                Text {
+                                    visible: menu.error !== ""
+                                    text: menu.error
+                                    color: Theme.critical
+                                    font.family: Theme.uiFontFamily
+                                    font.pixelSize: Theme.fontSize - 2
+                                }
                             }
                         }
                     }
@@ -704,7 +709,7 @@ MorphContent {
         Text {
             anchors.centerIn: parent
             text: db.label
-            color: db.danger && dbArea.containsMouse ? Theme.danger : Theme.text
+            color: db.danger && dbArea.containsMouse ? Theme.critical : Theme.text
             font.family: Theme.uiFontFamily
             font.pixelSize: Theme.fontSize - 1
         }

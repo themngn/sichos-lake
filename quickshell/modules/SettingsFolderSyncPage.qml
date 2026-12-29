@@ -85,7 +85,7 @@ Column {
         }
         SettingsCaption {
             text: !FolderSync.installed ? "Syncthing isn't installed yet: run ./update.sh system in sichos-lake (or sudo dnf install syncthing)."
-                : "Syncthing keeps folders the same on every device they're shared with, directly between them -- no cloud. "
+                : "Syncthing keeps folders the same on every device they're shared with, directly between them, with no cloud. "
                   + "An always-on device (a phone, a server) as the hub passes changes on while the others are off."
         }
     }
@@ -466,7 +466,7 @@ Column {
             visible: FolderSync.running
             glyph: "\u{f059f}"
             title: "Syncthing web interface"
-            subtitle: "Ignore patterns, versioning and everything else -- " + FolderSync.guiUrl
+            subtitle: "Ignore patterns, versioning and everything else · " + FolderSync.guiUrl
             chevron: true
             onClicked: FolderSync.openWebUi()
             onMore: FolderSync.openWebUi()

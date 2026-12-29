@@ -590,7 +590,7 @@ Pill {
             // Pen tablet (TabletSettings.qml): the tap opens its page --
             // there's no one obvious thing to switch.
             case "tablet": return {
-                glyph: "\u{f04f7}", label: "Pen tablet", short: "Tablet",
+                glyph: "\u{f04f7}", label: "Pen Tablet", short: "Tablet",
                 sub: !TabletSettings.connected ? "Not connected" : TabletSettings.friendly(TabletSettings.output),
                 detail: [TabletSettings.relative ? "Mouse mode" : "Pen mode",
                     TabletSettings.rotation ? TabletSettings.rotation + "°" : ""].filter(t => t).join(" · "),
@@ -1361,7 +1361,7 @@ Pill {
                             spacing: 2
                             Repeater {
                                 model: [
-                                    { profile: UP.PowerProfile.PowerSaver, glyph: "\u{f032a}", name: "Power saver" },  // nf-md-leaf
+                                    { profile: UP.PowerProfile.PowerSaver, glyph: "\u{f032a}", name: "Power Saver" },  // nf-md-leaf
                                     { profile: UP.PowerProfile.Balanced, glyph: "\u{f05d1}", name: "Balanced" },       // nf-md-scale_balance
                                     { profile: UP.PowerProfile.Performance, glyph: "\u{f04c5}", name: "Performance" }  // nf-md-speedometer
                                 ]
@@ -1779,7 +1779,8 @@ Pill {
                                         // not a sibling, so no anchor) or the
                                         // chevron strip (or edit mode's badge).
                                         width: (tile.inlineWide ? inlineExtra.x - 10
-                                            : (moreStrip.visible ? moreStrip.x : head.width - (panel.editing ? 26 : 0)) - 6) - 52
+                                            : moreStrip.visible ? moreStrip.x // the strip has its own margin round the chevron
+                                            : head.width - (panel.editing ? 26 : 0) - 6) - 52
                                             - (tagText.visible ? tagText.width + 8 : 0)
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 2
@@ -2702,19 +2703,23 @@ Pill {
                     }
                 }
 
-                SectionLabel {
-                    text: "Output"
-                }
-                SliderRow {
+                Column {
                     width: parent.width
-                    hasMore: false
-                    maxValue: 1.5
-                    glyph: vol.icon()
-                    glyphScale: vol.iconScale()
-                    dim: !!(root.sink && root.sink.audio && root.sink.audio.muted)
-                    value: root.sink && root.sink.audio ? root.sink.audio.volume : 0
-                    onGlyphClicked: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
-                    onMoved: (v) => { if (root.sink && root.sink.audio) root.sink.audio.volume = v }
+                    spacing: 2
+                    SectionLabel {
+                        text: "Output"
+                    }
+                    SliderRow {
+                        width: parent.width
+                        hasMore: false
+                        maxValue: 1.5
+                        glyph: vol.icon()
+                        glyphScale: vol.iconScale()
+                        dim: !!(root.sink && root.sink.audio && root.sink.audio.muted)
+                        value: root.sink && root.sink.audio ? root.sink.audio.volume : 0
+                        onGlyphClicked: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
+                        onMoved: (v) => { if (root.sink && root.sink.audio) root.sink.audio.volume = v }
+                    }
                 }
                 Column {
                     width: parent.width
@@ -2732,18 +2737,22 @@ Pill {
                     }
                 }
 
-                SectionLabel {
-                    text: "Input"
-                }
-                SliderRow {
+                Column {
                     width: parent.width
-                    hasMore: false
-                    maxValue: 1.5
-                    glyph: root.source && root.source.audio && root.source.audio.muted ? "\u{f036d}" : "\u{f036c}"
-                    dim: !!(root.source && root.source.audio && root.source.audio.muted)
-                    value: root.source && root.source.audio ? root.source.audio.volume : 0
-                    onGlyphClicked: if (root.source && root.source.audio) root.source.audio.muted = !root.source.audio.muted
-                    onMoved: (v) => { if (root.source && root.source.audio) root.source.audio.volume = v }
+                    spacing: 2
+                    SectionLabel {
+                        text: "Input"
+                    }
+                    SliderRow {
+                        width: parent.width
+                        hasMore: false
+                        maxValue: 1.5
+                        glyph: root.source && root.source.audio && root.source.audio.muted ? "\u{f036d}" : "\u{f036c}"
+                        dim: !!(root.source && root.source.audio && root.source.audio.muted)
+                        value: root.source && root.source.audio ? root.source.audio.volume : 0
+                        onGlyphClicked: if (root.source && root.source.audio) root.source.audio.muted = !root.source.audio.muted
+                        onMoved: (v) => { if (root.source && root.source.audio) root.source.audio.volume = v }
+                    }
                 }
                 Column {
                     width: parent.width

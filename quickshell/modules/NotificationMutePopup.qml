@@ -48,70 +48,17 @@ MorphContent {
             anchors.centerIn: parent
             spacing: Theme.sectionSpacing
 
-            Item {
+            PageHeader {
                 width: Theme.togglePopupWidth
-                height: 20
-
+                title: "Do Not Disturb"
+                showBack: false
                 PinButton {
                     toggleId: "notifmute"
-                    anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                 }
-
-                Row {
-                    spacing: 6
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    HeaderIcon {
-                        glyph: ShellState.notificationsMuted ? "󰂛" : "󰂚"
-                        color: ShellState.notificationsMuted ? Theme.danger : Theme.accent
-                    }
-                    Text {
-                        text: "Do Not Disturb"
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.text
-                    }
-                }
-            }
-
-            Flow {
-                width: Theme.togglePopupWidth
-                spacing: 6
-
-                Repeater {
-                    model: [
-                        { muted: false, label: "Off" },
-                        { muted: true, label: "On" }
-                    ]
-                    delegate: Rectangle {
-                        id: modeButton
-                        required property var modelData
-                        readonly property bool active: ShellState.notificationsMuted === modelData.muted
-                        width: (Theme.togglePopupWidth - 6) / 2
-                        height: Theme.controlHeight
-                        radius: Theme.controlRadius
-                        color: modeButton.active ? Theme.selectedFill : modeArea.containsMouse ? Theme.hoverFill : "transparent"
-                        border.color: modeButton.active ? Theme.accent : Theme.surfaceBorder
-                        border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: modeButton.modelData.label
-                            font.family: Theme.uiFontFamily
-                            font.pixelSize: Theme.fontSize - 1
-                            color: modeButton.active ? Theme.text : Theme.textMuted
-                        }
-
-                        MouseArea {
-                            id: modeArea
-                            hoverEnabled: true
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: ShellState.setNotificationsMuted(modeButton.modelData.muted, 0)
-                        }
-                    }
+                Switch {
+                    checked: ShellState.notificationsMuted
+                    onToggled: ShellState.setNotificationsMuted(!ShellState.notificationsMuted, 0)
                 }
             }
 
@@ -137,12 +84,11 @@ MorphContent {
                         delegate: Rectangle {
                             id: modeButton
                             required property var modelData
-                            readonly property bool active: false
                             width: (Theme.togglePopupWidth - 6) / 2
                             height: Theme.controlHeight
                             radius: Theme.controlRadius
-                            color: modeButton.active ? Theme.selectedFill : modeArea.containsMouse ? Theme.hoverFill : "transparent"
-                            border.color: modeButton.active ? Theme.accent : Theme.surfaceBorder
+                            color: modeArea.containsMouse ? Theme.hoverFill : "transparent"
+                            border.color: Theme.controlBorder
                             border.width: 1
 
                             Text {
@@ -150,7 +96,7 @@ MorphContent {
                                 text: modeButton.modelData.label
                                 font.family: Theme.uiFontFamily
                                 font.pixelSize: Theme.fontSize - 1
-                                color: modeButton.active ? Theme.text : Theme.textMuted
+                                color: Theme.text
                             }
 
                             MouseArea {

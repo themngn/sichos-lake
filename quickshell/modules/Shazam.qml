@@ -86,7 +86,7 @@ QtObject {
         }
         onExited: {
             // Died without a result line (cancelled, or crashed).
-            if (root.listening) root._finish({ ok: false, error: "No answer from the recogniser" })
+            if (root.listening) root._finish({ ok: false, error: "No answer from the recognizer" })
         }
     }
 

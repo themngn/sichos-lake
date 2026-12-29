@@ -60,7 +60,6 @@ Column {
                 required property var modelData
                 readonly property real frac: disk.modelData.size > 0 ? disk.modelData.used / disk.modelData.size : 0
                 glyph: disk.modelData.fstype === "fuse.sshfs" ? "\u{f011c}" : "\u{f02ca}" // cellphone / harddisk
-                active: disk.modelData.target === "/"
                 title: page.mountTitle(disk.modelData)
                 subtitle: disk.modelData.target + " · " + disk.modelData.fstype
                 trailing: Text {
@@ -79,7 +78,7 @@ Column {
                         width: parent.width * disk.frac
                         height: parent.height
                         radius: parent.radius
-                        color: disk.frac > 0.9 ? Theme.danger : Theme.accent
+                        color: disk.frac > 0.9 ? Theme.critical : Theme.accent
                     }
                 }
             }

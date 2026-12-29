@@ -238,7 +238,7 @@ Column {
         SettingsCaption {
             visible: !!DnsSettings.test
             readonly property var t: DnsSettings.test || {}
-            text: !t.ok ? (t.error || "The lookup failed") + " -- nothing resolves right now."
+            text: !t.ok ? (t.error || "The lookup failed") + ": nothing resolves right now."
                 : t.name + " in " + t.ms + " ms · " + (t.encrypted ? "encrypted" : "not encrypted")
                     + " · " + (t.signed ? "signature checked" : "not signature-checked")
             color: t.ok ? Theme.textMuted : Theme.critical

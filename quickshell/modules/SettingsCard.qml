@@ -64,7 +64,7 @@ Rectangle {
         id: col
         x: card.textX
         y: 12
-        width: card.width - card.textX - 12
+        width: card.width - card.textX - 10 // PageRow's right inset
         spacing: 10
 
         Item {

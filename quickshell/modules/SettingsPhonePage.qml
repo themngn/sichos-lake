@@ -176,7 +176,6 @@ Column {
         visible: page.shows("phone-mirror")
         width: page.width
         spacing: 6
-        SectionLabel { text: "Mirror" }
         SettingsRow {
             clickable: false
             glyph: "\u{f0e51}"

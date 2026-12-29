@@ -30,7 +30,7 @@ Column {
             active: true
             glyph: prof === UP.PowerProfile.PowerSaver ? "\u{f032a}" // nf-md-leaf
                 : prof === UP.PowerProfile.Performance ? "\u{f1e6}" : "\u{f24e}" // plug / balance scale
-            title: prof === UP.PowerProfile.PowerSaver ? "Power saver"
+            title: prof === UP.PowerProfile.PowerSaver ? "Power Saver"
                 : prof === UP.PowerProfile.Performance ? "Performance" : "Balanced"
             subtitle: prof === UP.PowerProfile.PowerSaver ? "Longer battery life, lower performance"
                 : prof === UP.PowerProfile.Performance ? "Highest performance, more heat and power use"
@@ -38,7 +38,7 @@ Column {
             SettingsSegmented {
                 width: parent.width
                 options: [
-                    { value: UP.PowerProfile.PowerSaver, label: "Power saver" },
+                    { value: UP.PowerProfile.PowerSaver, label: "Power Saver" },
                     { value: UP.PowerProfile.Balanced, label: "Balanced" },
                     { value: UP.PowerProfile.Performance, label: "Performance" }
                 ].filter(o => o.value !== UP.PowerProfile.Performance || UP.PowerProfiles.hasPerformanceProfile)
@@ -107,7 +107,7 @@ Column {
         visible: page.shows("power-lid")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Behaviour" }
+        SectionLabel { text: "Behavior" }
         SettingsRow {
             visible: page.hasBattery
             clickable: false

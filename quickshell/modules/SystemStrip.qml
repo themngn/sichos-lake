@@ -81,17 +81,19 @@ Item {
                     id: cellLabel
                     x: 8
                     y: 7
-                    text: (cell.modelData.label || "").toUpperCase()
+                    text: cell.modelData.label || ""
                     font.family: Theme.uiFontFamily
                     font.pixelSize: Theme.fontSize - 3
                     font.bold: true
-                    font.letterSpacing: 1
                     color: Theme.textDim
                 }
                 Text {
                     anchors.right: parent.right
                     anchors.rightMargin: 8
                     anchors.baseline: cellLabel.baseline
+                    // Never into the label (a long upload rate did)
+                    width: Math.min(implicitWidth, parent.width - cellLabel.x - cellLabel.width - 6 - 8)
+                    elide: Text.ElideRight
                     text: cell.modelData.extra
                     font.family: Theme.uiFontFamily
                     font.pixelSize: Theme.fontSize - 3
@@ -131,7 +133,9 @@ Item {
         // System Update
         Rectangle {
             visible: !!ss.u
-            width: cellRow.cellWidth
+            // The rest of the last row: one cell wide it left a hole beside it
+            readonly property int before: ss.cells.length % ss.perRow
+            width: cellRow.width - before * (cellRow.cellWidth + cellRow.spacing)
             height: ss.cellHeight
             radius: Theme.cardRadius
             readonly property bool pending: !!ss.u && (ss.u.count > 0 || ss.u.rebootNeeded)

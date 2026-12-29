@@ -75,11 +75,9 @@ Column {
         visible: page.shows("updates-sichos")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "SichOS" }
 
         SettingsRow {
             clickable: false
-            active: true
             glyph: "\u{f06b0}" // nf-md-update
             title: SichosVersion.known ? SichosVersion.name : "SichOS"
             titleTail: SichosVersion.known ? SichosVersion.info.deployed : ""
@@ -106,7 +104,7 @@ Column {
             clickable: false
             glyph: "\u{f01da}" // nf-md-download
             title: SichosVersion.behindOrigin + (SichosVersion.behindOrigin === 1 ? " new commit" : " new commits")
-            subtitle: "On " + (SichosVersion.info?.upstream ?? "") + " -- pulling deploys them"
+            subtitle: "On " + (SichosVersion.info?.upstream ?? "") + " · pulling deploys them"
             SettingsButton {
                 accent: true
                 label: "Pull"
@@ -131,7 +129,7 @@ Column {
             glyph: "\u{f0450}" // nf-md-refresh
             title: "Automatic updates"
             subtitle: SichosVersion.hooks ? "Every commit, pull and branch switch deploys"
-                : "Off -- changes deploy only with ./update.sh"
+                : "Off · changes deploy only with ./update.sh"
             Switch {
                 checked: SichosVersion.hooks
                 onToggled: page.setAutoUpdate(!SichosVersion.hooks)
@@ -192,7 +190,6 @@ Column {
         visible: page.shows("updates-packages")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Packages" }
         SettingsRow {
             clickable: false
             active: page.pkgCount > 0
@@ -263,7 +260,6 @@ Column {
         visible: page.shows("updates-firmware")
         width: page.width
         spacing: 6
-        SectionLabel { text: "Firmware" }
         SettingsRow {
             clickable: false
             glyph: "\u{f061a}"

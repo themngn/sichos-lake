@@ -67,7 +67,7 @@ MorphContent {
                 : Hotspot.active ? (Hotspot.mode === "shared" ? "Sharing " + Hotspot.wifiName + " · " + page.clientsText(Hotspot.clients)
                     : "Instead of Wi-Fi · " + page.clientsText(Hotspot.clients))
                 : "Off"
-            subtitleColor: Hotspot.error !== "" ? Theme.danger : Theme.textMuted
+            subtitleColor: Hotspot.error !== "" ? Theme.critical : Theme.textMuted
         }
 
         // --- How it runs ---

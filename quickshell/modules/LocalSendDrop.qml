@@ -483,7 +483,7 @@ PanelWindow {
                         : win.phase === "sending" ? "Sending · " + win.size(LocalSend.sent) + " of " + win.size(LocalSend.total)
                         : win.phase === "done" ? "Sent"
                         : LocalSend.error
-                    subtitleColor: win.phase === "error" ? Theme.danger : Theme.textMuted
+                    subtitleColor: win.phase === "error" ? Theme.critical : Theme.textMuted
                 }
                 Rectangle {
                     visible: win.phase === "sending" || win.phase === "waiting"

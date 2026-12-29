@@ -141,7 +141,7 @@ PanelWindow {
               sub: Shazam.listening ? "Listening…" : Shazam.last ? Shazam.last.artist + " - " + Shazam.last.title : "",
               aliases: ["shazam", "identify song", "what song", "music", "recognize"] },
             { type: "toggle", id: "shazamauto", group: f, name: "Auto Music Search", active: Shazam.auto,
-              sub: "Recognise songs as they play", aliases: ["auto shazam", "autoshazam"] },
+              sub: "Recognize songs as they play", aliases: ["auto shazam", "autoshazam"] },
             { type: "toggle", id: "localsendrecv", group: f, name: "LocalSend: Receive Files", active: LocalSend.receiving,
               sub: LocalSend.receiveError === "port" ? "The LocalSend app is receiving instead"
                   : LocalSend.receiving ? "Visible as " + LocalSend.alias : "",
@@ -320,7 +320,7 @@ PanelWindow {
         { type: "folder", id: "settings-bar", name: "Bar Widgets", icon: "" },
         { type: "folder", id: "settings-plugins", name: "Custom Widgets", icon: "" },
         { type: "folder", id: "settings-timeregion", name: "Date, Time & Language", icon: "" },
-        { type: "folder", id: "autostart", name: "Autostart", icon: "" },
+        { type: "folder", id: "autostart", name: "Startup Apps", aliases: ["autostart"], icon: "" },
         // Lived in the root list before; the root is Suggested now.
         { type: "info", id: "info", name: "About this System", icon: "" }
     ]
@@ -446,10 +446,10 @@ PanelWindow {
 
     readonly property var powerItems: [
         { type: "power", id: "lock", name: "Lock", danger: false, aliases: ["lock screen"] },
-        { type: "power", id: "logout", name: "Logout", danger: false, aliases: ["log out", "sign out", "exit"] },
+        { type: "power", id: "logout", name: "Log Out", danger: false, aliases: ["logout", "sign out", "exit"] },
         { type: "power", id: "suspend", name: "Suspend", danger: false, aliases: ["sleep"] },
         { type: "power", id: "reboot", name: "Reboot", danger: true, aliases: ["restart"] },
-        { type: "power", id: "shutdown", name: "Shutdown", danger: true, aliases: ["poweroff", "power off", "turn off"] }
+        { type: "power", id: "shutdown", name: "Shut Down", danger: true, aliases: ["shutdown", "poweroff", "power off", "turn off"] }
     ]
 
     // Hyprland reloads its config live on save already (see install.sh) —
@@ -960,7 +960,7 @@ PanelWindow {
         if (m === "apps") return "Menu > Apps"
         if (m === "controls") return "Menu > Controls"
         if (m === "session") return "Menu > Session"
-        if (m === "autostart") return "Menu > Settings > Autostart"
+        if (m === "autostart") return "Menu > Settings > Startup Apps"
         if (m === "settings") return "Menu > Settings"
         if (m === "settings-bar") return "Menu > Settings > Bar Widgets"
         if (m === "settings-plugins") return "Menu > Settings > Custom Widgets"
@@ -1385,8 +1385,8 @@ PanelWindow {
         if (item.icon && !launcher.hasRealIcon(item)) return item.icon
         if (item.type === "toggle")
             return ({ idle: "\uf0f4", wifi: "\uf1eb", bluetooth: "\uf293", barsolo: "\uf108", use24hour: "\uf017", ntp: "\uf021",
-                      airplane: "\uf072", hotspot: "\uf09e", vpn: "\uf132", dns: "\uf233", nightlight: "\uf186",
-                      hdr: "\uf185", opaque: "\uf120", sound: item.active ? "\uf028" : "\uf026",
+                      airplane: "\uf072", hotspot: "\uf09e", vpn: "\uf132", dns: "\uf233", foldersync: "\uf07c", nightlight: "\uf186",
+                      hdr: "\uf185", opaque: "\uf042", sound: item.active ? "\uf028" : "\uf026",
                       micmute: item.active ? "\uf130" : "\uf131", silence: "\uf1f6", gamefocus: "\uf11b",
                       lid: "\uf109", shazam: "\uf130", shazamauto: "\uf001", record: "\uf03d" })[item.id] || "\uf205"
         if (item.type === "choice") return "\uf0e7"
@@ -1418,7 +1418,7 @@ PanelWindow {
             return ({ unit: "Unit conversion", currency: "Currency", translate: "Translation", define: "Definition" })[item.kind]
         return ({ "phone-app": "Phone app", folder: "Folder", toggle: "Control", choice: "Control", power: "Session", reload: "Reload",
                   calc: "Calculator", websearch: "Web search", ytdl: "YouTube video", "ytdl-open": "YouTube video",
-                  "autostart-app": "Autostart app", "bar-widget": "Bar widget", plugin: "Custom plugin",
+                  "autostart-app": "Startup app", "bar-widget": "Bar widget", plugin: "Custom plugin",
                   info: "System information", action: "Setting", "plugin-dir": "Directory",
                   "folder-toggle": "Folder", "keepinroot-toggle": "Option" })[item.type] || ""
     }
@@ -1816,7 +1816,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.rightMargin: 24
                 anchors.verticalCenter: parent.verticalCenter
-                label: "esc"
+                label: "Esc"
             }
         }
 

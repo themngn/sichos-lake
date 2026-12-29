@@ -75,7 +75,7 @@ MorphContent {
         spacing: Theme.sectionSpacing
 
         PageHeader {
-            title: "Pen tablet"
+            title: "Pen Tablet"
             onBack: page.back()
         }
 
@@ -83,7 +83,7 @@ MorphContent {
             clickable: false
             glyph: "\u{f04f7}" // nf-md-tablet
             active: TabletSettings.connected
-            title: TabletSettings.tabletName || "Pen tablet"
+            title: TabletSettings.tabletName || "Pen Tablet"
             subtitle: [TabletSettings.connected ? (TabletSettings.bus ? "Connected · " + TabletSettings.bus : "Connected") : "Not connected",
                 TabletSettings.sizeKnown ? Math.round(TabletSettings.tabletWidth) + " × " + Math.round(TabletSettings.tabletHeight) + " mm" : ""]
                 .filter(t => t).join(" · ")

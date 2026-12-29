@@ -27,7 +27,7 @@ Column {
             ["SUPER+Return", "Terminal"], ["SUPER+SHIFT+Return", "Web browser"], ["SUPER+E", "Files"],
             ["SUPER+I", "Settings"], ["SUPER+N", "Control Center and notifications"],
             ["SUPER+SHIFT+V", "Clipboard history"], ["SUPER+.", "Emoji"], ["SUPER+SHIFT+W", "Wallpapers"],
-            ["SUPER+C", "Pick a colour from the screen (copies it)"], ["SUPER+B", "Resource monitor (btop)"],
+            ["SUPER+C", "Pick a color from the screen (copies it)"], ["SUPER+B", "Resource monitor (btop)"],
             ["SUPER+X", "Phone mirror: open, hide, show"], ["SUPER+SHIFT+X", "Phone mirror: disconnect"] ] },
         { name: "Windows", items: [
             ["SUPER+W", "Close the window"], ["SUPER+F", "Fullscreen"], ["SUPER+V", "Float / tile"],

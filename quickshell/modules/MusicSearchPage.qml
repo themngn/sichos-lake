@@ -69,7 +69,7 @@ MorphContent {
             active: Shazam.auto
             title: "Auto Music Search"
             subtitle: !Shazam.auto ? "Off" : Shazam.autoBusy ? "Listening quietly…"
-                : Shazam.playerPlaying ? "Paused while a player is playing" : "Recognising songs as they play"
+                : Shazam.playerPlaying ? "Paused while a player is playing" : "Recognizing songs as they play"
             onClicked: Shazam.setAuto(!Shazam.auto)
             Switch {
                 checked: Shazam.auto
@@ -100,7 +100,7 @@ MorphContent {
                 topPadding: 6
                 bottomPadding: 6
                 horizontalAlignment: Text.AlignHCenter
-                text: "Nothing yet -- songs you identify show up here"
+                text: "Nothing yet: songs you identify show up here"
                 color: Theme.textDim
                 font.family: Theme.uiFontFamily
                 font.pixelSize: Theme.fontSize - 2

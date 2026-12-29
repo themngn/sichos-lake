@@ -73,7 +73,10 @@ Rectangle {
 
     Rectangle {
         id: badgeBg
-        x: 10
+        // Centred in a 32px column whatever its size, so compact and full
+        // rows on one page share their icon axis and text edge (x = 52,
+        // SettingsCard.textX): compact text used to start 4px further left.
+        x: 10 + (32 - width) / 2
         anchors.verticalCenter: parent.verticalCenter
         width: row.badgeSize
         height: row.badgeSize
@@ -104,8 +107,8 @@ Rectangle {
     }
 
     Column {
-        anchors.left: badgeBg.right
-        anchors.leftMargin: 10
+        anchors.left: parent.left
+        anchors.leftMargin: 52
         anchors.right: trailingRow.left
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter

@@ -215,7 +215,7 @@ every screen shows the same line at the same moment; on, it looks up every track
   1.x; `STHOMEDIR`/`STCONFDIR` point it at a sandbox instance for testing), polled every 2 s while the
   Control Center, this page, launcher Controls or the Settings page is open. Adding folders and
   devices takes text fields, so it lives on the Settings page (see settings-app.md).
-- Pen tablet (`TabletSettings`; the Pen tablet tile -- its tap opens `TabletPage.qml`, `qs-tablet`:
+- Pen Tablet (`TabletSettings`; the Pen Tablet tile -- its tap opens `TabletPage.qml`, `qs-tablet`:
   display, keep proportions, area size, rotation, pen/mouse mode, pressure range, hide cursor, side-button
   bindings -- and the Display page's per-monitor row, shown while `hyprctl devices` lists a tablet). All
   Hyprland `input.tablet`/`tablettool`/`cursor` options, applied live via `hyprctl eval` and read by

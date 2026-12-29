@@ -198,7 +198,7 @@ Column {
             readonly property bool can: !!cfg.info && cfg.info.brightnessKind !== ""
             visible: !!cfg.info && (can || !cfg.info.laptop)
             available: can
-            note: can ? "" : "This monitor doesn't take brightness commands (DDC/CI) -- use its own buttons"
+            note: can ? "" : "This monitor doesn't take brightness commands (DDC/CI). Use its own buttons"
             title: "Brightness"
             glyph: "\u{f00df}" // nf-md-brightness_6
             value: can ? cfg.info.brightness : 0

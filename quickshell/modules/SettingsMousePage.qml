@@ -21,7 +21,6 @@ Column {
         visible: page.shows("mouse-pointer")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Pointer" }
         SettingsSlider {
             title: "Speed"
             // -1..1 on a 0..1 slider; the middle is libinput's own speed
@@ -40,12 +39,12 @@ Column {
             glyph: "\u{f04c5}" // nf-md-speedometer
             title: "Acceleration"
             subtitle: MouseSettings.accelProfile === "flat"
-                ? "Off: the pointer moves the same distance however fast you go"
-                : "On: faster movements carry the pointer further"
-            SettingsSegmented {
-                options: [{ value: "adaptive", label: "On" }, { value: "flat", label: "Off" }]
-                current: MouseSettings.accelProfile
-                onPicked: v => MouseSettings.set("accelProfile", v)
+                ? "The pointer moves the same distance however fast you go"
+                : "Faster movements carry the pointer further"
+            active: MouseSettings.accelProfile !== "flat"
+            Switch {
+                checked: MouseSettings.accelProfile !== "flat"
+                onToggled: MouseSettings.set("accelProfile", MouseSettings.accelProfile === "flat" ? "adaptive" : "flat")
             }
         }
         SettingsSlider {
@@ -90,7 +89,6 @@ Column {
         visible: page.shows("mouse-touchpad")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Touchpad" }
         SettingsCaption {
             visible: !MouseSettings.hasTouchpad
             text: "No touchpad found. These settings apply when one is connected."
@@ -149,7 +147,6 @@ Column {
         visible: page.shows("mouse-gestures")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Gestures" }
         ToggleRow {
             key: "swipe"
             glyph: "\u{f0743}" // nf-md-gesture_swipe

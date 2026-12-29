@@ -47,7 +47,7 @@ Item {
             // Ink heights measured at 100px: send 52, check 46.
             pixelSize: Theme.barIconInkHeight * 100 / (LocalSend.phase === "done" ? 46 : 52)
             color: LocalSend.busy || LocalSend.phase === "done" ? Theme.accent
-                : LocalSend.phase === "error" ? Theme.danger : Theme.text
+                : LocalSend.phase === "error" ? Theme.critical : Theme.text
         }
         Text {
             visible: text !== ""

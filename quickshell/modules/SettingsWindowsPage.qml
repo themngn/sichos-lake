@@ -105,7 +105,6 @@ Column {
         visible: page.shows("workspaces")
         width: parent.width
         spacing: 6
-        SectionLabel { text: "Workspaces" }
         SettingsRow {
             glyph: "\u{f0743}"
             title: "Swipe between workspaces"

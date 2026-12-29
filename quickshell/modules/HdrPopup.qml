@@ -72,57 +72,61 @@ MorphContent {
                 }
             }
 
-            SectionLabel {
-                text: "Use HDR on"
-            }
-
             Column {
                 width: popup.contentWidth
                 spacing: 6
-
-                Repeater {
-                    model: Hyprland.monitors.values
-                    delegate: PageRow {
-                        id: monRow
-                        required property var modelData
-                        // Only a confirmed `false` counts as unsupported --
-                        // `undefined` (capability check hasn't returned yet)
-                        // or `null` (EDID unreadable/no CTA-861 block) both
-                        // mean "can't tell".
-                        readonly property bool capable: popup.hdrCapability[modelData.name] !== false
-                        readonly property bool laptop: /^(eDP|LVDS|DSI)/.test(modelData.name)
-                        width: popup.contentWidth
-                        compact: true
-                        glyph: monRow.laptop ? "\u{f0322}" : "\u{f0e51}"
-                        active: HdrSettings.isSelected(modelData.name) && HdrSettings.active
-                        // EDID make is the legal entity ("Lenovo Group
-                        // Limited") -- trimmed to the brand, as on the
-                        // Display page.
-                        readonly property var ipc: modelData.lastIpcObject || {}
-                        title: monRow.laptop ? "Built-in Display"
-                            : monRow.ipc.model ? ((monRow.ipc.make || "").replace(
-                                /\s*\b(Group Limited|North America|Corporation|Co\.,? Ltd\.?|Inc\.?|Technology|Electronics|Company)\b\s*/gi, " ").trim()
-                                + " " + monRow.ipc.model).trim()
-                            : (modelData.description || modelData.name)
-                        subtitle: modelData.name + (monRow.capable ? "" : " · no HDR support")
-                        // Greyed as a hint, not a block: a monitor selected
-                        // before it went (or was found to be) incapable can
-                        // still be switched off.
-                        opacity: monRow.capable ? 1 : 0.45
-                        onClicked: HdrSettings.toggleMonitor(modelData.name)
-                        Switch {
-                            checked: HdrSettings.isSelected(monRow.modelData.name)
-                            onToggled: HdrSettings.toggleMonitor(monRow.modelData.name)
-                        }
-                    }
+                SectionLabel {
+                    text: "Use HDR on"
                 }
 
-                Text {
-                    visible: Hyprland.monitors.values.length === 0
-                    text: "No monitors detected"
-                    color: Theme.textDim
-                    font.family: Theme.uiFontFamily
-                    font.pixelSize: Theme.fontSize - 1
+                Column {
+                    width: popup.contentWidth
+                    spacing: 6
+
+                    Repeater {
+                        model: Hyprland.monitors.values
+                        delegate: PageRow {
+                            id: monRow
+                            required property var modelData
+                            // Only a confirmed `false` counts as unsupported --
+                            // `undefined` (capability check hasn't returned yet)
+                            // or `null` (EDID unreadable/no CTA-861 block) both
+                            // mean "can't tell".
+                            readonly property bool capable: popup.hdrCapability[modelData.name] !== false
+                            readonly property bool laptop: /^(eDP|LVDS|DSI)/.test(modelData.name)
+                            width: popup.contentWidth
+                            compact: true
+                            glyph: monRow.laptop ? "\u{f0322}" : "\u{f0e51}"
+                            active: HdrSettings.isSelected(modelData.name) && HdrSettings.active
+                            // EDID make is the legal entity ("Lenovo Group
+                            // Limited") -- trimmed to the brand, as on the
+                            // Display page.
+                            readonly property var ipc: modelData.lastIpcObject || {}
+                            title: monRow.laptop ? "Built-in Display"
+                                : monRow.ipc.model ? ((monRow.ipc.make || "").replace(
+                                    /\s*\b(Group Limited|North America|Corporation|Co\.,? Ltd\.?|Inc\.?|Technology|Electronics|Company)\b\s*/gi, " ").trim()
+                                    + " " + monRow.ipc.model).trim()
+                                : (modelData.description || modelData.name)
+                            subtitle: modelData.name + (monRow.capable ? "" : " · no HDR support")
+                            // Greyed as a hint, not a block: a monitor selected
+                            // before it went (or was found to be) incapable can
+                            // still be switched off.
+                            opacity: monRow.capable ? 1 : 0.45
+                            onClicked: HdrSettings.toggleMonitor(modelData.name)
+                            Switch {
+                                checked: HdrSettings.isSelected(monRow.modelData.name)
+                                onToggled: HdrSettings.toggleMonitor(monRow.modelData.name)
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: Hyprland.monitors.values.length === 0
+                        text: "No monitors detected"
+                        color: Theme.textDim
+                        font.family: Theme.uiFontFamily
+                        font.pixelSize: Theme.fontSize - 1
+                    }
                 }
             }
         }

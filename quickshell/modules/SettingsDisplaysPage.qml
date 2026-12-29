@@ -40,7 +40,7 @@ Column {
             glyph: "\u{f0594}" // nf-md-weather_night
             active: ShellState.sunsetWarm
             title: "Night Light"
-            subtitle: ShellState.sunsetWarm ? "On · warmer colours, less blue light" : "Off"
+            subtitle: ShellState.sunsetWarm ? "On · warmer colors, less blue light" : "Off"
             Switch {
                 checked: ShellState.sunsetWarm
                 onToggled: ShellState.forceSunsetWarm(!ShellState.sunsetWarm)

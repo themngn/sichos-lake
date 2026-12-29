@@ -86,7 +86,7 @@ MorphContent {
         page.expanded = page.expanded === code ? "" : code
         if (page.expanded) VpnStatus.loadServers(code)
     }
-    function loadColor(l) { return l >= 90 ? Theme.danger : l >= 75 ? Theme.textMuted : Theme.success }
+    function loadColor(l) { return l >= 90 ? Theme.critical : l >= 75 ? Theme.textMuted : Theme.success }
     // Proton feature bits: 1 Secure Core, 2 Tor, 4 P2P, 8 Streaming.
     function featureText(f) {
         return [f & 4 ? "P2P" : "", f & 2 ? "Tor" : "", f & 8 ? "Streaming" : ""].filter(t => t).join(" · ")
@@ -125,15 +125,17 @@ MorphContent {
         // Status card.
         Rectangle {
             width: parent.width
-            height: statusCol.implicitHeight + 20
-            radius: Theme.controlRadius
+            height: Math.max(52, statusCol.implicitHeight + 20)
+            radius: Theme.tileRadius
             color: VpnStatus.connected ? Theme.selectedFill : "transparent"
             border.color: Theme.controlBorder
             border.width: 1
             Text {
                 id: bigFlag
-                anchors.left: parent.left
-                anchors.leftMargin: 12
+                // PageRow's icon column and text edge
+                x: 10
+                width: 32
+                horizontalAlignment: Text.AlignHCenter
                 anchors.verticalCenter: parent.verticalCenter
                 text: VpnStatus.connected && VpnStatus.countryFlag ? VpnStatus.countryFlag : "\u{f0565}"
                 color: VpnStatus.connected ? Theme.text : Theme.textMuted
@@ -143,7 +145,7 @@ MorphContent {
             Column {
                 id: statusCol
                 anchors.left: bigFlag.right
-                anchors.leftMargin: 12
+                anchors.leftMargin: 10
                 anchors.right: currentStar.left
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
@@ -189,7 +191,7 @@ MorphContent {
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
-                    color: Theme.danger
+                    color: Theme.critical
                     font.family: Theme.uiFontFamily
                     font.pixelSize: Theme.fontSize - 3
                 }
@@ -304,9 +306,12 @@ MorphContent {
                     height: parent.height
                     radius: Theme.controlRadius
                     color: countriesArea.containsMouse ? Theme.hoverFill : "transparent"
+                    // Outlined like the search field beside it: it's a control
+                    border.color: Theme.controlBorder
+                    border.width: 1
                     SectionLabel {
                         anchors.left: parent.left
-                        anchors.leftMargin: 6
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         bottomPadding: 0
                         text: VpnStatus.loadingCountries && VpnStatus.countries.length === 0 ? "Countries · loading…"
@@ -440,7 +445,7 @@ MorphContent {
 
                         Text {
                             visible: !VpnStatus.loadingCountries && page.filtered.length === 0
-                            text: VpnStatus.countries.length === 0 ? "No server list yet -- open the Proton VPN app once" : "No matches"
+                            text: VpnStatus.countries.length === 0 ? "No server list yet: open the Proton VPN app once" : "No matches"
                             color: Theme.textDim
                             font.family: Theme.uiFontFamily
                             font.pixelSize: Theme.fontSize - 2
@@ -570,7 +575,7 @@ MorphContent {
             Rectangle {
                 width: parent.width
                 height: 52
-                radius: Theme.controlRadius
+                radius: Theme.tileRadius
                 color: page.settingsOpen ? Theme.selectedFill : settingsArea.containsMouse ? Theme.hoverFill : "transparent"
                 border.color: Theme.controlBorder
                 border.width: 1
@@ -580,8 +585,8 @@ MorphContent {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 32
                     height: 32
-                    radius: 16
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    radius: Theme.controlRadius
+                    color: "transparent"
                     HeaderIcon {
                         anchors.centerIn: parent
                         glyph: "\u{f0493}" // nf-md-cog
@@ -759,7 +764,7 @@ MorphContent {
         signal favoriteClicked()
         width: parent ? parent.width : 0
         height: 44
-        radius: Theme.controlRadius
+        radius: Theme.tileRadius
         color: lr.selected ? Theme.selectedFill : lrArea.containsMouse ? Theme.hoverFill : "transparent"
         border.color: Theme.controlBorder
         border.width: 1
@@ -773,7 +778,7 @@ MorphContent {
         // The flag in the page rows' round badge.
         Rectangle {
             id: lrFlag
-            x: 10
+            x: 12 // a compact PageRow's badge and text positions
             anchors.verticalCenter: parent.verticalCenter
             width: 28
             height: 28
@@ -789,7 +794,7 @@ MorphContent {
         }
         Column {
             anchors.left: lrFlag.right
-            anchors.leftMargin: 10
+            anchors.leftMargin: 12
             anchors.right: lrStar.left
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter

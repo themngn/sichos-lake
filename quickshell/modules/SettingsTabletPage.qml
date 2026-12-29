@@ -23,7 +23,7 @@ Column {
         clickable: false
         glyph: "\u{f04f7}" // nf-md-tablet
         active: TabletSettings.connected
-        title: TabletSettings.tabletName || "Pen tablet"
+        title: TabletSettings.tabletName || "Pen Tablet"
         subtitle: [TabletSettings.connected ? (TabletSettings.bus ? "Connected · " + TabletSettings.bus : "Connected")
                 : TabletSettings.tabletName ? "Not connected · settings apply when it is" : "No tablet seen yet",
             TabletSettings.sizeKnown ? Math.round(TabletSettings.tabletWidth) + " × " + Math.round(TabletSettings.tabletHeight) + " mm" : ""]

@@ -70,7 +70,6 @@ Column {
                     glyph: page.categoryGlyphs[cat.modelData.id] || "\u{f003b}"
                     title: cat.modelData.label
                     subtitle: cat.modelData.currentName || "Nothing set"
-                    active: !!cat.modelData.current
                     selected: page.openCategory === cat.modelData.id
                     clickable: cat.modelData.options.length > 0
                     onClicked: page.openCategory = page.openCategory === cat.modelData.id ? "" : cat.modelData.id

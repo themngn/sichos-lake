@@ -46,7 +46,6 @@ Column {
         SettingsRow {
             clickable: false
             glyph: "\u{f00f0}"
-            active: true
             title: Qt.formatTime(new Date(page.now), TimeRegion.use24Hour ? "HH:mm:ss" : "h:mm:ss AP")
             subtitle: Qt.formatDate(new Date(page.now), "dddd, d MMMM yyyy")
         }
@@ -94,7 +93,7 @@ Column {
         }
         PickerRow {
             field: "region"
-            glyph: "\u{f0349}"
+            glyph: "\u{f034e}" // nf-md-map_marker
             title: "Region"
             subtitle: LocaleNames.regionName(LocaleNames.regionLocale) + (LocaleNames.formatsMixed ? "  ·  Custom formats" : "")
         }

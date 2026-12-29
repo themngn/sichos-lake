@@ -22,7 +22,7 @@ Column {
         glyph: "\u{f036c}"
         title: Dictation.listening ? "Listening…" : Dictation.phase === "transcribing" ? "Transcribing…"
             : "Hold the key, speak, let go"
-        subtitle: "Or tap to start and tap to stop. Recognised on this computer: no audio leaves it"
+        subtitle: "Or tap to start and tap to stop. Recognized on this computer: no audio leaves it"
         Rectangle {
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             width: dictKey.implicitWidth + 16

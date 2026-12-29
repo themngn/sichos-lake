@@ -19,12 +19,12 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   parts `shows(section)` rules out, so switching siblings doesn't rebuild it); each page is
   `Settings<Name>Page.qml`, picked in `SettingsWindow.pageComponent()`, built from `SettingsRow` (a `PageRow`
   with `solid` fill; a row holding a `Switch` toggles it from anywhere on the row), `SettingsCard` (the same
-  badge-at-x=10 / text-at-x=52 geometry with content under the title -- `SettingsSlider` is one, as is any
+  badge-at-x=10 / text-at-x=52 / right-inset-10 geometry with content under the title (a `compact` row's smaller badge is centred in the same 32px column, and `SettingsField` and the slider track use the same edges, so everything on a page lines up) -- `SettingsSlider` is one, as is any
   full-width segmented control or chip row: never a bare control or a "label + chips" Row on the page
   background), `SettingsSegmented` (sizes itself to its labels inside a row, `width: parent.width` in a card),
   `SettingsOptionRow` (radio rows, for choices that each need a line of text), `SettingsField` (every text
   field: glyph, placeholder, trailing buttons), `SettingsCaption` (the one note style under a group),
-  SectionLabel (a second one inside the same Column gets `topPadding: 12`, or sections run together), and
+  SectionLabel (not one that only repeats the page's title; a second one inside the same Column gets `topPadding: 12`, or sections run together), and
   `SettingsButton`; no control sits beside a SectionLabel -- it goes in a row -- and a row that expands a list
   underneath shows a chevron_down, not the navigation chevron. Controls
   sit on `Theme.settingsFill` (near-opaque, `settingsTint()` for hover/selected) over the see-through window.

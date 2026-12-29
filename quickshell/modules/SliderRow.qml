@@ -44,7 +44,15 @@ Item {
         const c = Math.max(0, Math.min(slider.rangeMax, v))
         return slider.snaps && Math.abs(c - 1) < 0.04 ? 1 : c
     }
-    function valueAt(x) { return slider.snapped(x / track.width * slider.rangeMax) }
+    // The knob stays inside the track: its centre runs from half a knob in
+    // to half a knob from the end, so the track itself can line up with the
+    // text and rows around it. Everything drawn on the track and valueAt()
+    // go through this one mapping, or a drag drifts from the drawing.
+    readonly property real knobSize: 16
+    function xAt(fraction) { return slider.knobSize / 2 + fraction * (track.width - slider.knobSize) }
+    function valueAt(x) {
+        return slider.snapped((x - slider.knobSize / 2) / Math.max(1, track.width - slider.knobSize) * slider.rangeMax)
+    }
 
     Item {
         id: glyphBox
@@ -73,9 +81,9 @@ Item {
     Rectangle {
         id: track
         anchors.left: glyphBox.right
-        anchors.leftMargin: slider.bare ? 7 : slider.compact ? 2 : 6
+        anchors.leftMargin: slider.bare ? 0 : slider.compact ? 2 : 6
         anchors.right: pct.left
-        anchors.rightMargin: slider.bare ? 7 : slider.compact ? 8 : 10
+        anchors.rightMargin: slider.bare ? 0 : slider.compact ? 8 : 10
         anchors.verticalCenter: parent.verticalCenter
         height: Theme.trackHeight
         radius: Theme.trackRadius
@@ -83,7 +91,9 @@ Item {
         opacity: slider.dim ? 0.5 : 1
 
         Rectangle {
-            width: track.width * Math.min(slider.fraction, 1 / slider.rangeMax)
+            // At zero it would only show through a dimmed (translucent) knob
+            visible: slider.fraction > 0
+            width: slider.xAt(Math.min(slider.fraction, 1 / slider.rangeMax))
             height: parent.height
             radius: Theme.trackRadius
             // Pro look: the level is the "on" accent, the knob white.
@@ -92,8 +102,8 @@ Item {
         // The part past 100%.
         Rectangle {
             visible: slider.value > 1.005 && slider.snaps
-            x: track.width / slider.rangeMax
-            width: track.width * slider.fraction - x
+            x: slider.xAt(1 / slider.rangeMax)
+            width: slider.xAt(slider.fraction) - x
             height: parent.height
             radius: Theme.trackRadius
             color: Theme.danger
@@ -102,7 +112,7 @@ Item {
         // reaches, so it stays visible with the knob on it.
         Rectangle {
             visible: slider.snaps
-            x: track.width / slider.rangeMax - width / 2
+            x: slider.xAt(1 / slider.rangeMax) - width / 2
             y: track.height / 2 + 8 + 1
             width: 2
             height: 5
@@ -110,11 +120,11 @@ Item {
             color: Theme.textDim
         }
         Rectangle {
-            x: track.width * slider.fraction - width / 2
+            x: slider.xAt(slider.fraction) - width / 2
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            radius: 8
+            width: slider.knobSize
+            height: slider.knobSize
+            radius: width / 2
             color: "white"
         }
 

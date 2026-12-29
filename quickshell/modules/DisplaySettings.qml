@@ -291,32 +291,36 @@ Pill {
                     onBack: ShellState.activePopup = root.backPopupId
                 }
 
-                Item {
+                Column {
                     width: popup.contentWidth
-                    height: layoutLabel.implicitHeight
-                    SectionLabel {
-                        id: layoutLabel
-                        text: "Arrangement"
+                    spacing: 6
+                    Item {
+                        width: popup.contentWidth
+                        height: layoutLabel.implicitHeight
+                        SectionLabel {
+                            id: layoutLabel
+                            text: "Arrangement"
+                        }
+                        Text {
+                            visible: layoutBox.rects.filter(r => r.movable).length > 1
+                            anchors.right: parent.right
+                            anchors.baseline: layoutLabel.baseline
+                            text: "Drag to rearrange"
+                            color: Theme.textDim
+                            font.family: Theme.uiFontFamily
+                            font.pixelSize: Theme.fontSize - 3
+                        }
                     }
-                    Text {
-                        visible: layoutBox.rects.filter(r => r.movable).length > 1
-                        anchors.right: parent.right
-                        anchors.baseline: layoutLabel.baseline
-                        text: "Drag to rearrange"
-                        color: Theme.textDim
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 3
-                    }
-                }
 
-                // How the built-in panel and the externals are used
-                // (DisplayMode, SUPER+P)
-                Segmented {
-                    visible: DisplayMode.available
-                    width: popup.contentWidth
-                    options: DisplayMode.modes.map(o => ({ value: o.value, label: o.short }))
-                    current: DisplayMode.mode
-                    onPicked: v => DisplayMode.set(v)
+                    // How the built-in panel and the externals are used
+                    // (DisplayMode, SUPER+P)
+                    Segmented {
+                        visible: DisplayMode.available
+                        width: popup.contentWidth
+                        options: DisplayMode.modes.map(o => ({ value: o.value, label: o.short }))
+                        current: DisplayMode.mode
+                        onPicked: v => DisplayMode.set(v)
+                    }
                 }
 
                 // The map (MonitorArrangement.qml, shared with Settings >
@@ -728,7 +732,7 @@ Pill {
                                     readonly property bool here: TabletSettings.output === row.modelData.name
                                     visible: TabletSettings.tablets.length > 0
                                     glyph: "\u{f04f7}" // nf-md-tablet
-                                    title: "Pen tablet"
+                                    title: "Pen Tablet"
                                     subtitle: tabletRow.here ? "Draws on this display"
                                         : TabletSettings.output === "" ? "Spans all displays"
                                         : "On " + TabletSettings.friendly(TabletSettings.output)

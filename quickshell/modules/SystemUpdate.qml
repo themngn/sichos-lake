@@ -143,14 +143,12 @@ Pill {
         return Qt.formatDateTime(new Date(epoch * 1000), "MMM d, " + (TimeRegion.use24Hour ? "HH:mm" : "h:mm AP"))
     }
 
-    function _breakdownText() {
+    // Just the total: with the dnf/flatpak split after it the title was cut
+    // off in the bar's popup. The list's headings carry the split.
+    function _countText() {
         if (root.count === null) return "Update status unknown"
-        const parts = []
-        if (root.dnfCount) parts.push(root.dnfCount + " dnf")
-        if (root.flatpakCount) parts.push(root.flatpakCount + " flatpak")
-        if (parts.length === 0) return "No updates available"
+        if (root.count === 0) return "No updates available"
         return root.count + (root.count === 1 ? " update available" : " updates available")
-            + " (" + parts.join(", ") + ")"
     }
 
     // nf-md-update, ink 600/1000em (fontTools glyf bbox) -- scaled to the
@@ -230,7 +228,7 @@ Pill {
                     glyph: "\u{f06b0}"
                     active: !!root.count
                     busy: checkProc.running || root.updating
-                    title: root._breakdownText()
+                    title: root._countText()
                     subtitle: !root.checkedAt ? "Not checked yet"
                         : (root.lastCheckOk ? "Checked " : "Check failed ") + root._dateText(root.checkedAt)
                     subtitleColor: root.lastCheckOk || !root.checkedAt ? Theme.textMuted : Theme.critical
@@ -269,7 +267,7 @@ Pill {
                             height: 22
                             verticalAlignment: Text.AlignBottom
                             bottomPadding: 3
-                            text: modelData.kind === "flatpak" ? "Flatpak" : "System (dnf)"
+                            text: modelData.kind === "flatpak" ? "Flatpak · " + root.flatpakCount : "System (dnf) · " + root.dnfCount
                         }
                         Item {
                             anchors.left: parent.left

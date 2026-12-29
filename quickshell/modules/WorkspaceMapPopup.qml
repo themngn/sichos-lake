@@ -97,9 +97,12 @@ MorphContent {
                 readonly property real minY: Math.min(...mons.map(m => m.y))
                 readonly property real maxX: Math.max(...mons.map(m => m.x + m.width / (m.scale || 1)))
                 readonly property real maxY: Math.max(...mons.map(m => m.y + m.height / (m.scale || 1)))
-                readonly property real k: popup.contentWidth / Math.max(1, maxX - minX)
+                // `gap` px between abutting monitors, none outside the outer
+                // ones: they sit flush with the card's title and labels.
+                readonly property int gap: 6
+                readonly property real k: (popup.contentWidth + gap) / Math.max(1, maxX - minX)
                 width: popup.contentWidth
-                height: mons.length ? (maxY - minY) * k : 0
+                height: mons.length ? (maxY - minY) * k - gap : 0
 
                 Repeater {
                     model: map.mons
@@ -111,11 +114,10 @@ MorphContent {
                         readonly property var parked: popup.normalWorkspaces
                             .filter(w => w.monitor && w.monitor.name === modelData.name && !w.active && popup.windowsOn(w.id).length > 0)
                             .sort((a, b) => a.id - b.id)
-                        // 3px inset on each side: a gap between abutting monitors.
-                        x: (modelData.x - map.minX) * map.k + 3
-                        y: (modelData.y - map.minY) * map.k + 3
-                        width: modelData.width / (modelData.scale || 1) * map.k - 6
-                        height: modelData.height / (modelData.scale || 1) * map.k - 6
+                        x: (modelData.x - map.minX) * map.k
+                        y: (modelData.y - map.minY) * map.k
+                        width: modelData.width / (modelData.scale || 1) * map.k - map.gap
+                        height: modelData.height / (modelData.scale || 1) * map.k - map.gap
                         radius: Theme.tileRadius
                         color: tileMouse.containsMouse ? Theme.hoverFill : tile.own ? Theme.selectedFill : Theme.cardFill
                         border.width: 1

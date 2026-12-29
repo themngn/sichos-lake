@@ -46,31 +46,13 @@ MorphContent {
             anchors.centerIn: parent
             spacing: Theme.sectionSpacing
 
-            Item {
+            PageHeader {
                 width: Theme.togglePopupWidth
-                height: 20
-
+                title: "Microphone"
+                showBack: false
                 PinButton {
                     toggleId: "mic"
-                    anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Row {
-                    spacing: 6
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    HeaderIcon {
-                        glyph: popup.muted ? "󰍭" : "󰍬"
-                        color: popup.muted ? Theme.danger : Theme.accent
-                    }
-                    Text {
-                        text: "Microphone"
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.text
-                    }
                 }
             }
 
@@ -82,148 +64,49 @@ MorphContent {
                 font.pixelSize: Theme.fontSize - 1
             }
 
-            Row {
+            Segmented {
                 visible: popup.hasAudio
                 width: Theme.togglePopupWidth
-                spacing: 6
-
-                Repeater {
-                    model: [
-                        { muted: false, label: "Live" },
-                        { muted: true, label: "Muted" }
-                    ]
-                    delegate: Rectangle {
-                        id: modeButton
-                        required property var modelData
-                        readonly property bool active: popup.muted === modelData.muted
-                        width: (Theme.togglePopupWidth - 6) / 2
-                        height: Theme.controlHeight
-                        radius: Theme.controlRadius
-                        color: modeButton.active ? Theme.selectedFill : modeArea.containsMouse ? Theme.hoverFill : "transparent"
-                        border.color: modeButton.active ? Theme.accent : Theme.surfaceBorder
-                        border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: modeButton.modelData.label
-                            font.family: Theme.uiFontFamily
-                            font.pixelSize: Theme.fontSize - 1
-                            color: modeButton.active ? Theme.text : Theme.textMuted
-                        }
-
-                        MouseArea {
-                            id: modeArea
-                            hoverEnabled: true
-                            anchors.fill: parent
-                            onClicked: if (popup.hasAudio) popup.source.audio.muted = modeButton.modelData.muted
-                        }
-                    }
-                }
+                options: [{ value: false, label: "Live" }, { value: true, label: "Muted" }]
+                current: popup.muted
+                onPicked: v => { if (popup.hasAudio) popup.source.audio.muted = v }
             }
 
             Column {
                 visible: popup.hasAudio
                 width: Theme.togglePopupWidth
-                spacing: 4
+                spacing: 2
 
-                Item {
+                SectionLabel { text: "Input volume" }
+                SliderRow {
                     width: parent.width
-                    height: 14
-                    Text {
-                        anchors.left: parent.left
-                        text: "Input volume"
-                        color: Theme.textMuted
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                    }
-                    Text {
-                        anchors.right: parent.right
-                        text: Math.round(popup.volume * 100) + "%"
-                        color: popup.muted ? Theme.textDim : Theme.accent
-                        font.family: Theme.uiFontFamily
-                        font.pixelSize: Theme.fontSize - 1
-                    }
-                }
-
-                Rectangle {
-                    id: track
-                    width: parent.width
-                    height: Theme.trackHeight
-                    radius: Theme.trackRadius
-                    color: Theme.track
-                    opacity: popup.muted ? 0.5 : 1
-
-                    Rectangle {
-                        width: track.width * Math.min(1, popup.volume)
-                        height: parent.height
-                        radius: Theme.trackRadius
-                        color: Theme.accent
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onPositionChanged: (mouse) => { if (pressed) popup.setVolume(mouse.x / track.width) }
-                        onPressed: (mouse) => popup.setVolume(mouse.x / track.width)
-                        onWheel: (wheel) => popup.setVolume(popup.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
-                    }
+                    hasMore: false
+                    glyph: popup.muted ? "\u{f036d}" : "\u{f036c}"
+                    dim: popup.muted
+                    value: popup.volume
+                    onGlyphClicked: if (popup.hasAudio) popup.source.audio.muted = !popup.muted
+                    onMoved: v => popup.setVolume(v)
                 }
             }
 
             Column {
                 visible: popup.inputs.length > 0
                 width: Theme.togglePopupWidth
-                spacing: 2
+                spacing: 6
 
-                SectionLabel {
-                    bottomPadding: 4
-                    text: "Input device"
-                }
-
+                SectionLabel { text: "Input device" }
                 Repeater {
                     model: popup.inputs
-                    delegate: Rectangle {
+                    delegate: PageRow {
                         id: deviceRow
                         required property var modelData
                         readonly property bool current: popup.source !== null && popup.source.id === modelData.id
-                        width: Theme.togglePopupWidth
-                        height: Theme.controlHeight
-                        radius: Theme.controlRadius
-                        color: deviceArea.containsMouse ? Theme.hoverFill : "transparent"
-
-                        Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 8
-                            anchors.right: parent.right
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 8
-
-                            Text {
-                                id: radio
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: deviceRow.current ? "󰐾" : "󰐽"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSize
-                                color: deviceRow.current ? Theme.accent : Theme.textMuted
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - radio.width - parent.spacing
-                                elide: Text.ElideRight
-                                text: popup.nodeLabel(deviceRow.modelData)
-                                font.family: Theme.uiFontFamily
-                                font.pixelSize: Theme.fontSize - 1
-                                color: deviceRow.current ? Theme.text : Theme.textMuted
-                            }
-                        }
-
-                        MouseArea {
-                            id: deviceArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: deviceRow.current ? Qt.ArrowCursor : Qt.PointingHandCursor
-                            onClicked: if (!deviceRow.current) Pipewire.preferredDefaultAudioSource = deviceRow.modelData
-                        }
+                        compact: true
+                        glyph: "\u{f036c}"
+                        title: popup.nodeLabel(deviceRow.modelData)
+                        active: deviceRow.current
+                        selected: deviceRow.current
+                        onClicked: if (!deviceRow.current) Pipewire.preferredDefaultAudioSource = deviceRow.modelData
                     }
                 }
             }

@@ -29,8 +29,9 @@ Rectangle {
     Item {
         id: glyphText
         visible: f.glyph !== ""
-        x: 12
-        width: 18
+        // PageRow's icon column, so a field between rows lines up with them
+        x: 10
+        width: 32
         height: parent.height
         HeaderIcon {
             anchors.centerIn: parent
@@ -74,7 +75,7 @@ Rectangle {
     Row {
         id: trail
         anchors.right: parent.right
-        anchors.rightMargin: 5
+        anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
     }

@@ -82,7 +82,7 @@ MorphContent {
                 glyph: "\u{f00e0}" // nf-md-brightness_6
                 active: GameFocus.useBrightness
                 title: "Use screen brightness"
-                subtitle: "Lowers the backlight where it can, the overlay does the rest"
+                subtitle: "Backlight first, an overlay for the rest"
                 Switch {
                     checked: GameFocus.useBrightness
                     onToggled: GameFocus.useBrightness = !GameFocus.useBrightness
