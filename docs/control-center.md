@@ -244,7 +244,7 @@ static sdns:// stamps, and the connections point at `dns+udp://127.0.0.1:5300` (
 connect -- NM's global DNS silently drops `dns+tls://` over D-Bus; a provider is checked with a TLS handshake on 853
 before anything changes, since strict DoT to an unreachable resolver means no DNS at all; the connections it changed
 are listed in `~/.local/state/sichos/dns-connections`) in `dns.json`; Now playing's lyrics and the bar line
-(`LyricsSettings`) in `lyrics.json`; Dictation (`Dictation`, read by `scripts/dictation.py` on every press) in
+(`LyricsSettings`) in `lyrics.json`; QD-OLED text strengths (`OledText`, read by `oled-text/`'s `launch`) in `oled-text.json`; Dictation (`Dictation`, read by `scripts/dictation.py` on every press) in
 `dictation.json`; HDR in `hdr-monitors.json` (re-applied
 after every Hyprland `configreloaded`, which resets monitor rules). Everything else is kept by its own
 owner (NetworkManager, WirePlumber, power-profiles-daemon, systemd-backlight,

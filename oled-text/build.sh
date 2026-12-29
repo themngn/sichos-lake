@@ -3,7 +3,7 @@
 # main screen is a QD-OLED (it puts colour fringes on an ordinary RGB-stripe LCD).
 #
 #   ./oled-text/build.sh            build and install; restart quickshell to use it
-#   STRENGTH=100 DEST=/tmp/x ./oled-text/build.sh   another strength, elsewhere, to compare
+#   STRENGTH=75 ~/.local/lib/sichos-oled-text/launch firefox   one run at another strength
 #   ./oled-text/build.sh remove     back to grayscale after a quickshell restart
 #
 # Builds a private FreeType in ~/.local/lib/sichos-oled-text (the system's is left alone)
@@ -21,13 +21,6 @@ if [ "${1:-}" = remove ]; then
     echo "removed; restart quickshell"; exit 0
 fi
 
-# R, G, B subpixel centres (x y, 1/64 px, y up), measured on an MSI MPG 271QRX (27" QD-OLED,
-# https://github.com/microsoft/PowerToys/issues/25595#issuecomment-3591905548).
-# STRENGTH (percent) scales them towards grayscale. 100 looked best in Firefox on a Gigabyte
-# MO27Q2A, but the setting covers every screen, so 50 is the compromise with the laptop panel.
-MEASURED=(-16 -17  0 16  16 -17)
-STRENGTH="${STRENGTH:-50}"
-
 VER=2.14.3
 B2=26db1946b099abc73d9d249dc48303e70886e0b1cb7180d5b9538b3934dc677a1572a32573af6adabeeb1c1a2eef81f24399038d3d8e640c29bba77f6c8a3596
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,15 +30,20 @@ curl -fsSL -m 120 -o ft.tar.xz "https://download-mirror.savannah.gnu.org/release
 echo "$B2  ft.tar.xz" | b2sum -c --quiet
 tar -xf ft.tar.xz
 
+# The geometry comes from the environment (`launch` sets it), so a new strength needs a
+# restart of the app, not a rebuild. Without it, FreeType's own RGB stripe.
 f="freetype-$VER/src/smooth/ftsmooth.c"
-i=0
-for m in "${MEASURED[@]}"; do
-    v=$(( (m * STRENGTH + (m < 0 ? -50 : 50)) / 100 ))
-    axis=x; [ $((i % 2)) -eq 1 ] && axis=y
-    sed -i -E "s/^    sub\[$((i / 2))\]\.$axis = -?[0-9]+;/    sub[$((i / 2))].$axis = $v;/" "$f"
-    grep -q "^    sub\[$((i / 2))\]\.$axis = $v;" "$f" || { echo "ftsmooth.c changed, geometry not set" >&2; exit 1; }
-    i=$((i + 1))
-done
+sed -i '/^    sub\[2\]\.y = 0;$/r /dev/stdin' "$f" <<'C'
+
+    {
+      const char*  e = getenv( "SICHOS_LCD_GEOMETRY" );
+      int          v[6], i;
+      if ( e && sscanf( e, "%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5 ) == 6 )
+        for ( i = 0; i < 3; i++ ) { sub[i].x = v[2 * i]; sub[i].y = v[2 * i + 1]; }
+    }
+C
+sed -i '1i #include <stdio.h>\n#include <stdlib.h>' "$f"
+grep -q SICHOS_LCD_GEOMETRY "$f" || { echo "ftsmooth.c changed, patch not applied" >&2; exit 1; }
 
 cmake -S "freetype-$VER" -B build -G Ninja -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release >/dev/null
 ninja -C build >/dev/null
@@ -54,9 +52,21 @@ gcc -O2 -Wall -shared -fPIC "$HERE/oled-text.c" -o oled-text.so $(pkg-config --c
 
 cat > launch <<'L'
 #!/bin/sh
-# Written by oled-text/build.sh. Runs "$@" with QD-OLED text, or plain if a file is missing.
+# Written by oled-text/build.sh: runs "$@" with QD-OLED text. The strength (percent) is
+# Settings > Displays > Text Rendering's, "shell" for quickshell and "firefox" for anything
+# else; 0, or a missing file, runs it plain (grayscale).
 d="$(dirname "$(readlink -f "$0")")"
-[ -e "$d/libfreetype.so.6" ] && [ -e "$d/oled-text.so" ] || exec "$@"
+case "${1##*/}" in quickshell) key=shell ;; *) key=firefox ;; esac
+s="${STRENGTH:-$(sed -n "s/.*\"$key\": *\([0-9][0-9]*\).*/\1/p" "$HOME/.config/quickshell/oled-text.json" 2>/dev/null)}"
+s="${s:-50}"
+unset STRENGTH SICHOS_OLED_TEXT SICHOS_LCD_GEOMETRY
+[ "$s" -gt 0 ] && [ -e "$d/libfreetype.so.6" ] && [ -e "$d/oled-text.so" ] || exec "$@"
+# R, G, B subpixel centres (x y, 1/64 px, y up), measured on an MSI MPG 271QRX (27" QD-OLED,
+# https://github.com/microsoft/PowerToys/issues/25595#issuecomment-3591905548), scaled
+# towards the pixel's centre (= grayscale) by the strength.
+v() { echo $(( ($1 * s + ($1 < 0 ? -50 : 50)) / 100 )); }
+export SICHOS_LCD_GEOMETRY="$(v -16),$(v -17),0,$(v 16),$(v 16),$(v -17)"
+export SICHOS_OLED_TEXT="$s"   # what the running shell compares the setting with
 exec env LD_PRELOAD="$d/libfreetype.so.6:$d/oled-text.so" "$@"
 L
 mkdir -p "$DEST"

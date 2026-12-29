@@ -59,7 +59,9 @@ Singleton {
             { id: "night-light", name: "Night Light", glyph: "\u{f0594}", pending: false,
               keywords: "warm blue light sunset color temperature schedule" },
             { id: "hdr", name: "HDR", glyph: "\u{f0aa2}", pending: false,
-              keywords: "high dynamic range sdr brightness" }
+              keywords: "high dynamic range sdr brightness" },
+            { id: "text-rendering", name: "Text Rendering", glyph: "\u{f0284}", pending: false,
+              keywords: "oled subpixel antialiasing cleartype font fringing blurry grayscale firefox strength" }
           ] },
         { id: "bluetooth", group: "Devices", name: "Bluetooth", glyph: "\u{f00af}", pending: false,
           keywords: "pair devices headphones airpods" },

@@ -48,7 +48,7 @@ Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the
   moved out of DisplaySettings' popup, which forwards to it -- laid out like other desktops: the arrangement map
   (**`MonitorArrangement.qml`**, shared with the popup: click picks, drag moves) over the picked monitor's dropdowns,
   with a 10 s keep-or-revert; Night Light via ShellState incl.
-  `setSunsetTimes`; HDR), Bluetooth (`BluetoothDevices`, the logic moved out of BluetoothIndicator), Keyboard, Mouse
+  `setSunsetTimes`; HDR; Text Rendering = `OledText`: QD-OLED subpixel strength for the shell and Firefox, read by `oled-text/`'s `launch` at start, see deployment.md), Bluetooth (`BluetoothDevices`, the logic moved out of BluetoothIndicator), Keyboard, Mouse
   & Touchpad, Pen Tablet (TabletSettings), Phone (Sichlink/PhoneMirrorState in four sections), Wallpaper & Colors
   (wallpaper.py), Transparency & Effects, Bar (BarSettings, pins, CustomWidgets), Accessibility, Apps (Default Apps
   = `scripts/default-apps.py`; Startup Apps = AutostartApps + `scripts/xdg-autostart.py`, which turns

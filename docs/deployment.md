@@ -47,6 +47,6 @@ The authoritative mapping is `update.sh`'s `dest_for` / `sys_dest_for`; this is 
 **QD-OLED text** (`oled-text/`, opt-in per machine, not installed by `install.sh`): `oled-text/build.sh` builds a
 private FreeType with QD-OLED subpixel positions into `~/.local/lib/sichos-oled-text`, and `autostart.lua` starts
 quickshell through its `launch` wrapper when that exists. Firefox can use the same wrapper from its `.desktop`
-`Exec` (set up by hand per machine; `STRENGTH` in `build.sh` tunes the effect). Everything else stays grayscale
+`Exec` (set up by hand per machine). `launch` reads the strengths from `oled-text.json` (Settings > Displays > Text Rendering). Everything else stays grayscale
 (`fontconfig/conf.d/56-sichos-oled.conf`). A manual restart needs the wrapper too:
 `quickshell kill; hyprctl eval 'hl.exec_cmd("$HOME/.local/lib/sichos-oled-text/launch quickshell")'`.

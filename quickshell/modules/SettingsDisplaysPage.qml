@@ -4,7 +4,8 @@ import Quickshell.Hyprland
 
 // Settings > Displays: Night Light (ShellState: forced on/off, Follow
 // schedule, warmth, the schedule's two times in hyprsunset.conf) and HDR
-// (HdrSettings: the switch and which monitors take it). Display
+// (HdrSettings: the switch and which monitors take it), Text Rendering
+// (OledText: QD-OLED subpixel strength, shell and Firefox). Display
 // Configuration is SettingsDisplayConfig.qml, its own section.
 Column {
     id: page
@@ -134,6 +135,56 @@ Column {
         }
         SettingsCaption {
             text: "The bar and windows turn solid on a monitor while HDR is on there."
+        }
+    }
+
+    // ── Text Rendering ──
+    Column {
+        id: textCol
+        visible: page.shows("text-rendering")
+        width: parent.width
+        spacing: 6
+        readonly property var strengths: [{ value: 0, label: "Grayscale" }, { value: 50, label: "50%" },
+            { value: 75, label: "75%" }, { value: 100, label: "100%" }]
+        Component.onCompleted: OledText.refresh()
+
+        SettingsCard {
+            visible: OledText.installed
+            glyph: "\u{f0284}" // nf-md-format_size
+            title: "Bar, launcher and Settings"
+            subtitle: OledText.restartNeeded ? "Restart the shell to use this; the bar disappears for a moment"
+                : OledText.shell === 0 ? "Smooth edges in shades of the text color"
+                : "Sharper, using the QD-OLED's own subpixels"
+            trailing: SettingsButton {
+                visible: OledText.restartNeeded
+                label: "Restart Shell"
+                accent: true
+                onClicked: OledText.restartShell()
+            }
+            SettingsSegmented {
+                width: parent.width
+                options: textCol.strengths
+                current: OledText.shell
+                onPicked: v => OledText.setShell(v)
+            }
+        }
+        SettingsCard {
+            visible: OledText.installed && OledText.firefoxWired
+            glyph: "\u{f0284}"
+            title: "Firefox"
+            subtitle: "Used the next time Firefox starts"
+            SettingsSegmented {
+                width: parent.width
+                options: textCol.strengths
+                current: OledText.firefox
+                onPicked: v => OledText.setFirefox(v)
+            }
+        }
+        SettingsCaption {
+            visible: OledText.checked
+            text: OledText.installed
+                ? "Applies on every screen. If letters get green or pink edges on one of them, pick a lower strength."
+                : "QD-OLED text isn't set up on this machine, so text is grayscale. To add it, run oled-text/build.sh from the SichOS folder."
         }
     }
 }
