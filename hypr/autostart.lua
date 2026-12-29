@@ -117,7 +117,9 @@ hl.on("hyprland.start", function ()
   -- be set over its IPC socket after it starts up. wallpaper.py restore sets
   -- the one last picked in the wallpaper gallery (SUPER+SHIFT+W), else
   -- ~/Pictures/wallpaper.jpg, retrying until hyprpaper answers.
-  hl.exec_cmd("quickshell & (hyprpaper & sleep 1; python3 $HOME/.config/quickshell/scripts/wallpaper.py restore) &")
+  -- quickshell goes through oled-text's launcher on machines where
+  -- oled-text/build.sh was run (QD-OLED subpixel text); elsewhere $l is empty.
+  hl.exec_cmd("l=$HOME/.local/lib/sichos-oled-text/launch; [ -x $l ] || l=; $l quickshell & (hyprpaper & sleep 1; python3 $HOME/.config/quickshell/scripts/wallpaper.py restore) &")
   -- Blue-light filter (hyprsunset.conf) and the idle/lock daemon
   -- (hypridle.conf, lock/screen-off timeouts; the bar's Stay Awake toggle —
   -- Bar.qml's IdleInhibitor — suspends both while on) now run as their

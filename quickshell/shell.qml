@@ -1,4 +1,9 @@
 //@ pragma UseQApplication
+//@ pragma NativeTextRendering
+// ^ Qt Quick's default (distance-field) text draws RGB subpixel antialiasing
+// even with fontconfig's rgba=none (fontconfig/conf.d/56-sichos-oled.conf):
+// coloured fringes on OLED. FreeType's own rendering honours it and hints too.
+// Pragmas are only read at launch: changing one needs a full quickshell restart.
 import Quickshell
 import "./modules"
 

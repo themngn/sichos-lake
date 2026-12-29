@@ -43,3 +43,10 @@ The authoritative mapping is `update.sh`'s `dest_for` / `sys_dest_for`; this is 
   pen-buttons.py), `udev/70-sichos-hotspot.rules` → `/etc/udev/rules.d/` and `NetworkManager/90-sichos-hotspot.conf` →
   `/etc/NetworkManager/conf.d/` (the Wi-Fi page's Hotspot's second Wi-Fi interface, `sichos-ap0`, unmanaged by NM
   until `quickshell/scripts/hotspot.py` hands it over — see that script's header).
+
+**QD-OLED text** (`oled-text/`, opt-in per machine, not installed by `install.sh`): `oled-text/build.sh` builds a
+private FreeType with QD-OLED subpixel positions into `~/.local/lib/sichos-oled-text`, and `autostart.lua` starts
+quickshell through its `launch` wrapper when that exists. Firefox can use the same wrapper from its `.desktop`
+`Exec` (set up by hand per machine; `STRENGTH` in `build.sh` tunes the effect). Everything else stays grayscale
+(`fontconfig/conf.d/56-sichos-oled.conf`). A manual restart needs the wrapper too:
+`quickshell kill; hyprctl eval 'hl.exec_cmd("$HOME/.local/lib/sichos-oled-text/launch quickshell")'`.
