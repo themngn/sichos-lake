@@ -23,10 +23,10 @@ fi
 
 # R, G, B subpixel centres (x y, 1/64 px, y up), measured on an MSI MPG 271QRX (27" QD-OLED,
 # https://github.com/microsoft/PowerToys/issues/25595#issuecomment-3591905548).
-# STRENGTH (percent) scales them towards grayscale. 100 was picked by eye on a Gigabyte MO27Q2A
-# in Firefox, over 75 and 50 (and, earlier, the 34" gen 1 values of AUR's freetype2-qdoled).
+# STRENGTH (percent) scales them towards grayscale. 100 looked best in Firefox on a Gigabyte
+# MO27Q2A, but the setting covers every screen, so 50 is the compromise with the laptop panel.
 MEASURED=(-16 -17  0 16  16 -17)
-STRENGTH="${STRENGTH:-100}"
+STRENGTH="${STRENGTH:-50}"
 
 VER=2.14.3
 B2=26db1946b099abc73d9d249dc48303e70886e0b1cb7180d5b9538b3934dc677a1572a32573af6adabeeb1c1a2eef81f24399038d3d8e640c29bba77f6c8a3596
