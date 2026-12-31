@@ -53,3 +53,37 @@ hand into `~/.local/bin` with a hand-installed `systemd --user` unit, and the ph
 Without it everything degrades cleanly (the tile reads "Phone Link not installed", the mirror falls
 back to plain adb), but a fresh install doesn't get it. Real fix: an RPM in the SichOS COPR (like the patched `cage`),
 an `install.sh` step enabling the unit, then drop the `~/.local/bin` lookups.
+
+## QD-OLED text: one strength for every screen, from a preloaded FreeType (workaround)
+
+**Priority:** low. **Complexity:** high (the real fix is upstream; the shell-only one is medium).
+
+**Where:** `oled-text/`, `quickshell/modules/OledText.qml`, `hypr/autostart.lua`,
+`fontconfig/conf.d/56-sichos-oled.conf`, `quickshell/shell.qml` (`NativeTextRendering`).
+
+**Symptom:** RGB-stripe subpixel text has coloured fringes on a QD-OLED (its subpixels form a triangle),
+and grayscale is softer than the panel allows. Nothing in fontconfig, Qt or Wayland can describe that layout.
+
+**Current workaround:** grayscale everywhere, plus, on machines where `oled-text/build.sh` was run, quickshell and
+Firefox started through `launch`, which `LD_PRELOAD`s a private FreeType with the triangle geometry
+(Settings > Displays > Text Rendering sets the strength).
+
+**Why this isn't a real fix:**
+- One geometry per process, so every screen gets it. The strength is a compromise: 100% looked best in
+  Firefox on the Gigabyte MO27Q2A, 50% is set because of the laptop panel (whose layout was never checked).
+- The geometry is a 27" MSI MPG 271QRX's, not measured on the Gigabyte.
+- Only quickshell and Firefox. kitty draws grayscale only; Chrome/Electron/Flatpak apps are expected to use
+  their own FreeType (not tested).
+- Firefox is wired by hand on this machine (`~/.local/bin/firefox-dev` and its `.desktop` files), not by the repo.
+- The library is pinned to one FreeType version and gets no Fedora updates (security fixes included): bump `VER`
+  and `B2` in `build.sh` and rebuild. A change needs an app restart, and a plain `quickshell` start skips it.
+
+**How to properly fix:**
+- Upstream: a per-output subpixel layout that Wayland can carry (its enum has no triangle) and that Qt, GTK and
+  Firefox follow. Watch https://bugs.kde.org/show_bug.cgi?id=472340 and
+  https://discuss.kde.org/t/per-monitor-subpixel-rendering-qd-oled-normal-lcd-any-plans/51503 (has Qt/FreeType
+  prototype patches, Qt Widgets only). Then drop `oled-text/` and the Text Rendering page.
+- Until then, per screen in the shell only: a fontconfig alias of Inter that stays grayscale (untested), used by
+  windows on non-QD-OLED screens. `Theme.uiFontFamily` is a singleton with no idea of the screen, so the ~470
+  `Text` items need a per-window font; the bar alone would be a smaller first step.
+- Cheap first check: whether the laptop panel fringes at 100% at all. If not, one strength is fine.
