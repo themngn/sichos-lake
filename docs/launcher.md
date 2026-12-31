@@ -2,7 +2,7 @@
 
 Split out of `CLAUDE.md` -- read that first (deploy/test workflow, UI style, the change checklists). Same rules as there: keep this in step with the code.
 
-- **`Launcher.qml`** (by far the largest file): the SUPER+Q app launcher/menu (SUPER+SHIFT+Q opens it straight into Apps), including
+- **`Launcher.qml`** (by far the largest file): the SUPER+Q app launcher/menu (SUPER+SHIFT+Q opens it straight into Apps; both go through `scripts/open-launcher.sh`, which starts quickshell first if it isn't running), including
   its Settings and Startup Apps folders. One card with a fixed top edge that grows downward: a large
   search field, then a category rail (Suggested = the root mode: recent apps from
   `~/.config/quickshell/launcher-recent.json`, a few controls, every app; Apps; Games = Steam
