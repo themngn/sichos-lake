@@ -17,7 +17,7 @@ Column {
     Component.onCompleted: CustomWidgets.refresh()
 
     readonly property var widgetGlyphs: ({
-        "ai-model-usage": "\u{f06a9}", "system-update": "\u{f06b0}", tray: "\u{f0a5f}", language: "\u{f030c}",
+        "ai-model-usage": "\u{f06a9}", memory: "\u{efc5}", "system-update": "\u{f06b0}", tray: "\u{f0a5f}", language: "\u{f030c}",
         bluetooth: "\u{f00af}", network: "\u{f05a9}", volume: "\u{f057e}", backlight: "\u{f00df}",
         display: "\u{f0379}", phone: "\u{f011c}", powerprofile: "\u{f0079}", battery: "\u{f0079}",
         privacy: "\u{f036c}"

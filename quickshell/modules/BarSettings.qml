@@ -24,6 +24,8 @@ QtObject {
         // Mic/camera/screen in use; hides itself while nothing is.
         { id: "privacy", name: "Privacy Indicator" },
         { id: "ai-model-usage", name: "AI Model Usage" },
+        // Hides itself unless memory was over 90% in the last 15 seconds.
+        { id: "memory", name: "Memory Usage" },
         { id: "system-update", name: "System Update" },
         { id: "tray", name: "Tray" },
         { id: "language", name: "Keyboard Layout" },
@@ -60,14 +62,21 @@ QtObject {
 
     // All widget ids in the user's chosen order — any id missing from the
     // saved order (a fresh install, or a widget added after the user's last
-    // reorder) is appended at the end in its default widgets[] order.
+    // reorder) is appended at the end in its default widgets[] order. Memory
+    // Usage goes right after AI Model Usage instead: the two belong together,
+    // and orders saved before it existed would put it past the battery.
     function orderedIds() {
         const allIds = root.widgets.map(w => w.id)
         const normalizedOrder = adapter.order.map(id => _canonId(id))
         const known = normalizedOrder.filter(id => allIds.indexOf(id) !== -1)
         const uniqueKnown = known.filter((id, index) => known.indexOf(id) === index)
         const missing = allIds.filter(id => uniqueKnown.indexOf(id) === -1)
-        return uniqueKnown.concat(missing)
+        const ids = uniqueKnown.concat(missing)
+        if (missing.indexOf("memory") !== -1) {
+            ids.splice(ids.indexOf("memory"), 1)
+            ids.splice(ids.indexOf("ai-model-usage") + 1, 0, "memory")
+        }
+        return ids
     }
 
     function moveUp(id) {
@@ -138,7 +147,7 @@ QtObject {
             // kitty and the bar's backdrop over windows (Bar.qml's
             // backdropTarget) -- see ShellState.setTerminalOpacity.
             property real terminalOpacity: 0.8
-            property var order: ["privacy", "claude-usage", "system-update", "tray", "language", "bluetooth", "network",
+            property var order: ["privacy", "claude-usage", "memory", "system-update", "tray", "language", "bluetooth", "network",
                                   "volume", "backlight", "display", "phone", "powerprofile", "battery"]
         }
     }

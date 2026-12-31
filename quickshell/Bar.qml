@@ -180,6 +180,7 @@ PanelWindow {
     Component { id: trayComp; Tray { horizontalPadding: 12 * Theme.barIconSpacingScale } }
     Component { id: systemUpdateComp; SystemUpdate { screenName: bar.screen.name; popupHost: barMorph.slot; horizontalPadding: 4 * Theme.barIconSpacingScale } }
     Component { id: aiModelUsageComp; AiModelUsage { screenName: bar.screen.name; popupHost: barMorph.slot; horizontalPadding: 4 * Theme.barIconSpacingScale } }
+    Component { id: memoryComp; MemoryUsage { horizontalPadding: 4 * Theme.barIconSpacingScale } }
     Component { id: languageComp; Language { horizontalPadding: 4 * Theme.barIconSpacingScale } }
     Component { id: bluetoothComp; BluetoothIndicator { screenName: bar.screen.name; popupHost: barMorph.slot; horizontalPadding: 4 * Theme.barIconSpacingScale } }
     Component { id: networkComp; NetworkIndicator { horizontalPadding: 4 * Theme.barIconSpacingScale } }
@@ -197,6 +198,7 @@ PanelWindow {
         case "system-update": return systemUpdateComp
         case "ai-model-usage":
         case "claude-usage": return aiModelUsageComp
+        case "memory": return memoryComp
         case "language": return languageComp
         case "bluetooth": return bluetoothComp
         case "network": return networkComp

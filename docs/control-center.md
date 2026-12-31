@@ -27,6 +27,9 @@ rules as there: keep this in step with the code.
   Display/Phone (disabled by default, still available individually). Its bar icons are those widgets
   instantiated with `Pill.interactive: false` (`enabled: false` isn't enough: Qt 6 still delivers hover
   to disabled items, so a nested pill swallows the outer one's hover).
+- **Memory usage** (`MemoryUsage.qml`, BarSettings id `memory`, right after AI Model Usage): percent in use,
+  shown only if it was over 90% at some point in the last 15 seconds, red while it still is; a click opens
+  btop. `MemoryPressure.qml` reads `/proc/meminfo` every 2s, once for all bars, while the widget is enabled.
 - **Privacy indicator** (`PrivacyIndicator.qml`, BarSettings id `privacy`, first in the default order): a
   coloured pill with a mic / camera / monitor icon per kind in use *right now* (green while a camera is
   on, accent while the screen is shared, orange for the mic alone), zero width otherwise. Hover opens
